@@ -5,4 +5,4 @@
 {
     <TrangThaiRong Title="Bạn chưa có đơn hàng" ActionText="Mua sắm ngay" OnAction='() => DieuHuong("products")' />
 }
-@foreach(var o in Shop.Orders){<section class="panel order"><div class="section-heading"><h3>#@o.Code</h3><span class="status">@o.Status</span></div><p>@o.Customer · @o.Created.ToString("dd/MM/yyyy HH:mm")</p>@foreach(var l in o.Items){<p>@l.Product.Name × @l.Quantity <strong>@DinhDangTienTe.DinhDang(l.Product.Price*l.Quantity)</strong></p>}<hr/><p>@o.Address <strong class="red">@DinhDangTienTe.DinhDang(o.Total)</strong></p></section>}
+@foreach(var o in Shop.Orders){<section class="panel order"><div class="section-heading"><h3>#@o.Code</h3><span class="status">@o.Status</span></div><p>@o.Customer · @o.Created.ToString("dd/MM/yyyy HH:mm")</p>@foreach(var l in o.Items){<p>@l.Product.Name × @l.Quantity <strong>@DinhDangTienTe.DinhDang(l.Product.Price*l.Quantity)</strong></p>}<hr/><p>@o.Address <strong class="red">@DinhDangTienTe.DinhDang(o.Total)</strong></p>@if (o.Status is "Chờ duyệt" or "Đang xử lý" or "Chờ xác nhận") { <button type="button" class="secondary" @onclick="() => HuyDonHang(o.Code)">Hủy đơn</button> }</section>}

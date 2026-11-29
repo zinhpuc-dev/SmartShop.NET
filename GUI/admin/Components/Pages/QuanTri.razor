@@ -20,7 +20,7 @@
 @if (page == "admin")
 {
 <div class="metrics">
-    <div class="panel"><span>Doanh thu theo kỳ</span><h2>@(reportLoaded ? DinhDangTienTe.DinhDang(summary!.Revenue) : "—")</h2><small class="green">Chỉ tính hóa đơn đã thanh toán</small>@if (!reportLoaded && !reportLoading) { <small>@reportError <button type="button" @onclick="TaiBaoCao">Thử lại</button></small> }</div>
+    <div class="panel"><span>Doanh thu theo kỳ</span><h2>@(reportLoaded ? DinhDangTienTe.DinhDang(summary!.Revenue) : "—")</h2><small class="green">Đơn hoàn thành trong kỳ</small>@if (!reportLoaded && !reportLoading) { <small>@reportError <button type="button" @onclick="TaiBaoCao">Thử lại</button></small> }</div>
     <div class="panel"><span>Đơn hàng</span><h2>@(ordersLoaded ? orders.Count : "—")</h2><small>Đơn hàng trong hệ thống</small>@if (!ordersLoaded && !ordersLoading) { <small>@ordersError <button type="button" @onclick="TaiDonHang">Thử lại</button></small> }</div>
     <div class="panel"><span>Sản phẩm</span><h2>@(productsLoaded ? products.Count : "—")</h2><small>Danh mục sản phẩm</small>@if (!productsLoaded && !productLoading) { <small>@productError <button type="button" @onclick="TaiSanPham">Thử lại</button></small> }</div>
     <div class="panel"><span>Tồn kho</span><h2>@(productsLoaded ? products.Sum(p => p.TongSoLuongTon) : "—")</h2><small>Tổng số lượng trong các kho</small>@if (!productsLoaded && !productLoading) { <small>Chưa thể tải số lượng tồn kho.</small> }</div>
@@ -146,7 +146,7 @@
         <h2>Quản lý đơn hàng</h2>
         <div class="form-grid">
             <label>Tìm đơn hàng<input placeholder="Mã đơn, khách hàng" @bind="orderSearch" @bind:event="oninput" /></label>
-            <label>Trạng thái<select @bind="orderFilter"><option value="">Tất cả</option><option>Đang xử lý</option><option>Đã xác nhận</option><option>Đang giao hàng</option><option>Đã giao</option><option>Hoàn thành</option><option>Đã hủy</option></select></label>
+            <label>Trạng thái<select @bind="orderFilter"><option value="">Tất cả</option><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select></label>
             <button type="button" @onclick="TaiDonHang">Tải lại</button>
         </div>
         @if (ordersLoading) { <p role="status">Đang tải đơn hàng...</p> }
@@ -163,7 +163,7 @@
                 <td>@foreach (var line in order.Lines){<small>@line.ProductName × @line.Quantity — @DinhDangTienTe.DinhDang(line.LineTotal)</small>}</td>
                 <td><select aria-label="Kho xuất @order.Code" @bind="warehouseSelection[order.Code]"><option value="">Chọn kho</option>@foreach(var warehouse in warehouses){<option value="@warehouse.Code">@warehouse.Code — @warehouse.Name</option>}</select></td>
                 <td>@DinhDangTienTe.DinhDang(order.Total)</td>
-                <td><select aria-label="Trạng thái @order.Code" @bind="statusSelection[order.Code]"><option>Đang xử lý</option><option>Đã xác nhận</option><option>Đang giao hàng</option><option>Đã giao</option><option>Hoàn thành</option><option>Đã hủy</option></select></td>
+                <td><select aria-label="Trạng thái @order.Code" @bind="statusSelection[order.Code]"><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select></td>
                 <td><button type="button" @onclick="() => LuuTrangThaiDonHang(order.Code)" disabled="@(!string.IsNullOrEmpty(warehouseError))">Lưu</button></td>
             </RowTemplate>
         </BangDuLieu>
@@ -195,10 +195,10 @@
     {
         <h2>Thống kê bán hàng</h2>
         <BoLocThoiGian Value="boLocBaoCao" OnApplied="ApDungThoiGianThongKe" Disabled="reportLoading" />
-        @if (reportLoaded) { <p>@summary!.From.ToString("yyyy-MM-dd") — @summary.To.AddDays(-1).ToString("yyyy-MM-dd") · @summary.OrderCount đơn có hóa đơn đã thanh toán · @summary.InvoiceCount hóa đơn đã thanh toán · @summary.ProductsSold sản phẩm bán</p> }
+        @if (reportLoaded) { <p>@summary!.From.ToString("yyyy-MM-dd") — @summary.To.AddDays(-1).ToString("yyyy-MM-dd") · @summary.OrderCount đơn hoàn thành · @summary.InvoiceCount hóa đơn liên quan · @summary.ProductsSold sản phẩm bán</p> }
         else if (reportLoading) { <p role="status">Đang tải báo cáo...</p> }
         else { <div class="customer-feedback error" role="alert">@reportError <button type="button" @onclick="TaiBaoCao">Thử lại</button></div> }
-        @if (reportLoaded) { <strong>Doanh thu: @DinhDangTienTe.DinhDang(summary!.Revenue)</strong> }
+        @if (reportLoaded) { <div class="metrics"><div class="panel"><span>Doanh thu</span><strong>@DinhDangTienTe.DinhDang(summary!.Revenue)</strong></div><div class="panel"><span>Chi phí nhập hàng</span><strong>@DinhDangTienTe.DinhDang(summary.ReceivingCost)</strong></div><div class="panel"><span>Chênh lệch thu – nhập</span><strong>@DinhDangTienTe.DinhDang(summary.Difference)</strong><small>Không bao gồm chi phí vận hành, thuế hoặc dòng tiền thực nhận.</small></div></div> }
     }
 </section>
 

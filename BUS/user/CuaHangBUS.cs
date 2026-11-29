@@ -66,9 +66,14 @@ public sealed class CuaHangBUS : ICuaHangBUS
     }
     public void CapNhatTrangThaiDonHang(string code, string status)
     {
-        if (status is not ("Chờ xác nhận" or "Đã xác nhận" or "Đang giao hàng" or "Hoàn thành"))
+        if (status is not ("Chờ duyệt" or "Chờ xác nhận" or "Đã duyệt" or "Đã xác nhận" or "Đang giao" or "Đang giao hàng" or "Giao thất bại" or "Đã nhận hàng hoàn về" or "Hoàn thành" or "Đã hủy"))
             throw new InvalidOperationException("Trạng thái đơn hàng không hợp lệ.");
         dao.CapNhatTrangThaiDonHang(code, status);
+    }
+    public void HuyDonHang(string code)
+    {
+        if (string.IsNullOrWhiteSpace(customerPhone)) throw new InvalidOperationException("Không có thông tin khách hàng để xác nhận đơn.");
+        dao.HuyDonHang(code.Trim(), customerPhone);
     }
     public DonHangDTO ThanhToan(string name, string phone, string address)
     {

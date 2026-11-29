@@ -5,7 +5,7 @@ namespace SmartShop.BUS;
 
 public sealed class DonHangBUS(IDonHangDAO repository)
 {
-    private static readonly HashSet<string> AllowedStatuses = ["Đang xử lý", "Đã xác nhận", "Đang giao hàng", "Đã giao", "Đã hủy", "Hoàn thành"];
+    private static readonly HashSet<string> AllowedStatuses = ["Chờ duyệt", "Đang xử lý", "Đã duyệt", "Đã xác nhận", "Đang giao", "Đang giao hàng", "Giao thất bại", "Đã nhận hàng hoàn về", "Đã giao", "Đã hủy", "Hoàn thành"];
 
     public IReadOnlyList<DonHangQuanTriDTO> DocDonHang() => repository.DocDonHang();
     public IReadOnlyList<KhoDTO> DocKho() => repository.DocKho();
@@ -17,8 +17,8 @@ public sealed class DonHangBUS(IDonHangDAO repository)
         if (!AllowedStatuses.Contains(normalizedStatus)) throw new ArgumentException("Trạng thái đơn hàng không hợp lệ.");
         string warehouse = (warehouseCode ?? string.Empty).Trim().ToUpperInvariant();
         if (warehouse.Length > 6) throw new ArgumentException("Mã kho không hợp lệ.");
-        if (normalizedStatus is "Đã giao" or "Hoàn thành" && warehouse.Length == 0)
-            throw new ArgumentException("Cần chọn kho xuất hàng trước khi hoàn tất đơn.");
+        if ((normalizedStatus is "Đang giao" or "Đang giao hàng" or "Đã nhận hàng hoàn về") && warehouse.Length == 0)
+            throw new ArgumentException("Cần chọn kho để xuất giao hoặc nhận hàng hoàn.");
         repository.CapNhatTrangThai(code, normalizedStatus, warehouse);
     }
 

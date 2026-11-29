@@ -63,75 +63,65 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
         using MySqlTransaction transaction = connection.BeginTransaction();
         try
         {
-            bool warehouseAllocationAvailable;
-            using (MySqlCommand schemaCheck = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection, transaction))
-                warehouseAllocationAvailable = Convert.ToInt32(schemaCheck.ExecuteScalar()) == 1;
-
-            if (status is "Đã giao" or "Hoàn thành" && !warehouseAllocationAvailable)
-                throw new InvalidOperationException("Để hoàn tất đơn và trừ tồn kho, cần duyệt và áp dụng migration phân bổ kho trước.");
-
-            string? oldStatus;
+            bool hasWarehouseColumn;
+            using (MySqlCommand schema = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection, transaction))
+                hasWarehouseColumn = Convert.ToInt32(schema.ExecuteScalar()) == 1;
+            string selectSql = hasWarehouseColumn ? "SELECT TrangThai,MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE" : "SELECT TrangThai,NULL AS MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE";
+            string oldStatus;
             string? oldWarehouse;
-            string statusQuery = warehouseAllocationAvailable
-                ? "SELECT TrangThai,MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE"
-                : "SELECT TrangThai,NULL AS MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE";
-            using (MySqlCommand select = new(statusQuery, connection, transaction))
+            using (MySqlCommand select = new(selectSql, connection, transaction))
             {
                 select.Parameters.AddWithValue("@Code", orderCode);
                 using MySqlDataReader reader = select.ExecuteReader();
                 if (!reader.Read()) throw new InvalidOperationException("Không tìm thấy đơn hàng.");
-                oldStatus = reader.GetString("TrangThai");
+                oldStatus = reader.GetString("TrangThai").Trim();
                 oldWarehouse = reader.IsDBNull(reader.GetOrdinal("MaKho")) ? null : reader.GetString("MaKho").Trim();
             }
             if (oldStatus == status) { transaction.Commit(); return; }
-            bool validTransition = oldStatus switch
+            bool dispatch = (status is "Đang giao" or "Đang giao hàng") && (oldStatus is "Đã duyệt" or "Đã xác nhận")
+                || oldStatus == "Đang giao hàng" && (status is "Đã giao" or "Hoàn thành" or "Giao thất bại");
+            bool returning = status == "Đã nhận hàng hoàn về" && oldStatus == "Giao thất bại";
+            bool valid = oldStatus switch
             {
-                "Đang xử lý" or "Chờ xác nhận" => status is "Đã xác nhận" or "Đã hủy",
-                "Đã xác nhận" => status is "Đang giao hàng" or "Đã hủy",
-                "Đang giao hàng" => status is "Đã giao" or "Hoàn thành" or "Đã hủy",
+                "Chờ duyệt" or "Đang xử lý" or "Chờ xác nhận" => status is "Đã duyệt" or "Đã xác nhận" or "Đã hủy",
+                "Đã duyệt" or "Đã xác nhận" => status is "Đang giao" or "Đang giao hàng" or "Đã hủy",
+                "Đang giao" or "Đang giao hàng" => status is "Hoàn thành" or "Đã giao" or "Giao thất bại",
+                "Giao thất bại" => returning,
                 _ => false
             };
-            if (!validTransition) throw new InvalidOperationException("Không thể chuyển sang trạng thái đã chọn từ trạng thái hiện tại.");
-            if (oldStatus is "Đã giao" or "Hoàn thành" or "Đã hủy")
-                throw new InvalidOperationException("Đơn hàng đã ở trạng thái kết thúc và không thể thay đổi.");
-            if (status is "Đã giao" or "Hoàn thành")
+            if (!valid) throw new InvalidOperationException("Không thể chuyển sang trạng thái đã chọn từ trạng thái hiện tại.");
+            string? selectedWarehouse = oldWarehouse ?? (string.IsNullOrWhiteSpace(warehouseCode) ? null : warehouseCode.Trim());
+            if (dispatch || returning)
             {
-                if (oldStatus is "Đã giao" or "Hoàn thành") throw new InvalidOperationException("Đơn hàng đã hoàn tất; không lặp lại thao tác trừ tồn.");
-                string selectedWarehouse = oldWarehouse ?? warehouseCode;
-                if (string.IsNullOrWhiteSpace(selectedWarehouse)) throw new InvalidOperationException("Cần chọn kho để xuất hàng.");
-                using (MySqlCommand lines = new("SELECT MaSP,SoLuongDat FROM CHI_TIET_DON_HANG WHERE MaDH=@Code FOR UPDATE", connection, transaction))
+                if (selectedWarehouse is null) throw new InvalidOperationException("Cần chọn kho để ghi nhận xuất giao hoặc hàng hoàn về.");
+                List<(string Product, int Quantity)> lines = [];
+                using (MySqlCommand detail = new("SELECT MaSP,SoLuongDat FROM CHI_TIET_DON_HANG WHERE MaDH=@Code ORDER BY MaSP FOR UPDATE", connection, transaction))
                 {
-                    lines.Parameters.AddWithValue("@Code", orderCode);
-                    using MySqlDataReader reader = lines.ExecuteReader();
-                    List<(string Product, int Quantity)> required = [];
-                    while (reader.Read()) required.Add((reader.GetString("MaSP"), reader.GetInt32("SoLuongDat")));
-                    reader.Close();
-                    if (required.Count == 0) throw new InvalidOperationException("Đơn hàng chưa có sản phẩm để xuất kho.");
-                    foreach (var line in required.OrderBy(line => line.Product))
-                    {
-                        if (line.Quantity <= 0) throw new InvalidOperationException("Số lượng sản phẩm trong đơn không hợp lệ.");
-                        using MySqlCommand stock = new("UPDATE TON_KHO SET SoLuongTon=SoLuongTon-@Quantity WHERE MaKho=@Warehouse AND MaSP=@Product AND SoLuongTon>=@Quantity", connection, transaction);
-                        stock.Parameters.AddWithValue("@Quantity", line.Quantity);
-                        stock.Parameters.AddWithValue("@Warehouse", selectedWarehouse);
-                        stock.Parameters.AddWithValue("@Product", line.Product);
-                        if (stock.ExecuteNonQuery() != 1) throw new InvalidOperationException($"Kho {selectedWarehouse} không đủ tồn cho sản phẩm {line.Product}.");
-                    }
+                    detail.Parameters.AddWithValue("@Code", orderCode);
+                    using MySqlDataReader reader = detail.ExecuteReader();
+                    while (reader.Read()) lines.Add((reader.GetString("MaSP").Trim(), reader.GetInt32("SoLuongDat")));
                 }
-                using MySqlCommand update = new("UPDATE DON_HANG SET TrangThai=@Status,MaKho=@Warehouse WHERE MaDH=@Code", connection, transaction);
-                update.Parameters.AddWithValue("@Status", status);
-                update.Parameters.AddWithValue("@Warehouse", selectedWarehouse);
-                update.Parameters.AddWithValue("@Code", orderCode);
-                update.ExecuteNonQuery();
+                if (lines.Count == 0) throw new InvalidOperationException("Đơn hàng chưa có sản phẩm.");
+                foreach (var line in lines)
+                {
+                    if (line.Quantity <= 0) throw new InvalidOperationException("Số lượng sản phẩm trong đơn không hợp lệ.");
+                    string stockSql = dispatch
+                        ? "UPDATE TON_KHO SET SoLuongTon=SoLuongTon-@Quantity WHERE MaKho=@Warehouse AND MaSP=@Product AND SoLuongTon>=@Quantity"
+                        : "INSERT INTO TON_KHO (MaKho,MaSP,SoLuongTon) VALUES (@Warehouse,@Product,@Quantity) ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)";
+                    using MySqlCommand stock = new(stockSql, connection, transaction);
+                    stock.Parameters.AddWithValue("@Quantity", line.Quantity);
+                    stock.Parameters.AddWithValue("@Warehouse", selectedWarehouse);
+                    stock.Parameters.AddWithValue("@Product", line.Product);
+                    if (stock.ExecuteNonQuery() != 1) throw new InvalidOperationException($"Kho {selectedWarehouse} không đủ tồn cho sản phẩm {line.Product}.");
+                }
             }
-            else
+            string updateSql = hasWarehouseColumn
+                ? "UPDATE DON_HANG SET TrangThai=@Status,MaKho=COALESCE(MaKho,@Warehouse) WHERE MaDH=@Code"
+                : "UPDATE DON_HANG SET TrangThai=@Status WHERE MaDH=@Code";
+            using (MySqlCommand update = new(updateSql, connection, transaction))
             {
-                string updateQuery = warehouseAllocationAvailable
-                    ? "UPDATE DON_HANG SET TrangThai=@Status,MaKho=COALESCE(MaKho,@Warehouse) WHERE MaDH=@Code"
-                    : "UPDATE DON_HANG SET TrangThai=@Status WHERE MaDH=@Code";
-                using MySqlCommand update = new(updateQuery, connection, transaction);
                 update.Parameters.AddWithValue("@Status", status);
-                if (warehouseAllocationAvailable)
-                    update.Parameters.AddWithValue("@Warehouse", string.IsNullOrWhiteSpace(warehouseCode) ? DBNull.Value : warehouseCode);
+                update.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
                 update.Parameters.AddWithValue("@Code", orderCode);
                 update.ExecuteNonQuery();
             }
@@ -144,16 +134,20 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
     {
         using MySqlConnection connection = new(connectionString);
         connection.Open();
-        const string query = "SELECT COUNT(DISTINCT h.MaDH) AS OrderCount,COUNT(h.MaHoaDon) AS InvoiceCount," +
-            "COALESCE(SUM(h.TongSoTienThanhToan),0) AS Revenue," +
-            "COALESCE((SELECT SUM(ct.SoLuongDat) FROM HOA_DON paid JOIN CHI_TIET_DON_HANG ct ON ct.MaDH=paid.MaDH " +
-            "WHERE paid.TrangThai='Đã thanh toán' AND paid.NgayLapHoaDon>=@From AND paid.NgayLapHoaDon<@To),0) AS ProductsSold " +
-            "FROM HOA_DON h WHERE h.TrangThai='Đã thanh toán' AND h.NgayLapHoaDon>=@From AND h.NgayLapHoaDon<@To";
+        const string query = "SELECT " +
+            "(SELECT COUNT(*) FROM DON_HANG d WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS OrderCount," +
+            "(SELECT COUNT(*) FROM HOA_DON h JOIN DON_HANG d ON d.MaDH=h.MaDH WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS InvoiceCount," +
+            "(SELECT COALESCE(SUM(d.TongTien),0) FROM DON_HANG d WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS Revenue," +
+            "(SELECT COALESCE(SUM(ct.SoLuongDat),0) FROM DON_HANG d JOIN CHI_TIET_DON_HANG ct ON ct.MaDH=d.MaDH WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS ProductsSold," +
+            "(SELECT COALESCE(SUM(ctn.ThanhTien),0) FROM PHIEU_NHAP pn JOIN CHI_TIET_PHIEU_NHAP ctn ON ctn.MaPN=pn.MaPN WHERE pn.NgayNhap>=@From AND pn.NgayNhap<@To) AS ReceivingCost";
         using MySqlCommand command = new(query, connection);
         command.Parameters.AddWithValue("@From", from);
         command.Parameters.AddWithValue("@To", to);
         using MySqlDataReader reader = command.ExecuteReader();
         reader.Read();
-        return new ThongKeBanHangDTO(from, to, reader.GetInt32("OrderCount"), reader.GetInt32("InvoiceCount"), reader.GetDecimal("Revenue"), reader.GetInt32("ProductsSold"));
+        return new ThongKeBanHangDTO(from, to, reader.GetInt32("OrderCount"), reader.GetInt32("InvoiceCount"), reader.GetDecimal("Revenue"), reader.GetInt32("ProductsSold"))
+        {
+            ReceivingCost = reader.GetDecimal("ReceivingCost")
+        };
     }
 }

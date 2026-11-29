@@ -4,4 +4,8 @@ public sealed record DonHangQuanTriDTO(string Code, string CustomerCode, string 
 
 public sealed record ChiTietDonHangQuanTriDTO(string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal ActualUnitPrice, decimal LineTotal);
 
-public sealed record ThongKeBanHangDTO(DateTime From, DateTime To, int OrderCount, int InvoiceCount, decimal Revenue, int ProductsSold);
+public sealed record ThongKeBanHangDTO(DateTime From, DateTime To, int OrderCount, int InvoiceCount, decimal Revenue, int ProductsSold)
+{
+    public decimal ReceivingCost { get; init; }
+    public decimal Difference => Revenue - ReceivingCost;
+}

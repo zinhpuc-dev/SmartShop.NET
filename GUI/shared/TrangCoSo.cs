@@ -88,6 +88,11 @@ public abstract class TrangCoSo : ComponentBase, IDisposable
         }
         catch (InvalidOperationException ex) { toast = ex.Message; }
     }
+    protected void HuyDonHang(string code)
+    {
+        try { Shop.HuyDonHang(code); Ui.Toast = "Đã hủy đơn hàng."; Ui.ThongBaoThayDoi(); }
+        catch (InvalidOperationException ex) { Ui.Toast = ex.Message; Ui.ThongBaoThayDoi(); }
+    }
     protected void CapNhatTrangThaiDonHang(string code, string status)
     {
         try { Shop.CapNhatTrangThaiDonHang(code, status); Ui.ThongBaoThayDoi(); }
