@@ -6,6 +6,7 @@
 @inherits TrangCoSo
 @inject SanPhamBUS ProductService
 @inject DonHangBUS OrderService
+@inject ThongKeBUS StatisticsService
 @inject HoaDonBUS InvoiceService
 @inject INhanVienBUS NhanVienBUS
 @inject IJSRuntime JavaScript
@@ -424,7 +425,7 @@
         reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
         try
         {
-            summary = OrderService.ThongKeBanHang(boLocBaoCao);
+            summary = StatisticsService.ThongKeBanHang(boLocBaoCao);
             reportLoaded = true;
             reportError = "";
         }

@@ -61,3 +61,7 @@ Thống kê khớp dữ liệu gốc; đủ 3 ma trận và các bộ lọc
 
 - Cần kiểm tra trực tiếp thao tác bộ lọc và đối chiếu các kỳ với dữ liệu gốc; chưa coi build và checks DAO giả lập là nghiệm thu giao diện hoặc số liệu MySQL.
 - Phối hợp Vinh hoàn thiện lọc KH/NV/SP, lọc tổ hợp, chi/lợi nhuận và ba ma trận quý; bộ lọc thời gian không thay thế các yêu cầu này.
+
+## Cập nhật kiến trúc — 30/11/2026
+
+Đã tách riêng báo cáo doanh thu khỏi lớp đơn hàng: `ThongKeDAO` thực hiện truy vấn tổng hợp MySQL qua `IThongKeDAO`; `ThongKeBUS` xác thực bộ lọc ngày/tháng/quý/năm và điều phối DAO; GUI Admin gọi `ThongKeBUS`. `DonHangDAO` và `DonHangBUS` chỉ còn nghiệp vụ đơn hàng. Báo cáo hiện tính doanh thu từ đơn `Hoàn thành`/`Đã giao` theo ngày lập đơn, đồng thời tổng hợp số đơn, hóa đơn, sản phẩm bán và chi phí nhập. Chênh lệch doanh thu trừ chi phí nhập không được gọi là lợi nhuận ròng. Xác minh cuối: `dotnet build SmartShop.slnx --no-restore` thành công, 0 cảnh báo và 0 lỗi.

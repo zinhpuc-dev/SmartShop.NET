@@ -6,7 +6,7 @@ Cập nhật **30/11/2026**. Tình trạng hiện tại được ghi đầu tài
 
 User hiện dùng MySQL `CuaHangMySqlDAO`: checkout ghi đơn/chi tiết transactionally, giữ số lượng còn bán cho các đơn chờ xử lý, và cho hủy trước xuất giao. Admin xuất giao mới trừ `TON_KHO`; giao thất bại chỉ được cộng tồn khi xác nhận hàng hoàn đã về. Nhập hàng vẫn cộng tồn cùng transaction.
 
-Báo cáo mới dùng đơn hoàn thành để tính doanh thu/sản phẩm bán và phiếu nhập để tính chi phí nhập theo cùng khoảng ngày. “Chênh lệch thu–nhập” không phải lợi nhuận ròng. Build solution thành công với 0 cảnh báo/0 lỗi; smoke suite hiện có qua toàn bộ kiểm tra. Suite được xóa sau khi chạy theo yêu cầu dọn test. Không chạy migration; luồng ghi trên MySQL thật đã được kiểm tra ngày 30/11 bằng dữ liệu thử riêng và dọn sạch. Kiểm tra chưa bao gồm lập hóa đơn hoặc thu tiền.
+Báo cáo dùng đơn hoàn thành để tính doanh thu/sản phẩm bán theo ngày lập đơn và phiếu nhập để tính chi phí nhập theo ngày nhập. Truy vấn báo cáo nằm trong `ThongKeDAO`, kiểm tra kỳ và điều phối nằm trong `ThongKeBUS`; GUI gọi dịch vụ thống kê riêng, còn `DonHangDAO/DonHangBUS` chỉ xử lý đơn hàng. “Chênh lệch thu–nhập” không phải lợi nhuận ròng. Build solution thành công với 0 cảnh báo/0 lỗi; smoke suite hiện có qua toàn bộ kiểm tra. Suite được xóa sau khi chạy theo yêu cầu dọn test. Không chạy migration; luồng ghi trên MySQL thật đã được kiểm tra ngày 30/11 bằng dữ liệu thử riêng và dọn sạch. Kiểm tra chưa bao gồm lập hóa đơn hoặc thu tiền.
 
 
 ### Kiểm chứng MySQL thật — 30/11/2026

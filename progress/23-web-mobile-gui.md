@@ -52,3 +52,7 @@ Build: thành công, 0 lỗi; có cảnh báo NU1900 do không truy cập đư�
 ## Nhật ký cập nhật
 
 | 08/11/2026 | Codex (hỗ trợ nhóm) | Đồng bộ trạng thái Admin MySQL và bằng chứng kiểm tra | Codex | Chưa kiểm thử ghi, migration chưa chạy |
+
+### Tách lớp báo cáo doanh thu — 30/11/2026
+
+Đã chuyển truy vấn doanh thu/chi phí nhập sang `DAO/admin/ThongKeDAO.cs` theo hợp đồng `IThongKeDAO`; `BUS/admin/ThongKeBUS.cs` chịu trách nhiệm chuyển và kiểm tra kỳ; GUI Admin gọi `ThongKeBUS` độc lập với `DonHangBUS`. Đã gỡ các phương thức thống kê khỏi hợp đồng/DAO/BUS đơn hàng. Xác minh cuối: `dotnet build SmartShop.slnx --no-restore` thành công, 0 cảnh báo và 0 lỗi.

@@ -22,18 +22,6 @@ public sealed class DonHangBUS(IDonHangDAO repository)
         repository.CapNhatTrangThai(code, normalizedStatus, warehouse);
     }
 
-    public ThongKeBanHangDTO ThongKeBanHang(BoLocThoiGianThongKe boLoc)
-    {
-        var khoang = XuLyKyThongKe.ChuyenThanhKhoang(boLoc);
-        return ThongKeBanHang(khoang.TuNgay, khoang.DenTruocNgay);
-    }
-
-    public ThongKeBanHangDTO ThongKeBanHang(DateTime from, DateTime to)
-    {
-        if (from >= to) throw new ArgumentException("Khoảng thời gian báo cáo không hợp lệ.");
-        return repository.ThongKeBanHang(from, to);
-    }
-
     private static string ChuanHoa(string value, int maxLength, string label)
     {
         string code = (value ?? string.Empty).Trim().ToUpperInvariant();
