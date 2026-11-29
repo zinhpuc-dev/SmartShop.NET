@@ -1,0 +1,61 @@
+@page "/"
+@page "/products"
+@page "/favorites"
+@inherits TrangCoSo
+
+<PageTitle>@PageName — SmartShop</PageTitle>
+
+@if (page == "home")
+{
+    <section class="hero">
+        <div class="hero-copy">
+            <span class="eyebrow"><span></span>SMARTSHOP · CÔNG NGHỆ CHÍNH HÃNG</span>
+            <h1>Công nghệ<br />trong tầm tay.</h1>
+            <p>Khám phá thiết bị phù hợp cho công việc, học tập và cuộc sống.</p>
+            <button class="primary" @onclick='() => DieuHuong("products")'>Khám phá sản phẩm <span>→</span></button>
+            <div class="hero-dots"><b></b><i></i><i></i></div>
+        </div>
+        <div class="hero-art"><div class="hero-glow"></div><MinhHoaThietBi Category="Điện thoại" Color="purple" /><strong class="hero-word">S</strong></div>
+        <small class="hero-note">SMARTSHOP · COLLECTION</small>
+    </section>
+    <section class="benefits" aria-label="Dịch vụ SmartShop">
+        <div><b>◇</b><span><strong>Sản phẩm chính hãng</strong><small>Nguồn gốc rõ ràng</small></span></div>
+        <div><b>↗</b><span><strong>Giao hàng tận nơi</strong><small>Miễn phí theo chương trình</small></span></div>
+        <div><b>↻</b><span><strong>Hỗ trợ bảo hành</strong><small>Đồng hành sau mua hàng</small></span></div>
+        <div><b>✓</b><span><strong>Thanh toán tiện lợi</strong><small>Chọn khi nhận hàng</small></span></div>
+    </section>
+}
+
+<section class="catalog-section">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow"><span></span>@(page == "favorites" ? "BỘ SƯU TẬP CỦA BẠN" : "CỬA HÀNG SMARTSHOP")</span>
+            <h2>@(page == "favorites" ? "Sản phẩm yêu thích" : page == "home" ? "Sản phẩm nổi bật" : "Tất cả sản phẩm")</h2>
+        </div>
+        <span class="muted">@Filtered.Count() sản phẩm</span>
+    </div>
+
+    <BoLocSanPham Categories="categories" Category="category" CategoryChanged="c => category = c"
+                  Sort="sort" SortChanged="s => sort = s" />
+
+    @if (Filtered.Any())
+    {
+        <div class="product-grid">
+            @foreach (var product in Filtered)
+            {
+                <TheSanPham @key="product.Id" SanPhamDTO="product" IsFavorite="favorites.Contains(product.Id)"
+                            OnOpen="MoSanPham" OnAdd="ThemSanPhamVaoGio" OnFavorite="DoiYeuThich" />
+            }
+        </div>
+    }
+    else
+    {
+        <TrangThaiRong Title="Không tìm thấy sản phẩm phù hợp"
+                       Message="Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc danh mục."
+                       ActionText="Xem tất cả sản phẩm" OnAction='() => DieuHuong("products")' />
+    }
+</section>
+
+@code {
+    private void ThemSanPhamVaoGio(SanPhamDTO product) => ThemVaoGio(product);
+}

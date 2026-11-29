@@ -2,18 +2,19 @@
 
 **Người phụ trách:** Triết
 **Trạng thái:** Đang làm
-**Cập nhật lần cuối:** 08/11/2026
+**Cập nhật lần cuối:** 29/11/2026
 
-## Cập nhật hiện tại — 08/11/2026
+## Cập nhật hiện tại — 29/11/2026
 
-Phần ghép GUI ngày 03/11 là lịch sử. Hiện Admin dùng MySQL và đăng nhập riêng; User vẫn đăng ký DemoShopDao, không kết luận checkout lưu MySQL. Solution còn nhiều project; chưa gom toàn bộ vì phạm vi mới chỉ Admin.
+User storefront dùng `CuaHangMySqlDAO` qua `ICuaHangDAO`/`CuaHangBUS`, đọc danh mục từ MySQL đã cấu hình trong User Secrets. Đã thêm trang dùng chung cho `/`, `/products`, `/favorites`; kiểm tra HTTP 200 và `/products` render 10 sản phẩm từ database. Chỉ kiểm tra đọc, chưa gửi đơn hoặc ghi dữ liệu.
 
 ### Mốc triển khai và kiểm chứng
 
-- [x] Biên dịch solution hiện tại và đọc trang Admin qua HTTP.
-- [x] Giữ nguyên nghiệp vụ User và ghi rõ khác biệt với giai đoạn demo cũ.
-- [ ] Nghiệm thu tương tác desktop/mobile và chốt riêng việc gom project.
-
+- [x] Build toàn bộ `SmartShop.slnx`: 0 cảnh báo, 0 lỗi.
+- [x] Khôi phục route trang chủ và danh sách sản phẩm, dùng catalog từ MySQL qua BUS/DAO.
+- [x] GET `/`, `/products`, `/favorites`, `/cart`: đều trả HTTP 200; `/products` có 10 product card.
+- [x] Xóa `GioHang.razor` trùng route và nội dung với `Cart.razor`.
+- [ ] Nghiệm thu tương tác desktop/mobile; chưa kiểm thử checkout ghi đơn, trừ tồn hoặc các thao tác CRUD.
 > Các mô tả và số test ngày cũ bên dưới là lịch sử. Không đánh dấu hoàn tất các yêu cầu rộng hơn phần đã làm/kiểm chứng.
 
 ## Việc cần làm
