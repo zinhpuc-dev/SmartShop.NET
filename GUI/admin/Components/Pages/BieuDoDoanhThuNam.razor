@@ -6,7 +6,7 @@
     <div class="annual-revenue-heading">
         <div>
             <h2 id="annual-revenue-title">Doanh thu theo năm</h2>
-            <p>Đơn đã giao hoặc hoàn thành, tính theo tháng lập đơn · @year</p>
+            <p>Đơn đã giao hoặc hoàn thành, tính theo tháng lập đơn</p>
         </div>
         <label for="annual-revenue-year">Năm
             <select id="annual-revenue-year" value="@year" @onchange="DoiNam">
@@ -111,3 +111,4 @@
         ? $"{value / 1_000_000m:0.#} tr"
         : value >= 1_000m ? $"{value / 1_000m:0.#} k" : value.ToString("N0");
 }
+
