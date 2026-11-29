@@ -239,7 +239,7 @@ GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Products)
 INSERT dbo.Products (ProductCode, CategoryId, ProductName, Description, SalePrice, CostPrice, StockQuantity, ImageUrl)
-SELECT v.ProductCode, c.CategoryId, v.ProductName, v.Description, v.SalePrice, v.CostPrice, v.StockQuantity, NULL
+SELECT v.ProductCode, c.CategoryId, v.ProductName, NULL, v.SalePrice, v.CostPrice, v.StockQuantity, NULL
 FROM (VALUES
 ('SP001',N'Âm thanh',N'Tai nghe Sony WH-1000XM5',8490000,6112800,18),('SP002',N'Điện thoại',N'Apple iPhone 16',21990000,15832800,12),('SP003',N'Laptop',N'Laptop ASUS Zenbook',28990000,20872800,7),('SP004',N'Phụ kiện',N'Chuột Logitech MX Master 3S',2390000,1720800,32),('SP005',N'Tablet',N'Samsung Galaxy Tab S9',16990000,12232800,9),('SP006',N'Âm thanh',N'Loa JBL Charge 5',3490000,2512800,25),
 ('SP007',N'Laptop',N'Apple MacBook Air M3',27990000,20152800,11),('SP008',N'Laptop',N'Dell Inspiron 14',18990000,13672800,14),('SP009',N'Laptop',N'Lenovo ThinkPad E14',21900000,15768000,8),('SP010',N'Laptop',N'ASUS Vivobook 15 OLED',16990000,12232800,16),
