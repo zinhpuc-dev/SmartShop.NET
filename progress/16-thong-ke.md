@@ -65,3 +65,11 @@ Thống kê khớp dữ liệu gốc; đủ 3 ma trận và các bộ lọc
 ## Cập nhật kiến trúc — 30/11/2026
 
 Đã tách riêng báo cáo doanh thu khỏi lớp đơn hàng: `ThongKeDAO` thực hiện truy vấn tổng hợp MySQL qua `IThongKeDAO`; `ThongKeBUS` xác thực bộ lọc ngày/tháng/quý/năm và điều phối DAO; GUI Admin gọi `ThongKeBUS`. `DonHangDAO` và `DonHangBUS` chỉ còn nghiệp vụ đơn hàng. Báo cáo hiện tính doanh thu từ đơn `Hoàn thành`/`Đã giao` theo ngày lập đơn, đồng thời tổng hợp số đơn, hóa đơn, sản phẩm bán và chi phí nhập. Chênh lệch doanh thu trừ chi phí nhập không được gọi là lợi nhuận ròng. Xác minh cuối: `dotnet build SmartShop.slnx --no-restore` thành công, 0 cảnh báo và 0 lỗi.
+
+
+## Cập nhật biểu đồ doanh thu năm — 30/11/2026
+
+Đã bổ sung truy vấn DAO doanh thu theo tháng cho đơn Đã giao/Hoàn thành; BUS trả đủ 12 tháng và điền 0 cho tháng không phát sinh. Component biểu đồ đường có chọn năm và được gắn ở vùng trống trang Tổng quan cùng trang Thống kê. Chỉ số đơn hoàn thành lấy từ thống kê MySQL. File seed tham chiếu hiện có 7 đơn Đã giao; chưa sửa dữ liệu live.
+
+
+Build sau khi nối biểu đồ: thành công, 0 cảnh báo và 0 lỗi (dotnet build SmartShop.slnx --no-restore). Dữ liệu MySQL không bị thay đổi; dùng seed sẵn có.

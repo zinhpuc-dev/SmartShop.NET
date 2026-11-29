@@ -56,3 +56,8 @@ Build: thành công, 0 lỗi; có cảnh báo NU1900 do không truy cập đư�
 ### Tách lớp báo cáo doanh thu — 30/11/2026
 
 Đã chuyển truy vấn doanh thu/chi phí nhập sang `DAO/admin/ThongKeDAO.cs` theo hợp đồng `IThongKeDAO`; `BUS/admin/ThongKeBUS.cs` chịu trách nhiệm chuyển và kiểm tra kỳ; GUI Admin gọi `ThongKeBUS` độc lập với `DonHangBUS`. Đã gỡ các phương thức thống kê khỏi hợp đồng/DAO/BUS đơn hàng. Xác minh cuối: `dotnet build SmartShop.slnx --no-restore` thành công, 0 cảnh báo và 0 lỗi.
+
+
+### Trang thống kê riêng — 30/11/2026
+
+Đã tạo route /admin/statistics, chuyển báo cáo/bộ lọc doanh thu hiện có sang trang này và thêm vùng trống cho nội dung sẽ bố trí tiếp. Mục Thống kê đặt cuối thanh điều hướng desktop/mobile; dashboard Tổng quan vẫn giữ phần tổng quan.

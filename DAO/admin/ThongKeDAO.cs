@@ -26,4 +26,19 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
             ReceivingCost = reader.GetDecimal("ReceivingCost")
         };
     }
+    public IReadOnlyList<DoanhThuThangDTO> DoanhThuTheoThang(DateTime from, DateTime to)
+    {
+        using MySqlConnection connection = new(connectionString);
+        connection.Open();
+        const string query = "SELECT MONTH(d.NgayLap) AS MonthNumber, COALESCE(SUM(d.TongTien),0) AS Revenue " +
+            "FROM DON_HANG d WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To " +
+            "GROUP BY MONTH(d.NgayLap) ORDER BY MonthNumber";
+        using MySqlCommand command = new(query, connection);
+        command.Parameters.AddWithValue("@From", from);
+        command.Parameters.AddWithValue("@To", to);
+        using MySqlDataReader reader = command.ExecuteReader();
+        List<DoanhThuThangDTO> result = [];
+        while (reader.Read()) result.Add(new DoanhThuThangDTO(reader.GetInt32("MonthNumber"), reader.GetDecimal("Revenue")));
+        return result;
+    }
 }

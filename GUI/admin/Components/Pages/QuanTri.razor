@@ -22,7 +22,7 @@
 {
 <div class="metrics">
     <div class="panel"><span>Doanh thu theo kỳ</span><h2>@(reportLoaded ? DinhDangTienTe.DinhDang(summary!.Revenue) : "—")</h2><small class="green">Đơn hoàn thành trong kỳ</small>@if (!reportLoaded && !reportLoading) { <small>@reportError <button type="button" @onclick="TaiBaoCao">Thử lại</button></small> }</div>
-    <div class="panel"><span>Đơn hàng</span><h2>@(ordersLoaded ? orders.Count : "—")</h2><small>Đơn hàng trong hệ thống</small>@if (!ordersLoaded && !ordersLoading) { <small>@ordersError <button type="button" @onclick="TaiDonHang">Thử lại</button></small> }</div>
+    <div class="panel"><span>Đơn hoàn thành</span><h2>@(reportLoaded ? summary!.OrderCount : "—")</h2><small>Đã giao hoặc hoàn thành trong kỳ</small>@if (!reportLoaded && !reportLoading) { <small>@reportError <button type="button" @onclick="TaiBaoCao">Thử lại</button></small> }</div>
     <div class="panel"><span>Sản phẩm</span><h2>@(productsLoaded ? products.Count : "—")</h2><small>Danh mục sản phẩm</small>@if (!productsLoaded && !productLoading) { <small>@productError <button type="button" @onclick="TaiSanPham">Thử lại</button></small> }</div>
     <div class="panel"><span>Tồn kho</span><h2>@(productsLoaded ? products.Sum(p => p.TongSoLuongTon) : "—")</h2><small>Tổng số lượng trong các kho</small>@if (!productsLoaded && !productLoading) { <small>Chưa thể tải số lượng tồn kho.</small> }</div>
 </div>
@@ -192,14 +192,9 @@
         </BangDuLieu>
         }
     }
-    else
+    else if (page == "admin")
     {
-        <h2>Thống kê bán hàng</h2>
-        <BoLocThoiGian Value="boLocBaoCao" OnApplied="ApDungThoiGianThongKe" Disabled="reportLoading" />
-        @if (reportLoaded) { <p>@summary!.From.ToString("yyyy-MM-dd") — @summary.To.AddDays(-1).ToString("yyyy-MM-dd") · @summary.OrderCount đơn hoàn thành · @summary.InvoiceCount hóa đơn liên quan · @summary.ProductsSold sản phẩm bán</p> }
-        else if (reportLoading) { <p role="status">Đang tải báo cáo...</p> }
-        else { <div class="customer-feedback error" role="alert">@reportError <button type="button" @onclick="TaiBaoCao">Thử lại</button></div> }
-        @if (reportLoaded) { <div class="metrics"><div class="panel"><span>Doanh thu</span><strong>@DinhDangTienTe.DinhDang(summary!.Revenue)</strong></div><div class="panel"><span>Chi phí nhập hàng</span><strong>@DinhDangTienTe.DinhDang(summary.ReceivingCost)</strong></div><div class="panel"><span>Chênh lệch thu – nhập</span><strong>@DinhDangTienTe.DinhDang(summary.Difference)</strong><small>Không bao gồm chi phí vận hành, thuế hoặc dòng tiền thực nhận.</small></div></div> }
+        <BieuDoDoanhThuNam />
     }
 </section>
 
@@ -264,7 +259,7 @@
     private bool invoiceEmployeesLoaded;
     private string invoiceOrder = "", invoiceMethod = "Tiền mặt", invoiceActionError = "";
     private ThongKeBanHangDTO? summary;
-    private BoLocThoiGianThongKe boLocBaoCao = new();
+    private BoLocThoiGianThongKe boLocBaoCao = new() { Ky = KyThongKe.Nam, Nam = DateTime.Today.Year };
     private string ordersError = "Không thể tải danh sách đơn hàng. Vui lòng thử lại.";
     private string warehouseError = "";
     private string orderActionError = "";

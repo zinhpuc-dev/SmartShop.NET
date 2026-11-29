@@ -63,3 +63,12 @@ dotnet run --project GUI/user/SmartShop.User.csproj --launch-profile http
 ```
 
 HTTP mặc định http://localhost:5264; HTTPS profile dùng https://localhost:7040. Mở /admin/login. Kết nối đọc ConnectionStrings:SmartShop, fallback SMARTSHOP_DB_CONNECTION; UserSecretsId SmartShop.Admin.Local. Tài khoản/mật khẩu do quản trị viên giữ riêng.
+
+
+Trang Admin /admin/statistics có riêng báo cáo doanh thu đã có sẵn và một vùng nội dung trống để tiếp tục bố trí. Mục Thống kê nằm cuối thanh điều hướng Admin desktop/mobile; Tổng quan vẫn giữ dashboard.
+
+
+Trang Thống kê hiện nối chỉ số đơn hoàn thành từ ThongKeBUS và biểu đồ đường doanh thu theo 12 tháng từ MySQL; dashboard tổng quan cũng hiển thị số đơn hoàn thành cả năm cùng biểu đồ. Seed SQL tham chiếu có 7 đơn trạng thái Đã giao (báo cáo tính là đơn hoàn thành); chưa thay đổi dữ liệu MySQL đang dùng.
+
+
+Build sau khi thêm biểu đồ: dotnet build SmartShop.slnx --no-restore thành công, 0 cảnh báo và 0 lỗi. Chưa ghi hoặc cập nhật dữ liệu MySQL; seed hiện có bảy đơn đã giao để báo cáo doanh thu sử dụng.

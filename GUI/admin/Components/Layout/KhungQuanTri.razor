@@ -22,6 +22,7 @@
         <button class="nav-item @(page == "admin/suppliers" ? "active" : "")" @onclick='() => DieuHuong("admin/suppliers")'><span>▦</span>Nhà cung cấp</button>
         <button class="nav-item @(page == "admin/inventory" ? "active" : "")" @onclick='() => DieuHuong("admin/inventory")'><span>▤</span>Kho & nhập hàng</button>
         <button class="nav-item @(page == "admin/promotions" ? "active" : "")" @onclick='() => DieuHuong("admin/promotions")'><span>%</span>Khuyến mại</button>
+        <button class="nav-item @(page == "admin/statistics" ? "active" : "")" @onclick='() => DieuHuong("admin/statistics")'><span>▥</span>Thống kê</button>
         <div class="sidebar-bottom">
             <div class="help-card"><strong>SmartShop Admin</strong><p>Quản lý dữ liệu cửa hàng trong không gian riêng.</p></div>
             <button class="nav-item" @onclick='() => DieuHuong("home")'><span>↗</span>Xem cửa hàng</button>
@@ -42,6 +43,7 @@
     <button class="@(page == "admin/suppliers" ? "active" : "")" @onclick='() => DieuHuong("admin/suppliers")'>▦<span>Nhà cung cấp</span></button>
     <button class="@(page == "admin/inventory" ? "active" : "")" @onclick='() => DieuHuong("admin/inventory")'>▤<span>Kho</span></button>
     <button class="@(page == "admin/promotions" ? "active" : "")" @onclick='() => DieuHuong("admin/promotions")'>%<span>Khuyến mại</span></button>
+    <button class="@(page == "admin/statistics" ? "active" : "")" @onclick='() => DieuHuong("admin/statistics")'>▥<span>Thống kê</span></button>
     <button @onclick='() => DieuHuong("home")'>↗<span>Cửa hàng</span></button>
 </nav>
 <CacHopThoaiCuaHang />
@@ -60,6 +62,7 @@
     private string SectionName => page switch
     {
         "admin" => "Tổng quan",
+        "admin/statistics" => "Thống kê",
         "admin/products" => "Sản phẩm",
         "admin/orders" => "Đơn hàng",
         _ => PageName
