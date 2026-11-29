@@ -1,0 +1,39 @@
+HUONG DAN CAI DAT SMARTSHOP
+
+1. Yeu cau
+- Node.js LTS de chay giao dien React + TypeScript.
+- .NET 10 SDK de build lop ket noi du lieu C#.
+- SQL Server 2019 tro len (hoac SQL Server Express) va SQL Server Management Studio.
+
+2. Chay giao dien demo
+Mo Terminal tai ChuongTrinh\SourceCode\Frontend. Chay npm install, sau do npm run dev.
+User mo http://localhost:5173/User/. Admin mo http://localhost:5173/Admin/.
+Giao dien hien tai dung du lieu demo trong trinh duyet, chua ket noi database/backend.
+
+3. Tao ban build giao dien
+Chay npm run build. Ban build duoc tao trong Frontend\dist, gom hai thu muc User va Admin.
+
+4. Tao co so du lieu theo bao cao
+Mo SSMS va chay theo thu tu:
+1) ChuongTrinh\Database\S4_Nhom05_DB.sql
+2) ChuongTrinh\Database\SmartShop_Diagram_DB.sql
+Script thu hai them 19 quan he theo Class Diagram/RDM vao database SmartShop va sao chep danh muc/san pham, khach hang, don hang, phieu nhap hien co sang cac quan he RDM. Don cu duoc nhap o trang thai Chua thu do database cu chua luu xac nhan thu tien. Cac bang va du lieu tieng Anh cu duoc giu nguyen.
+
+5. Ket noi database tu backend C#
+Mo PowerShell tai ChuongTrinh\SourceCode\Backend va cau hinh chuoi ket noi cho phien terminal:
+$env:SMARTSHOP_CONNECTION_STRING = "Server=localhost;Database=SmartShop;Trusted_Connection=True;Encrypt=Optional;TrustServerCertificate=True;"
+
+Neu dung SQL Server Express, thay Server=localhost bang Server=localhost\SQLEXPRESS.
+Neu dung SQL Server Authentication, thay Trusted_Connection=True bang User ID=...;Password=...;.
+Khong ghi mat khau database that vao ma nguon.
+
+Build va kiem tra ket noi:
+dotnet build .\SmartShop.Backend.sln
+dotnet run --project .\SmartShop.Database.Check
+
+Backend la thu vien ket noi SQL Server va repository tach theo tung chuc nang User/Admin; khong co ASP.NET Core Web API hay endpoint HTTP.
+
+6. Luu y ve bao cao va ket noi giao dien
+React chay tren trinh duyet khong the ket noi truc tiep an toan toi SQL Server. Hien tai giao dien duoc giu o trang thai demo/chua backend. Khi can ket noi React voi database that, can bo sung mot lop may chu trung gian; khong dua chuoi ket noi database vao frontend.
+
+Class Diagram/RDM hien co 19 quan he. Mot so luong nghiep vu co nhac tai khoan/phien, trang thai khoa khach hang, nhat ky bien dong kho, ma chong gui lap, lich su kiem ke va hoan luot voucher khi huy nhung RDM chua co bang/cot tuong ung. RDM cung chua co ten loai san pham va lien ket voucher da dung tu don hang. Backend hien chi map cac quan he co trong bao cao; can cap nhat so do truoc khi bo sung cac du lieu con thieu.

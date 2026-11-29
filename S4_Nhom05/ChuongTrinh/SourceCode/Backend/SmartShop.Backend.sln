@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartShop.Database", "SmartShop.Database\SmartShop.Database.csproj", "{30B3C315-3A9D-4A80-A4EC-3642CBB0C0B9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartShop.Database.Check", "SmartShop.Database.Check\SmartShop.Database.Check.csproj", "{3246C03B-00B9-43B5-A5C4-60B631A33E2E}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{30B3C315-3A9D-4A80-A4EC-3642CBB0C0B9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{30B3C315-3A9D-4A80-A4EC-3642CBB0C0B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{30B3C315-3A9D-4A80-A4EC-3642CBB0C0B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{30B3C315-3A9D-4A80-A4EC-3642CBB0C0B9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3246C03B-00B9-43B5-A5C4-60B631A33E2E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3246C03B-00B9-43B5-A5C4-60B631A33E2E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3246C03B-00B9-43B5-A5C4-60B631A33E2E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3246C03B-00B9-43B5-A5C4-60B631A33E2E}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
