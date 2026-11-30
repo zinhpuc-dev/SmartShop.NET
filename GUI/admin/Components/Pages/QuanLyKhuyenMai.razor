@@ -23,8 +23,8 @@ else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError
         <label>Kết thúc<input type="datetime-local" @bind="promotion.EndsAt" /></label>
         <label>Trạng thái<select @bind="promotion.IsActive"><option value="true">Hoạt động</option><option value="false">Tạm dừng</option></select></label>
         <label>Mô tả<textarea @bind="promotion.Description" maxlength="500"></textarea></label>
-        <button type="button" @onclick="LuuKhuyenMai" disabled="@(!loaded)">Lưu chương trình</button>
-        @if (editingPromotion){<button type="button" @onclick="DatLaiKhuyenMai">Hủy</button>}
+        <button type="button" class="primary" @onclick="LuuKhuyenMai" disabled="@(!loaded)">Lưu chương trình</button>
+        @if (editingPromotion){<button type="button" class="secondary" @onclick="DatLaiKhuyenMai">Hủy</button>}
     </div>
     @if (loaded) { <BangDuLieu TItem="KhuyenMaiDTO" Items="promotions" Label="Danh sách khuyến mại" ColumnCount="7" EmptyText="Chưa có chương trình khuyến mại.">
         <Header><th scope="col">Mã / tên</th><th scope="col">Mức giảm</th><th scope="col">Thời gian</th><th scope="col">Trạng thái</th><th scope="col">Sản phẩm</th><th scope="col">Voucher</th><th scope="col">Sửa</th></Header>

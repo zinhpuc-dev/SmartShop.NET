@@ -30,6 +30,7 @@
                 }
             }
             <button type="button" class="primary" @onclick="ApDung">Xem báo cáo</button>
+            @Actions
         </div>
     </fieldset>
     <p class="help">Báo cáo tính trọn ngày kết thúc. Bấm Xem báo cáo để áp dụng lựa chọn.</p>
@@ -40,6 +41,7 @@
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public BoLocThoiGianThongKe Value { get; set; } = new();
     [Parameter] public EventCallback<BoLocThoiGianThongKe> OnApplied { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
     private BoLocThoiGianThongKe? giaTriDaNhan;
     private KyThongKe ky = KyThongKe.KhoangNgay;
     private DateTime? tuNgay = DateTime.Today.AddDays(-29), denNgay = DateTime.Today;

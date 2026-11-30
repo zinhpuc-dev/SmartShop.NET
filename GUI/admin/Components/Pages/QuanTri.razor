@@ -179,7 +179,7 @@
             </select></label>
             <OChonNhanVien @bind-Value="nhanVienLapHoaDon" Disabled="@(!invoiceEmployeesLoaded)" />
             <label>Thanh toán<select @bind="invoiceMethod"><option>Tiền mặt</option><option>Chuyển khoản</option><option>COD</option></select></label>
-            <button type="button" @onclick="LapHoaDon" disabled="@(!ordersLoaded || !invoiceEmployeesLoaded)">Lập hóa đơn</button>
+            <button type="button" class="primary" @onclick="LapHoaDon" disabled="@(!ordersLoaded || !invoiceEmployeesLoaded)">Lập hóa đơn</button>
         </div>
         @if (!invoiceEmployeesLoaded) { <p class="customer-feedback error">Chưa tải được nhân viên lập hóa đơn. <button @onclick="TaiNhanVienLapHoaDon">Thử lại</button></p> }
         @if (!string.IsNullOrEmpty(invoiceActionError)) { <p class="customer-feedback error" role="alert">@invoiceActionError</p> }
@@ -189,7 +189,7 @@
         {
         <BangDuLieu TItem="HoaDonDTO" Items="invoices" Label="Hóa đơn" ColumnCount="7" EmptyText="Chưa có hóa đơn.">
             <Header><th scope="col">Hóa đơn</th><th scope="col">Đơn hàng</th><th scope="col">Nhân viên</th><th scope="col">Thời gian</th><th scope="col">Chi tiết</th><th scope="col">Tổng thanh toán</th><th scope="col">Thu tiền</th></Header>
-            <RowTemplate Context="invoice"><td>@invoice.Code<small>@invoice.PaymentMethod · @invoice.Status</small></td><td>@invoice.OrderCode</td><td>@invoice.EmployeeName (@invoice.EmployeeCode)</td><td>@invoice.Created.ToString("yyyy-MM-dd HH:mm")</td><td>@foreach(var line in invoice.Lines){<small>@line.ProductName × @line.Quantity</small>}</td><td>@DinhDangTienTe.DinhDang(invoice.Total)</td><td>@if (invoice.Status == "Chờ thanh toán") { <button type="button" @onclick="() => ThuTienHoaDon(invoice)">Xác nhận đã thu tiền</button> }</td></RowTemplate>
+            <RowTemplate Context="invoice"><td>@invoice.Code<small>@invoice.PaymentMethod · @invoice.Status</small></td><td>@invoice.OrderCode</td><td>@invoice.EmployeeName (@invoice.EmployeeCode)</td><td>@invoice.Created.ToString("yyyy-MM-dd HH:mm")</td><td>@foreach(var line in invoice.Lines){<small>@line.ProductName × @line.Quantity</small>}</td><td>@DinhDangTienTe.DinhDang(invoice.Total)</td><td><button type="button" class="text-button" @onclick="() => XuatHoaDonPdf(invoice)">Xuất PDF</button>@if (invoice.Status == "Chờ thanh toán") { <button type="button" @onclick="() => ThuTienHoaDon(invoice)">Xác nhận đã thu tiền</button> }</td></RowTemplate>
         </BangDuLieu>
         }
     }
@@ -374,6 +374,16 @@
         catch (ArgumentException ex) { invoiceActionError = ex.Message; }
         catch (InvalidOperationException ex) { invoiceActionError = ex.Message; }
         catch (Exception ex) { Logger.LogError(ex, "Failed to issue invoice."); invoiceActionError = "Không thể lập hóa đơn. Vui lòng thử lại."; }
+    }
+
+    private async Task XuatHoaDonPdf(HoaDonDTO invoice)
+    {
+        try { await JavaScript.InvokeVoidAsync("smartShopExports.printInvoice", invoice); }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to open printable invoice {InvoiceCode}.", invoice.Code);
+            invoiceActionError = "Không thể mở hóa đơn để xuất PDF. Hãy cho phép cửa sổ bật lên rồi thử lại.";
+        }
     }
 
     private async Task ThuTienHoaDon(HoaDonDTO invoice)

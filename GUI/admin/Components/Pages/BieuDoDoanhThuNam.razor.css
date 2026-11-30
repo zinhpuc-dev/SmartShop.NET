@@ -1,14 +1,16 @@
 .annual-revenue-widget { width: 100%; }
-.annual-revenue-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 14px; }
+.annual-revenue-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 18px; }
 .annual-revenue-heading h2 { margin: 0; }
-.annual-revenue-heading p { margin: 7px 0 0; color: #91a0b7; font-size: 12px; }
-.annual-revenue-heading label { min-width: 120px; margin: 0; }
-.annual-chart-scroll { overflow-x: auto; }
+.annual-revenue-heading p { margin: 7px 0 0; color: #bac6d8; font-size: 14px; line-height: 1.55; }
+.annual-revenue-heading label { min-width: 140px; margin: 0; font-size: 13px; }
+.annual-chart-scroll { overflow-x: auto; padding: 8px 4px 0; }
 .annual-revenue-chart { display: block; width: 100%; min-width: 700px; height: auto; overflow: visible; }
-.chart-grid-line { stroke: #293444; stroke-width: 1; }
-.chart-axis-label, .chart-month-label { fill: #b8c8df; font-size: 12px; }
-.chart-revenue-line { fill: none; stroke: #ff3153; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.chart-revenue-point { fill: #ff3153; stroke: #101720; stroke-width: 3; }
+.chart-grid-line { stroke: #344154; stroke-width: 1; stroke-dasharray: 3 6; }
+.chart-revenue-line { fill: none; stroke: #ff4564; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 5px #ff315344); }
+.chart-revenue-point { fill: #ff4564; stroke: #111923; stroke-width: 3; transition: r .16s ease, fill .16s ease; }
+.chart-revenue-point:hover { r: 7; fill: #fff; }
+.annual-revenue-chart ::deep .chart-axis-label { fill: #c7d2e2; font: 700 14px Inter, "Segoe UI", sans-serif; }
+.annual-revenue-chart ::deep .chart-month-label { fill: #edf2fa; font: 700 14px Inter, "Segoe UI", sans-serif; }
 @media (max-width: 600px) {
     .annual-revenue-heading { align-items: flex-start; flex-direction: column; }
     .annual-revenue-heading label { width: 100%; }

@@ -1,0 +1,117 @@
+@page "/voucher-hunt"
+@layout SmartShop.User.Components.Layout.BoCucChinh
+@inject SanVoucherBUS SanVoucherService
+@inject NavigationManager Navigation
+
+<PageTitle>Săn voucher — SmartShop</PageTitle>
+<section class="voucher-game-page">
+    <section class="voucher-game-card" aria-labelledby="voucher-game-title">
+        <a class="voucher-game-back" href="/" aria-label="Quay lại cửa hàng">← <span>Quay lại cửa hàng</span></a>
+        <div class="voucher-game-kicker">SMARTSHOP · QUÀ TẶNG THÀNH VIÊN</div>
+        <h1 id="voucher-game-title">Săn voucher</h1>
+        <p class="voucher-game-intro">Chọn đúng hộp quà để tìm mã giảm giá đang có trong cửa hàng.</p>
+
+        <div class="voucher-game-rules">
+            <span><b>01</b> lượt mỗi số điện thoại/ngày</span>
+            <span><b>03</b> hộp quà được mở</span>
+            <span><b>07</b> ngày để nhận thưởng</span>
+        </div>
+
+        @if (string.IsNullOrWhiteSpace(error) is false)
+        {
+            <p class="voucher-game-error" role="alert">@error</p>
+        }
+
+        <label class="voucher-game-phone">
+            Số điện thoại nhận voucher
+            <input type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="Ví dụ: 0901234567"
+                   @bind="phone" disabled="@(round is not null)" />
+        </label>
+
+        @if (round is null)
+        {
+            <button class="voucher-game-start" type="button" @onclick="BatDau" disabled="@busy">
+                @(busy ? "Đang chuẩn bị lượt chơi…" : "Bắt đầu săn")
+                <span aria-hidden="true">↗</span>
+            </button>
+        }
+        else
+        {
+            <div class="voucher-game-board" aria-label="Chọn tối đa ba hộp quà">
+                @for (var index = 0; index < 9; index++)
+                {
+                    var tile = index;
+                    var opened = (round.ODaMo & (1 << tile)) != 0;
+                    <button type="button" class="voucher-game-tile @(opened ? "is-open" : "") @(IsWinner(tile) ? "is-winner" : "")"
+                            aria-label="@(opened ? $"Hộp quà {tile + 1} đã mở" : $"Mở hộp quà {tile + 1}")"
+                            disabled="@(busy || round.TrangThai != "DangChoi" || opened)"
+                            @onclick="() => MoHop(tile)">
+                        <span aria-hidden="true">@(opened ? (IsWinner(tile) ? "✦" : "×") : "?")</span>
+                        <small>HỘP @(tile + 1)</small>
+                    </button>
+                }
+            </div>
+
+            <p class="voucher-game-status" role="status">@TrangThaiLuot</p>
+
+            @if (round.TrangThai == "Thang" && !string.IsNullOrWhiteSpace(round.MaVoucher))
+            {
+                <div class="voucher-game-prize">
+                    <span>VOUCHER CỦA BẠN</span>
+                    <strong>@round.MaVoucher</strong>
+                    <small>Mã thật từ kho voucher SmartShop. Lượt nhận được lưu theo số điện thoại này.</small>
+                    <button type="button" @onclick='() => Navigation.NavigateTo("/products")'>Khám phá sản phẩm</button>
+                </div>
+            }
+            else if (round.TrangThai == "Thua")
+            {
+                <div class="voucher-game-result">Lượt hôm nay đã kết thúc. Hẹn bạn quay lại ngày mai!</div>
+            }
+            else if (round.TrangThai == "HetHan")
+            {
+                <div class="voucher-game-result">Lượt chơi đã hết hạn. Bạn có thể săn tiếp vào ngày mai.</div>
+            }
+        }
+    </section>
+</section>
+
+@code {
+    private const int SoLanMoToiDa = 3;
+    private string phone = "";
+    private string error = "";
+    private bool busy;
+    private LuotSanVoucherDTO? round;
+
+    private string TrangThaiLuot => round is null ? "" : round.TrangThai switch
+    {
+        "DangChoi" => $"Bạn đã mở {round.SoLanMo}/{SoLanMoToiDa} hộp. Chúc may mắn!",
+        "Thang" => "Bạn đã tìm thấy voucher!",
+        "Thua" => "Bạn đã dùng hết lượt hôm nay.",
+        "HetHan" => "Lượt chơi đã hết hạn.",
+        _ => ""
+    };
+
+    private bool IsWinner(int tile) => round?.ViTriThang == tile;
+
+    private void BatDau()
+    {
+        busy = true;
+        error = "";
+        try { round = SanVoucherService.BatDau(phone); }
+        catch (ArgumentException ex) { error = ex.Message; }
+        catch (InvalidOperationException ex) { error = ex.Message; }
+        catch (Exception) { error = "Chưa thể bắt đầu lượt chơi. Vui lòng thử lại sau."; }
+        finally { busy = false; }
+    }
+
+    private void MoHop(int tile)
+    {
+        if (round is null) return;
+        busy = true;
+        error = "";
+        try { round = SanVoucherService.MoO(round.Id, phone, tile); }
+        catch (InvalidOperationException ex) { error = ex.Message; }
+        catch (Exception) { error = "Chưa thể mở hộp quà. Vui lòng thử lại."; }
+        finally { busy = false; }
+    }
+}

@@ -40,8 +40,11 @@ builder.Services.AddScoped<IThongKeDAO>(services => new ThongKeDAO(GetSmartShopC
 builder.Services.AddScoped<ThongKeBUS>();
 builder.Services.AddScoped<IHoaDonDAO>(services => new HoaDonDAO(GetSmartShopConnectionString(services)));
 builder.Services.AddScoped<HoaDonBUS>();
+builder.Services.AddScoped<XuatDoanhThuExcelBUS>();
 builder.Services.AddScoped<IKhuyenMaiDAO>(services => new KhuyenMaiDAO(GetSmartShopConnectionString(services)));
 builder.Services.AddScoped<KhuyenMaiBUS>();
+builder.Services.AddScoped<ISanVoucherDAO>(services => new SanVoucherMySqlDAO(GetSmartShopConnectionString(services)));
+builder.Services.AddScoped<SanVoucherBUS>();
 builder.Services.AddScoped<SmartShop.UI.Shared.TrangThaiGiaoDien>();
 
 // Add services to the container.

@@ -1,0 +1,47 @@
+.voucher-game-page{max-width:920px;margin:10px auto 46px;padding:0 10px}
+.voucher-game-card{position:relative;overflow:hidden;padding:clamp(25px,5vw,54px);border:1px solid #34435a;border-radius:20px;background:radial-gradient(ellipse at 88% 0,#53213b75,transparent 38%),linear-gradient(145deg,#141e2c,#0c121b 78%);box-shadow:0 25px 65px #0004}
+.voucher-game-card:before{position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#ff3154,#8a64ee,#52d8c0);content:""}
+.voucher-game-back{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin-bottom:18px;padding:0 11px;border:1px solid #34445a;border-radius:8px;background:#0c1420;color:#b9c6d8;text-decoration:none;font-size:12px;font-weight:700;transition:border-color .16s,color .16s}
+.voucher-game-back:hover{border-color:#ff6680;color:#fff}
+.voucher-game-kicker{color:#ff6c87;font-size:10px;font-weight:800;letter-spacing:2px}
+.voucher-game-card h1{margin:13px 0 8px;font-size:clamp(34px,6vw,52px);letter-spacing:-2px}
+.voucher-game-intro{max-width:560px;color:#a5b2c5;font-size:14px}
+.voucher-game-rules{display:flex;flex-wrap:wrap;gap:12px;margin:25px 0 27px}
+.voucher-game-rules span{padding:10px 13px;border:1px solid #2b394d;border-radius:9px;background:#0c1420;color:#9eacc0;font-size:11px}
+.voucher-game-rules b{margin-right:6px;color:#ff7088}
+.voucher-game-phone{display:grid;gap:9px;max-width:460px;margin:0 0 17px;color:#c5cfdd;font-size:12px;font-weight:650}
+.voucher-game-phone input{width:100%;height:46px;padding:0 13px;border:1px solid #34445a;border-radius:8px;background:#0a111b;color:#f1f5fb;font:inherit;outline:none}
+.voucher-game-phone input:focus{border-color:#ff526e;box-shadow:0 0 0 3px #ff315422}
+.voucher-game-phone input:disabled{opacity:.8}
+.voucher-game-start,.voucher-game-prize button{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:46px;padding:0 17px;border:1px solid #ff3154;border-radius:8px;background:#ff3154;color:white;font-weight:700}
+.voucher-game-start span{font-size:20px}
+.voucher-game-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:540px;margin:28px 0 14px}
+.voucher-game-tile{aspect-ratio:1.25;display:grid;place-content:center;gap:7px;border:1px solid #384861;border-radius:13px;background:linear-gradient(145deg,#1b2b40,#121b29);color:#d5deec;transition:transform .16s,border-color .16s,background .16s}
+.voucher-game-tile:not(:disabled):hover{transform:translateY(-3px);border-color:#ff6680;background:linear-gradient(145deg,#382237,#192333)}
+.voucher-game-tile>span{font-size:30px;font-weight:800;color:#ff6c87}
+.voucher-game-tile small{color:#8292aa;font-size:8px;letter-spacing:1.2px}
+.voucher-game-tile.is-open{background:#111a26}
+.voucher-game-tile.is-winner{border-color:#56d6a6;background:#10291f}
+.voucher-game-tile.is-winner>span{color:#63e0b1}
+.voucher-game-status,.voucher-game-result{color:#b6c2d3;font-size:12px}
+.voucher-game-prize{display:grid;gap:10px;max-width:540px;margin-top:18px;padding:18px;border:1px solid #32785d;border-radius:12px;background:linear-gradient(130deg,#113024,#101c1a);color:#d8f5e8}
+.voucher-game-prize>span{font-size:9px;font-weight:800;letter-spacing:1.6px;color:#70dcae}
+.voucher-game-prize strong{font-size:25px;letter-spacing:2px}
+.voucher-game-prize small{color:#9fcab7;font-size:11px;line-height:1.5}
+.voucher-game-prize button{justify-content:center;width:max-content;max-width:100%;margin-top:5px;background:#1c7655;border-color:#34946e}
+.voucher-game-error{max-width:540px;padding:11px 13px;border:1px solid #783546;border-radius:8px;background:#321923;color:#ffc1cc;font-size:12px}
+html[data-theme="light"] .voucher-game-card{border-color:#dce2eb;background:radial-gradient(ellipse at 88% 0,#ffe1e8,transparent 38%),linear-gradient(145deg,#fff,#f3f5f9);box-shadow:0 20px 55px #26344a14;color:#172033}
+html[data-theme="light"] .voucher-game-intro,html[data-theme="light"] .voucher-game-status,html[data-theme="light"] .voucher-game-result{color:#596579}
+html[data-theme="light"] .voucher-game-back{border-color:#d4dce7;background:#f8f9fc;color:#46546a}
+html[data-theme="light"] .voucher-game-back:hover{border-color:#ff6680;color:#172033}
+html[data-theme="light"] .voucher-game-rules span{border-color:#dce2eb;background:#f8f9fc;color:#526075}
+html[data-theme="light"] .voucher-game-phone{color:#344054}
+html[data-theme="light"] .voucher-game-phone input{border-color:#cfd6e2;background:#fff;color:#172033}
+html[data-theme="light"] .voucher-game-tile{border-color:#d4dce7;background:linear-gradient(145deg,#fff,#f1f4f8);color:#263247}
+html[data-theme="light"] .voucher-game-tile small{color:#69778c}
+html[data-theme="light"] .voucher-game-tile.is-open{background:#edf0f5}
+html[data-theme="light"] .voucher-game-tile.is-winner{border-color:#68b896;background:#eaf8f1}
+html[data-theme="light"] .voucher-game-prize{background:linear-gradient(130deg,#eaf8f1,#f7fbf8);border-color:#a8dfc7;color:#174b38}
+html[data-theme="light"] .voucher-game-prize small{color:#4b7764}
+html[data-theme="light"] .voucher-game-error{border-color:#f0c2cc;background:#fff1f3;color:#8a2438}
+@media(max-width:560px){.voucher-game-page{margin-top:0;padding:0}.voucher-game-card{padding:25px 18px;border-radius:14px}.voucher-game-rules{gap:7px}.voucher-game-rules span{padding:9px;font-size:10px}.voucher-game-board{gap:8px}.voucher-game-tile{aspect-ratio:1.05}}

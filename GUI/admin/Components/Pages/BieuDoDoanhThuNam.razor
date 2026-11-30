@@ -35,19 +35,19 @@
                     var ratio = 1m - tick / 4m;
                     var revenue = MaxRevenue * ratio;
                     var y = ChartY(revenue);
-                    <line class="chart-grid-line" x1="78" y1="@y" x2="890" y2="@y" />
-                    @((MarkupString)$"<text class='chart-axis-label' x='68' y='{Coordinate(y + 4)}' text-anchor='end'>{DinhDangTruc(revenue)}</text>")
+                    <line class="chart-grid-line" x1="112" y1="@y" x2="890" y2="@y" stroke="#344154" stroke-width="1" stroke-dasharray="3 6" />
+                    @((MarkupString)$"<text class='chart-axis-label' x='100' y='{Coordinate(y + 5)}' text-anchor='end'>{DinhDangTruc(revenue)}</text>")
                 }
-                <polyline class="chart-revenue-line" points="@LinePoints" />
+                <polyline class="chart-revenue-line" points="@LinePoints" fill="none" stroke="#ff4564" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
                 @foreach (var point in monthlyRevenue)
                 {
                     var x = ChartX(point.Month);
                     var y = ChartY(point.Revenue);
                     <g>
                         <title>Tháng @point.Month: @DinhDangTienTe.DinhDang(point.Revenue)</title>
-                        <circle class="chart-revenue-point" cx="@x" cy="@y" r="5" />
+                        <circle class="chart-revenue-point" cx="@x" cy="@y" r="5" fill="#ff4564" stroke="#111923" stroke-width="3"><title>Tháng @point.Month: @DinhDangTienTe.DinhDang(point.Revenue)</title></circle>
                     </g>
-                    @((MarkupString)$"<text class='chart-month-label' x='{Coordinate(x)}' y='330' text-anchor='middle'>T{point.Month}</text>")
+                @((MarkupString)$"<text class='chart-month-label' x='{Coordinate(x)}' y='334' text-anchor='middle'>T{point.Month}</text>")
                 }
             </svg>
         </div>
@@ -98,7 +98,7 @@
     }
 
     private static string Coordinate(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-    private static double ChartX(int month) => 82 + (month - 1) * (788d / 11);
+    private static double ChartX(int month) => 116 + (month - 1) * (754d / 11);
     private double ChartY(decimal revenue)
     {
         const double top = 40;

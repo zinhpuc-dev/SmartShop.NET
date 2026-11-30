@@ -3,6 +3,8 @@
 @layout SmartShop.Admin.Components.Layout.BoCucQuanTri
 @inherits TrangCoSo
 @inject ThongKeBUS StatisticsService
+@inject XuatDoanhThuExcelBUS ExcelExportService
+@inject IJSRuntime JavaScript
 @inject ILogger<ThongKe> Logger
 
 <PageTitle>Thống kê — SmartShop</PageTitle>
@@ -15,11 +17,23 @@
 </div>
 
 <section class="panel">
-    <h2>Thống kê bán hàng</h2>
-    <BoLocThoiGian Value="boLocBaoCao" OnApplied="ApDungThoiGianThongKe" Disabled="reportLoading" />
+    <div class="statistics-panel-heading">
+        <h2>Thống kê bán hàng</h2>
+    </div>
+    <BoLocThoiGian Value="boLocBaoCao" OnApplied="ApDungThoiGianThongKe" Disabled="reportLoading">
+        <Actions>
+            <button type="button" class="secondary export-revenue-button" @onclick="XuatExcelDoanhThu" disabled="@(!reportLoaded || exporting)">@(exporting ? "Đang tạo Excel…" : "Xuất thống kê (Excel)")</button>
+        </Actions>
+    </BoLocThoiGian>
+    @if (!string.IsNullOrEmpty(exportError)) { <div class="customer-feedback error" role="alert">@exportError</div> }
     @if (reportLoaded)
     {
-        <p>@summary!.From.ToString("yyyy-MM-dd") — @summary.To.AddDays(-1).ToString("yyyy-MM-dd") · @summary.OrderCount đơn hoàn thành · @summary.InvoiceCount hóa đơn liên quan · @summary.ProductsSold sản phẩm bán</p>
+        <div class="report-summary" aria-label="Tóm tắt báo cáo">
+            <div class="report-period"><span>Kỳ báo cáo</span><strong>@summary!.From.ToString("dd/MM/yyyy") — @summary.To.AddDays(-1).ToString("dd/MM/yyyy")</strong></div>
+            <div class="report-stat"><strong>@summary.OrderCount</strong><span>Đơn hoàn thành</span></div>
+            <div class="report-stat"><strong>@summary.InvoiceCount</strong><span>Hóa đơn liên quan</span></div>
+            <div class="report-stat"><strong>@summary.ProductsSold</strong><span>Sản phẩm bán</span></div>
+        </div>
         <div class="metrics">
             <div class="panel"><span>Doanh thu</span><strong>@DinhDangTienTe.DinhDang(summary!.Revenue)</strong></div>
             <div class="panel"><span>Chi phí nhập hàng</span><strong>@DinhDangTienTe.DinhDang(summary!.ReceivingCost)</strong></div>
@@ -59,6 +73,8 @@ else if (!reportLoading)
     private string analysisError = "Không thể tải các bảng phân tích.";
     private bool reportLoaded, analysisLoaded;
     private bool reportLoading = true;
+    private bool exporting;
+    private string exportError = "";
 
     protected override void OnInitialized()
     {
@@ -70,6 +86,28 @@ else if (!reportLoading)
     {
         boLocBaoCao = boLoc;
         TaiBaoCao();
+    }
+
+    private async Task XuatExcelDoanhThu()
+    {
+        exporting = true;
+        exportError = "";
+        try
+        {
+            if (!reportLoaded || summary is null || !analysisLoaded) return;
+            var year = boLocBaoCao.Ky == KyThongKe.KhoangNgay ? summary.From.Year : boLocBaoCao.Nam;
+            var monthlyRevenue = StatisticsService.DoanhThuTheoNam(year);
+            var bytes = ExcelExportService.TaoBangThongKe(summary, monthlyRevenue, analysis);
+            var base64 = Convert.ToBase64String(bytes);
+            await JavaScript.InvokeVoidAsync("smartShopExports.download", $"thong-ke-doanh-thu-{year}.xlsx", base64,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to export all revenue to Excel.");
+            exportError = "Không thể xuất doanh thu. Vui lòng thử lại.";
+        }
+        finally { exporting = false; }
     }
 
     private void TaiBaoCao()
