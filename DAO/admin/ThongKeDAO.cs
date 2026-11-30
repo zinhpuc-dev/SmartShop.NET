@@ -10,21 +10,44 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
     {
         using MySqlConnection connection = new(connectionString);
         connection.Open();
-        const string query = "SELECT " +
-            "(SELECT COUNT(*) FROM DON_HANG d WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS OrderCount," +
-            "(SELECT COUNT(*) FROM HOA_DON h JOIN DON_HANG d ON d.MaDH=h.MaDH WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS InvoiceCount," +
-            "(SELECT COALESCE(SUM(d.TongTien),0) FROM DON_HANG d WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS Revenue," +
-            "(SELECT COALESCE(SUM(ct.SoLuongDat),0) FROM DON_HANG d JOIN CHI_TIET_DON_HANG ct ON ct.MaDH=d.MaDH WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To) AS ProductsSold," +
-            "(SELECT COALESCE(SUM(ctn.ThanhTien),0) FROM PHIEU_NHAP pn JOIN CHI_TIET_PHIEU_NHAP ctn ON ctn.MaPN=pn.MaPN WHERE pn.NgayNhap>=@From AND pn.NgayNhap<@To) AS ReceivingCost";
+        int orders = DemDonHoanThanh(connection, from, to);
+        int invoices = DemHoaDon(connection, from, to);
+        decimal revenue = TinhDoanhThu(connection, from, to);
+        int productsSold = DemSanPhamDaBan(connection, from, to);
+        decimal receivingCost = TinhChiPhiNhapHang(connection, from, to);
+
+        return new ThongKeBanHangDTO(from, to, orders, invoices, revenue, productsSold)
+        {
+            ReceivingCost = receivingCost
+        };
+    }
+
+    private static int DemDonHoanThanh(MySqlConnection connection, DateTime from, DateTime to) =>
+        Convert.ToInt32(DocGiaTri(connection,
+            "SELECT COUNT(*) FROM DON_HANG WHERE TrangThai IN ('Hoàn thành','Đã giao') AND NgayLap>=@From AND NgayLap<@To", from, to));
+
+    private static int DemHoaDon(MySqlConnection connection, DateTime from, DateTime to) =>
+        Convert.ToInt32(DocGiaTri(connection,
+            "SELECT COUNT(*) FROM HOA_DON h JOIN DON_HANG d ON d.MaDH=h.MaDH WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To", from, to));
+
+    private static decimal TinhDoanhThu(MySqlConnection connection, DateTime from, DateTime to) =>
+        Convert.ToDecimal(DocGiaTri(connection,
+            "SELECT COALESCE(SUM(TongTien),0) FROM DON_HANG WHERE TrangThai IN ('Hoàn thành','Đã giao') AND NgayLap>=@From AND NgayLap<@To", from, to));
+
+    private static int DemSanPhamDaBan(MySqlConnection connection, DateTime from, DateTime to) =>
+        Convert.ToInt32(DocGiaTri(connection,
+            "SELECT COALESCE(SUM(ct.SoLuongDat),0) FROM DON_HANG d JOIN CHI_TIET_DON_HANG ct ON ct.MaDH=d.MaDH WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To", from, to));
+
+    private static decimal TinhChiPhiNhapHang(MySqlConnection connection, DateTime from, DateTime to) =>
+        Convert.ToDecimal(DocGiaTri(connection,
+            "SELECT COALESCE(SUM(ctn.ThanhTien),0) FROM PHIEU_NHAP pn JOIN CHI_TIET_PHIEU_NHAP ctn ON ctn.MaPN=pn.MaPN WHERE pn.NgayNhap>=@From AND pn.NgayNhap<@To", from, to));
+
+    private static object? DocGiaTri(MySqlConnection connection, string query, DateTime from, DateTime to)
+    {
         using MySqlCommand command = new(query, connection);
         command.Parameters.AddWithValue("@From", from);
         command.Parameters.AddWithValue("@To", to);
-        using MySqlDataReader reader = command.ExecuteReader();
-        reader.Read();
-        return new ThongKeBanHangDTO(from, to, reader.GetInt32("OrderCount"), reader.GetInt32("InvoiceCount"), reader.GetDecimal("Revenue"), reader.GetInt32("ProductsSold"))
-        {
-            ReceivingCost = reader.GetDecimal("ReceivingCost")
-        };
+        return command.ExecuteScalar();
     }
     public IReadOnlyList<DoanhThuThangDTO> DoanhThuTheoThang(DateTime from, DateTime to)
     {

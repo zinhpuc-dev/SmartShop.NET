@@ -3,7 +3,7 @@ using SmartShop.DTO.Contracts;
 
 namespace SmartShop.BUS;
 
-public sealed class NhanVienBUS : DanhMucBUS<NhanVienDTO, DuLieuNhanVien>, INhanVienBUS
+public sealed class NhanVienBUS : DanhMucBUS<NhanVienDTO, DuLieuNhanVien>
 {
     public NhanVienBUS(INhanVienDAO repository)
         : base(repository, "nhân viên", "NV", 6) { }

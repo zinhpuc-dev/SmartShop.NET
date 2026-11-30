@@ -1,4 +1,3 @@
-using System.Collections;
 using SmartShop.DTO;
 using SmartShop.DTO.Contracts;
 
@@ -7,34 +6,30 @@ namespace SmartShop.BUS
     public class SanPhamBUS
     {
         private readonly ISanPhamDAO dao;
-        public List<SanPhamQuanTriDTO> product = new();
-        private ArrayList? products;
+        private List<SanPhamAdminDTO>? products;
 
         public SanPhamBUS(ISanPhamDAO dao)
         {
             this.dao = dao ?? throw new ArgumentNullException(nameof(dao));
         }
 
-        public List<SanPhamQuanTriDTO> DocDanhSach()
+        public List<SanPhamAdminDTO> DocDanhSach()
         {
-            products = null;
-            var loaded = dao.DocDanhSach();
-            products = new ArrayList(loaded.Select(value => value with { }).ToArray());
-            product = loaded;
-            return loaded;
+            products = dao.DocDanhSach().ToList();
+            return products;
         }
 
-        public List<SanPhamQuanTriDTO> TimKiem(string keyword)
+        public List<SanPhamAdminDTO> TimKiem(string keyword)
         {
             return TimKiem(keyword, null);
         }
 
-        public List<SanPhamQuanTriDTO> TimKiem(string? keyword, string? category, BoLocDanhMuc? filter = null)
+        public List<SanPhamAdminDTO> TimKiem(string? keyword, string? category, BoLocDanhMuc? filter = null)
         {
             var matches = TimKiemDanhMucNangCao.LocSanPham(filter);
             if (products is null) DocDanhSach();
             var term = XuLyChuoiTimKiem.ChuanHoa((keyword ?? "").Trim());
-            return products!.Cast<SanPhamQuanTriDTO>()
+            return products!
                 .Where(matches)
                 .Where(value => (string.IsNullOrEmpty(category) || value.MaLoai == category)
                     && (term.Length == 0
@@ -43,7 +38,7 @@ namespace SmartShop.BUS
                 .Select(value => value with { }).ToList();
         }
 
-        public SanPhamQuanTriDTO? LayTheoMa(string maSP) => dao.DocTheoMa(ChuanHoaMa(maSP, 8, "Mã sản phẩm"));
+        public SanPhamAdminDTO? LayTheoMa(string maSP) => dao.DocTheoMa(ChuanHoaMa(maSP, 8, "Mã sản phẩm"));
 
         public List<LoaiSanPhamDTO> DocLoaiSanPham() => dao.DocLoaiSanPham();
 
@@ -62,7 +57,7 @@ namespace SmartShop.BUS
             dao.XoaLoaiSanPham(ChuanHoaMa(maLoai, 6, "Mã loại sản phẩm"));
         }
 
-        public void Sua(SanPhamQuanTriDTO pm)
+        public void Sua(SanPhamAdminDTO pm)
         {
             KiemTraDuLieu(pm);
             if (!dao.KiemTraSanPham(pm.MaSP))
@@ -72,7 +67,7 @@ namespace SmartShop.BUS
             DocDanhSach();
         }
 
-        public void Them(SanPhamQuanTriDTO pm)
+        public void Them(SanPhamAdminDTO pm)
         {
             KiemTraDuLieu(pm);
             if (dao.KiemTraSanPham(pm.MaSP))
@@ -100,7 +95,7 @@ namespace SmartShop.BUS
             DocDanhSach();
         }
 
-        private static void KiemTraDuLieu(SanPhamQuanTriDTO pm)
+        private static void KiemTraDuLieu(SanPhamAdminDTO pm)
         {
             ArgumentNullException.ThrowIfNull(pm);
             pm.MaSP = ChuanHoaMa(pm.MaSP, 8, "Mã sản phẩm");

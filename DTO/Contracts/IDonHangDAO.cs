@@ -2,7 +2,7 @@ namespace SmartShop.DTO.Contracts;
 
 public interface IDonHangDAO
 {
-    IReadOnlyList<DonHangQuanTriDTO> DocDonHang();
+    List<DonHangAdminDTO> DocDonHang();
     void CapNhatTrangThai(string orderCode, string status, string warehouseCode);
-    IReadOnlyList<KhoDTO> DocKho();
+    List<KhoDTO> DocKho();
 }

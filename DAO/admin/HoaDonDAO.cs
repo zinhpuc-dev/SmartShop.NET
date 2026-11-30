@@ -6,7 +6,7 @@ namespace SmartShop.DAO;
 
 public sealed class HoaDonDAO(string connectionString) : IHoaDonDAO
 {
-    public IReadOnlyList<HoaDonDTO> DocHoaDon()
+    public List<HoaDonDTO> DocHoaDon()
     {
         List<HoaDonDTO> invoices = [];
         using MySqlConnection connection = new(connectionString);
@@ -26,8 +26,8 @@ public sealed class HoaDonDAO(string connectionString) : IHoaDonDAO
             using MySqlCommand lines = new("SELECT ct.MaSP,p.TenSP,ct.SoLuongDat,ct.DonGia,ct.DonGiaThucTe,ct.ThanhTien FROM CHI_TIET_DON_HANG ct JOIN SAN_PHAM p ON p.MaSP=ct.MaSP WHERE ct.MaDH=@Code ORDER BY ct.MaSP", connection);
             lines.Parameters.AddWithValue("@Code", invoice.OrderCode);
             using MySqlDataReader lineReader = lines.ExecuteReader();
-            List<ChiTietDonHangQuanTriDTO> items = [];
-            while (lineReader.Read()) items.Add(new ChiTietDonHangQuanTriDTO(lineReader.GetString("MaSP").Trim(), lineReader.GetString("TenSP"),
+            List<ChiTietDonHangAdminDTO> items = [];
+            while (lineReader.Read()) items.Add(new ChiTietDonHangAdminDTO(lineReader.GetString("MaSP").Trim(), lineReader.GetString("TenSP"),
                 lineReader.GetInt32("SoLuongDat"), lineReader.GetDecimal("DonGia"), lineReader.GetDecimal("DonGiaThucTe"), lineReader.GetDecimal("ThanhTien")));
             invoices[index] = invoice with { Lines = items };
         }

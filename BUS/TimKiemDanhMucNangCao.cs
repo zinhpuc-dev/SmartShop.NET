@@ -30,16 +30,16 @@ public static class TimKiemDanhMucNangCao
         VanBan<NhaCungCapDTO>("Email", "Email", value => value.Email),
         VanBan<NhaCungCapDTO>("Address", "Địa chỉ", value => value.Address)
     ];
-    private static readonly CotTimKiem<SanPhamQuanTriDTO>[] productColumns =
+    private static readonly CotTimKiem<SanPhamAdminDTO>[] productColumns =
     [
-        VanBan<SanPhamQuanTriDTO>("Code", "Mã sản phẩm", value => value.MaSP),
-        VanBan<SanPhamQuanTriDTO>("Name", "Tên sản phẩm", value => value.TenSP),
-        VanBan<SanPhamQuanTriDTO>("Category", "Mã loại", value => value.MaLoai),
-        VanBan<SanPhamQuanTriDTO>("Unit", "Đơn vị tính", value => value.DonViTinh),
-        So<SanPhamQuanTriDTO>("Price", "Giá bán", value => value.GiaBan),
-        So<SanPhamQuanTriDTO>("ListPrice", "Giá niêm yết", value => value.GiaNiemYet),
-        So<SanPhamQuanTriDTO>("Stock", "Tồn kho", value => value.TongSoLuongTon),
-        VanBan<SanPhamQuanTriDTO>("Status", "Trạng thái", value => value.TrangThai == "1" ? "Đang bán" : "Ngừng bán")
+        VanBan<SanPhamAdminDTO>("Code", "Mã sản phẩm", value => value.MaSP),
+        VanBan<SanPhamAdminDTO>("Name", "Tên sản phẩm", value => value.TenSP),
+        VanBan<SanPhamAdminDTO>("Category", "Mã loại", value => value.MaLoai),
+        VanBan<SanPhamAdminDTO>("Unit", "Đơn vị tính", value => value.DonViTinh),
+        So<SanPhamAdminDTO>("Price", "Giá bán", value => value.GiaBan),
+        So<SanPhamAdminDTO>("ListPrice", "Giá niêm yết", value => value.GiaNiemYet),
+        So<SanPhamAdminDTO>("Stock", "Tồn kho", value => value.TongSoLuongTon),
+        VanBan<SanPhamAdminDTO>("Status", "Trạng thái", value => value.TrangThai == "1" ? "Đang bán" : "Ngừng bán")
     ];
 
     public static IReadOnlyList<TruongTimKiem> TruongKhachHang { get; } = LayCacTruong(customerColumns);
@@ -50,7 +50,7 @@ public static class TimKiemDanhMucNangCao
     internal static Func<KhachHangDTO, bool> LocKhachHang(BoLocDanhMuc? filter) => TaoBoLoc(filter, customerColumns);
     internal static Func<NhanVienDTO, bool> LocNhanVien(BoLocDanhMuc? filter) => TaoBoLoc(filter, employeeColumns);
     internal static Func<NhaCungCapDTO, bool> LocNhaCungCap(BoLocDanhMuc? filter) => TaoBoLoc(filter, supplierColumns);
-    internal static Func<SanPhamQuanTriDTO, bool> LocSanPham(BoLocDanhMuc? filter) => TaoBoLoc(filter, productColumns);
+    internal static Func<SanPhamAdminDTO, bool> LocSanPham(BoLocDanhMuc? filter) => TaoBoLoc(filter, productColumns);
 
     private static IReadOnlyList<TruongTimKiem> LayCacTruong<T>(CotTimKiem<T>[] columns) =>
         Array.AsReadOnly(columns.Select(column => column.Field).ToArray());

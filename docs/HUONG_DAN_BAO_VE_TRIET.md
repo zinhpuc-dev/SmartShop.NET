@@ -15,7 +15,7 @@ Tài liệu ôn phần 4, 5, 6, 7, 9, 10, 15 và phần phối hợp 14, 16. Đ�
 
 ## Luồng ba lớp
 
-Ví dụ thêm khách hàng: FormKhachHang ghi vào DuLieuKhachHang; trang QuanLyKhachHang gọi IKhachHangBUS.Them. KhachHangBUS chuẩn hóa và kiểm tra dữ liệu, kiểm tra trùng trong danh sách, tạo KhachHangDTO rồi gọi IKhachHangDAO.Them. KhachHangDAO dùng MyConnection mở kết nối, thực hiện INSERT có tham số và trả DTO khi thành công. BUS mới thêm kết quả vào ArrayList; GUI hiển thị thông báo.
+Ví dụ thêm khách hàng: FormKhachHang ghi vào DuLieuKhachHang; trang QuanLyKhachHang gọi KhachHangBUS.Them. KhachHangBUS chuẩn hóa và kiểm tra dữ liệu, kiểm tra trùng trong danh sách, tạo KhachHangDTO rồi gọi IKhachHangDAO.Them. KhachHangDAO dùng MyConnection mở kết nối, thực hiện INSERT có tham số và trả DTO khi thành công. BUS mới thêm kết quả vào ArrayList; GUI hiển thị thông báo.
 
 DTO và lớp dữ liệu form nằm trong project DTO. BUS chỉ tham chiếu hợp đồng DAO, không biết implementation MySQL cụ thể. KhoiDong.cs ghép interface với implementation bằng DI; việc ghép tại điểm khởi động không phải màn hình tự truy cập SQL.
 

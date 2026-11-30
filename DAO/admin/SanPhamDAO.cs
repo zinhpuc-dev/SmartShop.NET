@@ -19,9 +19,9 @@ namespace SmartShop.DAO
             this.connectionString = connectionString;
         }
 
-        public List<SanPhamQuanTriDTO> DocDanhSach()
+        public List<SanPhamAdminDTO> DocDanhSach()
         {
-            List<SanPhamQuanTriDTO> product = new List<SanPhamQuanTriDTO>();
+            List<SanPhamAdminDTO> product = new List<SanPhamAdminDTO>();
             using (MySqlConnection connection = TaoKetNoi())
             {
                 connection.Open();
@@ -41,7 +41,7 @@ namespace SmartShop.DAO
                     decimal giaNiemYet = reader.GetDecimal("GiaNiemYet");
                     decimal giaBan = reader.GetDecimal("GiaBan");
                     string trangThai = reader.GetBoolean("TrangThai") ? "1" : "0";
-                    SanPhamQuanTriDTO pm = new SanPhamQuanTriDTO(maSP, maLoai, tenSP, moTa, donViTinh, giaNiemYet, giaBan, trangThai);
+                    SanPhamAdminDTO pm = new SanPhamAdminDTO(maSP, maLoai, tenSP, moTa, donViTinh, giaNiemYet, giaBan, trangThai);
                     pm.TongSoLuongTon = reader.GetInt32("TongSoLuongTon");
                     product.Add(pm);
                 }
@@ -49,9 +49,9 @@ namespace SmartShop.DAO
             return product;
         }
 
-        public List<SanPhamQuanTriDTO> TimKiem(string keyword)
+        public List<SanPhamAdminDTO> TimKiem(string keyword)
         {
-            List<SanPhamQuanTriDTO> product = new List<SanPhamQuanTriDTO>();
+            List<SanPhamAdminDTO> product = new List<SanPhamAdminDTO>();
             using (MySqlConnection connection = TaoKetNoi())
             {
                 connection.Open();
@@ -65,7 +65,7 @@ namespace SmartShop.DAO
                 using MySqlDataReader reader = command.ExecuteReader();
                 while (reader.Read())
                 {
-                    SanPhamQuanTriDTO item = new SanPhamQuanTriDTO(
+                    SanPhamAdminDTO item = new SanPhamAdminDTO(
                         reader.GetString("MaSP"), reader.GetString("MaLoai"), reader.GetString("TenSP"),
                         reader.IsDBNull(reader.GetOrdinal("MoTa")) ? string.Empty : reader.GetString("MoTa"),
                         reader.GetString("DonViTinh"), reader.GetDecimal("GiaNiemYet"), reader.GetDecimal("GiaBan"),
@@ -77,7 +77,7 @@ namespace SmartShop.DAO
             return product;
         }
 
-        public SanPhamQuanTriDTO? DocTheoMa(string maSP)
+        public SanPhamAdminDTO? DocTheoMa(string maSP)
         {
             using (MySqlConnection connection = TaoKetNoi())
             {
@@ -87,7 +87,7 @@ namespace SmartShop.DAO
                 command.Parameters.AddWithValue("@MaSP", maSP);
                 using MySqlDataReader reader = command.ExecuteReader();
                 if (!reader.Read()) return null;
-                return new SanPhamQuanTriDTO(reader.GetString("MaSP"), reader.GetString("MaLoai"), reader.GetString("TenSP"),
+                return new SanPhamAdminDTO(reader.GetString("MaSP"), reader.GetString("MaLoai"), reader.GetString("TenSP"),
                     reader.IsDBNull(reader.GetOrdinal("MoTa")) ? string.Empty : reader.GetString("MoTa"),
                     reader.GetString("DonViTinh"), reader.GetDecimal("GiaNiemYet"), reader.GetDecimal("GiaBan"),
                     reader.GetBoolean("TrangThai") ? "1" : "0");
@@ -157,7 +157,7 @@ namespace SmartShop.DAO
             return stock;
         }
 
-        public void Sua(SanPhamQuanTriDTO pm)
+        public void Sua(SanPhamAdminDTO pm)
         {
             using (MySqlConnection connection = TaoKetNoi())
             {
@@ -170,7 +170,7 @@ namespace SmartShop.DAO
             }
         }
 
-        public void Them(SanPhamQuanTriDTO pm)
+        public void Them(SanPhamAdminDTO pm)
         {
             using (MySqlConnection connection = TaoKetNoi())
             {
@@ -224,7 +224,7 @@ namespace SmartShop.DAO
             }
         }
 
-        private static void ThemThamSoSanPham(MySqlCommand command, SanPhamQuanTriDTO pm)
+        private static void ThemThamSoSanPham(MySqlCommand command, SanPhamAdminDTO pm)
         {
             command.Parameters.AddWithValue("@MaSP", pm.MaSP);
             command.Parameters.AddWithValue("@MaLoai", pm.MaLoai);

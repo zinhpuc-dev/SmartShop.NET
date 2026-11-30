@@ -7,8 +7,8 @@ public sealed class DonHangBUS(IDonHangDAO repository)
 {
     private static readonly HashSet<string> AllowedStatuses = ["Chờ duyệt", "Đang xử lý", "Đã duyệt", "Đã xác nhận", "Đang giao", "Đang giao hàng", "Giao thất bại", "Đã nhận hàng hoàn về", "Đã giao", "Đã hủy", "Hoàn thành"];
 
-    public IReadOnlyList<DonHangQuanTriDTO> DocDonHang() => repository.DocDonHang();
-    public IReadOnlyList<KhoDTO> DocKho() => repository.DocKho();
+    public List<DonHangAdminDTO> DocDonHang() => repository.DocDonHang();
+    public List<KhoDTO> DocKho() => repository.DocKho();
 
     public void CapNhatTrangThai(string orderCode, string status, string warehouseCode)
     {

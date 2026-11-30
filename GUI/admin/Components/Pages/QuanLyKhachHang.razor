@@ -1,7 +1,7 @@
 @attribute [Authorize(Policy = DangNhapQuanTri.Policy)]
 @page "/admin/customers"
 @layout SmartShop.Admin.Components.Layout.BoCucQuanTri
-@inject IKhachHangBUS KhachHangBUS
+@inject KhachHangBUS KhachHangBUS
 @inject ILogger<QuanLyKhachHang> Logger
 
 <PageTitle>Quản lý khách hàng — SmartShop</PageTitle>

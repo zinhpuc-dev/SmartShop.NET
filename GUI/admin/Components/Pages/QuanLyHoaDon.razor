@@ -5,7 +5,7 @@
 @inject HoaDonBUS InvoiceService
 @inject DonHangBUS OrderService
 @inject IJSRuntime JavaScript
-@inject INhanVienBUS NhanVienBUS
+@inject NhanVienBUS NhanVienBUS
 @inject ILogger<QuanLyHoaDon> Logger
 
 <PageTitle>Quản lý hóa đơn — SmartShop</PageTitle>
@@ -67,9 +67,9 @@
 
 @code {
     private IReadOnlyList<HoaDonDTO> invoices = [];
-    private IReadOnlyList<DonHangQuanTriDTO> orders = [];
+    private IReadOnlyList<DonHangAdminDTO> orders = [];
     private List<NhanVienDTO> employees = [];
-    private IEnumerable<DonHangQuanTriDTO> eligibleOrders => orders.Where(order => order.InvoiceCode is null && order.Status is "Đã giao" or "Hoàn thành").ToList();
+    private IEnumerable<DonHangAdminDTO> eligibleOrders => orders.Where(order => order.InvoiceCode is null && order.Status is "Đã giao" or "Hoàn thành").ToList();
     private NhanVienDTO? employee;
     private string orderCode = "", paymentMethod = "Tiền mặt", actionError = "", successMessage = "";
     private string loadError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại.";

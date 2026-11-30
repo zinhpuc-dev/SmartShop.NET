@@ -6,7 +6,7 @@ namespace SmartShop.DAO;
 
 public sealed class DonHangDAO(string connectionString) : IDonHangDAO
 {
-    public IReadOnlyList<KhoDTO> DocKho()
+    public List<KhoDTO> DocKho()
     {
         List<KhoDTO> warehouses = [];
         using MySqlConnection connection = new(connectionString);
@@ -17,9 +17,9 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
         return warehouses;
     }
 
-    public IReadOnlyList<DonHangQuanTriDTO> DocDonHang()
+    public List<DonHangAdminDTO> DocDonHang()
     {
-        List<DonHangQuanTriDTO> orders = [];
+        List<DonHangAdminDTO> orders = [];
         using MySqlConnection connection = new(connectionString);
         connection.Open();
         using MySqlCommand schema = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection);
@@ -34,24 +34,13 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
             while (reader.Read())
             {
                 string code = reader.GetString("MaDH").Trim();
-                orders.Add(new DonHangQuanTriDTO(code, reader.GetString("MaKH").Trim(), reader.GetString("HoTen"), reader.GetDateTime("NgayLap"),
+                orders.Add(new DonHangAdminDTO(code, reader.GetString("MaKH").Trim(), reader.GetString("HoTen"), reader.GetDateTime("NgayLap"),
                     reader.GetString("TrangThai"), reader.GetString("DiaChiGiaoHang"), reader.GetDecimal("TongTien"),
                     reader.IsDBNull(reader.GetOrdinal("MaKho")) ? null : reader.GetString("MaKho").Trim(),
                     reader.IsDBNull(reader.GetOrdinal("MaHoaDon")) ? null : reader.GetString("MaHoaDon").Trim(),
                     reader.IsDBNull(reader.GetOrdinal("MaNV")) ? null : reader.GetString("MaNV").Trim(),
-                    reader.IsDBNull(reader.GetOrdinal("TenNV")) ? null : reader.GetString("TenNV"), []));
+                    reader.IsDBNull(reader.GetOrdinal("TenNV")) ? null : reader.GetString("TenNV")));
             }
-        }
-        for (int index = 0; index < orders.Count; index++)
-        {
-            DonHangQuanTriDTO order = orders[index];
-            using MySqlCommand lines = new("SELECT ct.MaSP,p.TenSP,ct.SoLuongDat,ct.DonGia,ct.DonGiaThucTe,ct.ThanhTien FROM CHI_TIET_DON_HANG ct JOIN SAN_PHAM p ON p.MaSP=ct.MaSP WHERE ct.MaDH=@Code ORDER BY ct.MaSP", connection);
-            lines.Parameters.AddWithValue("@Code", order.Code);
-            using MySqlDataReader lineReader = lines.ExecuteReader();
-            List<ChiTietDonHangQuanTriDTO> items = [];
-            while (lineReader.Read()) items.Add(new ChiTietDonHangQuanTriDTO(lineReader.GetString("MaSP").Trim(), lineReader.GetString("TenSP"),
-                lineReader.GetInt32("SoLuongDat"), lineReader.GetDecimal("DonGia"), lineReader.GetDecimal("DonGiaThucTe"), lineReader.GetDecimal("ThanhTien")));
-            orders[index] = order with { Lines = items };
         }
         return orders;
     }

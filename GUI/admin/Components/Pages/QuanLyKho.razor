@@ -2,7 +2,7 @@
 @page "/admin/inventory"
 @layout SmartShop.Admin.Components.Layout.BoCucQuanTri
 @inject KhoBUS KhoBUS
-@inject INhaCungCapBUS NhaCungCapBUS
+@inject NhaCungCapBUS NhaCungCapBUS
 @inject SanPhamBUS ProductService
 @inject ILogger<QuanLyKho> Logger
 
@@ -90,7 +90,7 @@ else if (!loaded)
 @code {
     private List<KhoDTO> warehouses = [];
     private NhaCungCapDTO? nhaCungCapDaChon;
-    private List<SanPhamQuanTriDTO> products = [];
+    private List<SanPhamAdminDTO> products = [];
     private IReadOnlyList<PhieuNhapDTO> receivings = [];
     private IReadOnlyList<ChiTietPhieuNhapDTO> receiptDetails = [];
     private IReadOnlyList<TonKhoDTO> stockRows = [];

@@ -5,7 +5,7 @@ namespace SmartShop.BUS;
 
 public sealed class HoaDonBUS(IHoaDonDAO repository)
 {
-    public IReadOnlyList<HoaDonDTO> DocHoaDon() => repository.DocHoaDon();
+    public List<HoaDonDTO> DocHoaDon() => repository.DocHoaDon();
 
     public void LapHoaDon(string orderCode, string employeeCode, string paymentMethod)
     {

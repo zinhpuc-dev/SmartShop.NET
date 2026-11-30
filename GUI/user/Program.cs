@@ -18,11 +18,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<ICuaHangDAO>(services => new CuaHangMySqlDAO(GetSmartShopConnectionString(services)));
 builder.Services.AddScoped<ICuaHangBUS, CuaHangBUS>();
 builder.Services.AddScoped<IKhachHangDAO>(services => new KhachHangDAO(GetSmartShopConnectionString(services)));
-builder.Services.AddScoped<IKhachHangBUS, KhachHangBUS>();
+builder.Services.AddScoped<KhachHangBUS>();
 builder.Services.AddScoped<INhanVienDAO>(services => new NhanVienDAO(GetSmartShopConnectionString(services)));
-builder.Services.AddScoped<INhanVienBUS, NhanVienBUS>();
+builder.Services.AddScoped<NhanVienBUS>();
 builder.Services.AddScoped<INhaCungCapDAO>(services => new NhaCungCapDAO(GetSmartShopConnectionString(services)));
-builder.Services.AddScoped<INhaCungCapBUS, NhaCungCapBUS>();
+builder.Services.AddScoped<NhaCungCapBUS>();
 builder.Services.AddScoped<ISanPhamDAO>(services =>
 {
     string? connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString("SmartShop");

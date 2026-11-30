@@ -97,7 +97,7 @@
             </select>
         </div>
         <TimKiemNangCao Fields="TimKiemDanhMucNangCao.TruongSanPham" OnApply="ApDungTimKiemSanPhamNangCao" Error="@productFilterError" AppliedFilter="advancedProductFilter" />
-        <BangDuLieu TItem="SanPhamQuanTriDTO" Items="FilteredProducts" Label="Danh sách sản phẩm" ColumnCount="7" EmptyText="Không có sản phẩm phù hợp.">
+        <BangDuLieu TItem="SanPhamAdminDTO" Items="FilteredProducts" Label="Danh sách sản phẩm" ColumnCount="7" EmptyText="Không có sản phẩm phù hợp.">
             <Header>
                 <th scope="col">Sản phẩm</th><th scope="col">Mã danh mục</th><th scope="col">Giá bán</th><th scope="col">Giá niêm yết</th><th scope="col">Tồn</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
             </Header>
@@ -154,12 +154,11 @@
         {
         @if (!string.IsNullOrEmpty(warehouseError)) { <div class="customer-feedback error" role="alert">@warehouseError <button type="button" @onclick="TaiDonHang">Thử lại</button></div> }
         @if (!string.IsNullOrEmpty(orderActionError)) { <div class="customer-feedback error" role="alert">@orderActionError</div> }
-        <BangDuLieu TItem="DonHangQuanTriDTO" Items="FilteredOrders" Label="Danh sách đơn hàng" ColumnCount="7" EmptyText="Chưa có đơn hàng.">
-            <Header><th scope="col">Đơn hàng / khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Chi tiết</th><th scope="col">Kho xuất</th><th scope="col">Tổng tiền</th><th scope="col">Trạng thái</th><th scope="col">Lưu</th></Header>
+        <BangDuLieu TItem="DonHangAdminDTO" Items="FilteredOrders" Label="Danh sách đơn hàng" ColumnCount="6" EmptyText="Chưa có đơn hàng.">
+            <Header><th scope="col">Đơn hàng / khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Kho xuất</th><th scope="col">Tổng tiền</th><th scope="col">Trạng thái</th><th scope="col">Lưu</th></Header>
             <RowTemplate Context="order">
                 <td><strong>@order.Code</strong><small>@order.CustomerName (@order.CustomerCode)</small><small>@order.Address</small></td>
                 <td>@order.Created.ToString("yyyy-MM-dd HH:mm")</td>
-                <td>@foreach (var line in order.Lines){<small>@line.ProductName × @line.Quantity — @DinhDangTienTe.DinhDang(line.LineTotal)</small>}</td>
                 <td><select aria-label="Kho xuất @order.Code" @bind="warehouseSelection[order.Code]"><option value="">Chọn kho</option>@foreach(var warehouse in warehouses){<option value="@warehouse.Code">@warehouse.Code — @warehouse.Name</option>}</select></td>
                 <td>@DinhDangTienTe.DinhDang(order.Total)</td>
                 <td><select aria-label="Trạng thái @order.Code" @bind="statusSelection[order.Code]"><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select></td>
@@ -197,21 +196,21 @@
         catch (ArgumentException ex) { productFilterError = ex.Message; }
     }
 
-    private List<SanPhamQuanTriDTO> products = [];
+    private List<SanPhamAdminDTO> products = [];
     private string productSearch = "", orderSearch = "", orderFilter = "";
     private string productCategoryFilter = "";
-    private IEnumerable<SanPhamQuanTriDTO> FilteredProducts => productLoaded
+    private IEnumerable<SanPhamAdminDTO> FilteredProducts => productLoaded
         ? ProductService.TimKiem(productSearch, productCategoryFilter, advancedProductFilter)
-        : Enumerable.Empty<SanPhamQuanTriDTO>();
-    private IEnumerable<DonHangQuanTriDTO> FilteredOrders => orders.Where(o => (string.IsNullOrEmpty(orderFilter) || o.Status == orderFilter)
+        : Enumerable.Empty<SanPhamAdminDTO>();
+    private IEnumerable<DonHangAdminDTO> FilteredOrders => orders.Where(o => (string.IsNullOrEmpty(orderFilter) || o.Status == orderFilter)
         && (string.IsNullOrWhiteSpace(orderSearch) || o.Code.Contains(orderSearch.Trim(), StringComparison.OrdinalIgnoreCase)
             || o.CustomerName.Contains(orderSearch.Trim(), StringComparison.OrdinalIgnoreCase)));
     private List<LoaiSanPhamDTO> productCategories = [];
-    private SanPhamQuanTriDTO productDraft = new() { TrangThai = "1" };
+    private SanPhamAdminDTO productDraft = new() { TrangThai = "1" };
     private LoaiSanPhamDTO categoryDraft = new();
     private List<TonKhoSanPhamDTO> selectedStock = [];
-    private SanPhamQuanTriDTO? selectedProduct;
-    private SanPhamQuanTriDTO? productToDelete;
+    private SanPhamAdminDTO? selectedProduct;
+    private SanPhamAdminDTO? productToDelete;
     private string productDeleteError = "";
     private bool stockLoading, stockLoaded;
     private string stockError = "Không thể tải tồn kho sản phẩm. Vui lòng thử lại.";
@@ -227,7 +226,7 @@
     private bool productLoading = true;
     private bool productLoaded;
     private bool productsLoaded;
-    private List<DonHangQuanTriDTO> orders = [];
+    private List<DonHangAdminDTO> orders = [];
     private IReadOnlyList<KhoDTO> warehouses = [];
     private Dictionary<string, string> statusSelection = [];
     private Dictionary<string, string> warehouseSelection = [];
@@ -380,9 +379,9 @@
         productEditorOpen = true;
     }
 
-    private void MoFormSuaSanPham(SanPhamQuanTriDTO item)
+    private void MoFormSuaSanPham(SanPhamAdminDTO item)
     {
-        productDraft = new SanPhamQuanTriDTO(item.MaSP, item.MaLoai, item.TenSP, item.MoTa, item.DonViTinh, item.GiaNiemYet, item.GiaBan, item.TrangThai);
+        productDraft = new SanPhamAdminDTO(item.MaSP, item.MaLoai, item.TenSP, item.MoTa, item.DonViTinh, item.GiaNiemYet, item.GiaBan, item.TrangThai);
         productEditing = true;
         productFormError = "";
         productEditorOpen = true;
@@ -390,13 +389,13 @@
 
     private void DatLaiSanPham()
     {
-        productDraft = new SanPhamQuanTriDTO { TrangThai = "1" };
+        productDraft = new SanPhamAdminDTO { TrangThai = "1" };
         productEditing = false;
         productFormError = "";
         productEditorOpen = false;
     }
 
-    private void XacNhanXoaSanPham(SanPhamQuanTriDTO product)
+    private void XacNhanXoaSanPham(SanPhamAdminDTO product)
     {
         successMessage = "";
         productDeleteError = "";
@@ -427,7 +426,7 @@
         }
     }
 
-    private void DoiTrangThaiSanPham(SanPhamQuanTriDTO item, bool active)
+    private void DoiTrangThaiSanPham(SanPhamAdminDTO item, bool active)
     {
         try { ProductService.DoiTrangThai(item.MaSP, active); products = ProductService.DocDanhSach(); productError = ""; productActionError = ""; successMessage = active ? "Đã khôi phục sản phẩm." : "Đã ngừng bán sản phẩm."; }
         catch (ArgumentException ex) { productActionError = ex.Message; }
@@ -497,7 +496,7 @@
         }
     }
 
-    private void XemTonKho(SanPhamQuanTriDTO item)
+    private void XemTonKho(SanPhamAdminDTO item)
     {
         selectedProduct = item;
         stockLoading = true;

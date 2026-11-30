@@ -4,9 +4,9 @@ namespace SmartShop.DTO.Contracts;
 
 public interface ISanPhamDAO
 {
-    List<SanPhamQuanTriDTO> DocDanhSach();
-    List<SanPhamQuanTriDTO> TimKiem(string keyword);
-    SanPhamQuanTriDTO? DocTheoMa(string maSP);
+    List<SanPhamAdminDTO> DocDanhSach();
+    List<SanPhamAdminDTO> TimKiem(string keyword);
+    SanPhamAdminDTO? DocTheoMa(string maSP);
     List<LoaiSanPhamDTO> DocLoaiSanPham();
     bool KiemTraLoaiSanPham(string maLoai);
     void ThemLoaiSanPham(LoaiSanPhamDTO category);
@@ -14,8 +14,8 @@ public interface ISanPhamDAO
     void XoaLoaiSanPham(string maLoai);
     List<TonKhoSanPhamDTO> DocTonKhoTheoSanPham(string maSP);
     bool KiemTraSanPham(string maSP);
-    void Them(SanPhamQuanTriDTO product);
-    void Sua(SanPhamQuanTriDTO product);
+    void Them(SanPhamAdminDTO product);
+    void Sua(SanPhamAdminDTO product);
     void Xoa(string maSP);
     void DoiTrangThai(string maSP, bool active);
 }

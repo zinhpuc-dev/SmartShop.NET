@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SmartShop.DTO
 {
-    public sealed record SanPhamQuanTriDTO
+    public sealed record SanPhamAdminDTO
     {
         // Thuộc tính 
         [Required(ErrorMessage = "Vui lòng nhập mã sản phẩm.")]
@@ -27,12 +27,12 @@ namespace SmartShop.DTO
         public int TongSoLuongTon { get; set; }
 
         // Constructor không tham số
-        public SanPhamQuanTriDTO()
+        public SanPhamAdminDTO()
         {
         }
 
         // Constructor có tham số
-        public SanPhamQuanTriDTO(string maSP, string maLoai, string tenSP, string moTa, string donViTinh, decimal giaNiemYet, decimal giaBan, string trangThai)
+        public SanPhamAdminDTO(string maSP, string maLoai, string tenSP, string moTa, string donViTinh, decimal giaNiemYet, decimal giaBan, string trangThai)
         {
             MaSP = maSP;
             MaLoai = maLoai;
