@@ -7,6 +7,7 @@ public interface ICuaHangBUS
 {
     IReadOnlyList<SanPhamDTO> Products { get; }
     IReadOnlyList<DonHangDTO> Orders { get; }
+    void TaiDonHang(string phone);
     IReadOnlyDictionary<int, int> Cart { get; }
     int Count { get; }
     decimal Total { get; }

@@ -40,11 +40,24 @@
     <BieuDoDoanhThuNam />
 </section>
 
+@if (analysisLoaded)
+{
+    <section class="panel"><h2>Tổng tiền hóa đơn theo nhân viên và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Employees" Label="Tổng tiền hóa đơn theo nhân viên và quý" /></section>
+    <section class="panel"><h2>Tổng tiền hóa đơn theo khách hàng và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Customers" Label="Tổng tiền hóa đơn theo khách hàng và quý" /></section>
+    <section class="panel"><h2>Tổng tiền hóa đơn theo sản phẩm và quý</h2><p class="subtitle">Thành tiền sản phẩm trong hóa đơn đã thanh toán.</p><BangTongTien Rows="analysis.Products" Label="Tổng tiền hóa đơn theo sản phẩm và quý" /></section>
+}
+else if (!reportLoading)
+{
+    <div class="customer-feedback error" role="alert">@analysisError <button type="button" @onclick="TaiBaoCao">Thử lại</button></div>
+}
+
 @code {
     private ThongKeBanHangDTO? summary;
+    private ThongKePhanTichDTO analysis = new([], [], []);
     private BoLocThoiGianThongKe boLocBaoCao = new() { Ky = KyThongKe.Nam, Nam = DateTime.Today.Year };
     private string reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
-    private bool reportLoaded;
+    private string analysisError = "Không thể tải các bảng phân tích.";
+    private bool reportLoaded, analysisLoaded;
     private bool reportLoading = true;
 
     protected override void OnInitialized()
@@ -63,18 +76,24 @@
     {
         reportLoading = true;
         reportLoaded = false;
+        analysisLoaded = false;
         reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
         try
         {
             summary = StatisticsService.ThongKeBanHang(boLocBaoCao);
+            analysis = StatisticsService.ThongKePhanTich(boLocBaoCao);
             reportLoaded = true;
+            analysisLoaded = true;
             reportError = "";
+            analysisError = "";
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load Admin sales report.");
             summary = null;
+            analysis = new([], [], []);
             reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
+            analysisError = "Không thể tải các bảng phân tích. Vui lòng kiểm tra kết nối và thử lại.";
         }
         finally { reportLoading = false; }
     }

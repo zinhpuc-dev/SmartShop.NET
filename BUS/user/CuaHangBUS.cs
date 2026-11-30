@@ -22,6 +22,13 @@ public sealed class CuaHangBUS : ICuaHangBUS
 
     public IReadOnlyList<SanPhamDTO> Products => dao.DocSanPham();
     public IReadOnlyList<DonHangDTO> Orders => string.IsNullOrWhiteSpace(customerPhone) ? [] : dao.DocDonHang(customerPhone);
+    public void TaiDonHang(string phone)
+    {
+        string normalized = phone?.Trim() ?? string.Empty;
+        if (!Regex.IsMatch(normalized, @"^0[0-9]{9}$"))
+            throw new InvalidOperationException("Nhập số điện thoại 10 số đã dùng khi đặt hàng để xem lịch sử.");
+        customerPhone = normalized;
+    }
     public IReadOnlyDictionary<int, int> Cart => cartView;
     public int Count => cart.Values.Sum();
     public decimal Total => cart.Sum(x => TimSanPham(x.Key).Price * x.Value);

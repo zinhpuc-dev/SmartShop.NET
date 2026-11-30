@@ -32,9 +32,19 @@ else if (!loaded)
     </div>
     @if (loaded) { <BangDuLieu TItem="KhoDTO" Items="warehouses" Label="Danh sách kho" ColumnCount="3" EmptyText="Chưa có kho.">
         <Header><th scope="col">Mã kho</th><th scope="col">Tên kho</th><th scope="col">Thao tác</th></Header>
-        <RowTemplate Context="warehouse"><td>@warehouse.Code</td><td>@warehouse.Name</td><td><button type="button" @onclick="() => SuaKho(warehouse)">Sửa</button><button type="button" @onclick="() => XoaKho(warehouse)">Xóa</button></td></RowTemplate>
+        <RowTemplate Context="warehouse"><td>@warehouse.Code</td><td>@warehouse.Name</td><td><button type="button" @onclick="() => SuaKho(warehouse)">Sửa</button><button type="button" @onclick="() => XacNhanXoaKho(warehouse)">Xóa</button></td></RowTemplate>
     </BangDuLieu> }
 </section>
+
+@if (warehouseToDelete is not null)
+{
+    <HopThoai Label="Xác nhận xóa kho" CssClass="narrow" CloseOnBackdrop="false" OnClose="DongXacNhanXoaKho">
+        <h2>Xóa kho?</h2>
+        <p>Bạn đang xóa kho <strong>@warehouseToDelete.Code — @warehouseToDelete.Name</strong>. Kho có tồn kho, phiếu nhập hoặc đơn hàng liên kết sẽ không thể xóa.</p>
+        <div class="customer-actions"><button type="button" @onclick="DongXacNhanXoaKho">Hủy</button><button type="button" class="primary" @onclick="XoaKho">Xác nhận xóa</button></div>
+    </HopThoai>
+}
+
 <section class="panel">
     <h2>Tồn kho</h2>
     <label>Lọc kho<select @bind="stockFilter"><option value="">Tất cả kho</option>@foreach (var warehouse in warehouses){<option value="@warehouse.Code">@warehouse.Name</option>}</select></label>
@@ -87,6 +97,7 @@ else if (!loaded)
     private string selectedReceipt = "", stockFilter = "";
     private IEnumerable<TonKhoDTO> FilteredStock => stockRows.Where(r => string.IsNullOrEmpty(stockFilter) || r.WarehouseCode == stockFilter);
     private KhoDTO warehouseDraft = new();
+    private KhoDTO? warehouseToDelete;
     private DuLieuPhieuNhap receiving = new() { Lines = [new DuLieuDongNhap()] };
     private bool editingWarehouse, failed, loading = true, loaded;
     private string message = "", loadError = "";
@@ -101,7 +112,8 @@ else if (!loaded)
         {
             warehouses = KhoBUS.DocDanhSach().ToList();
             var suppliers = NhaCungCapBUS.TimKiem();
-            ChonNhaCungCap(suppliers.SingleOrDefault(supplier => supplier.Code == receiving.SupplierCode));
+            if (nhaCungCapDaChon is null || nhaCungCapDaChon.Code != receiving.SupplierCode)
+                ChonNhaCungCap(suppliers.SingleOrDefault(supplier => supplier.Code == receiving.SupplierCode));
             products = ProductService.DocDanhSach();
             receivings = KhoBUS.DocPhieuNhap();
             stockRows = KhoBUS.DocTonKho();
@@ -141,11 +153,16 @@ else if (!loaded)
         editingWarehouse = false;
     }
 
-    private void XoaKho(KhoDTO value)
+    private void XacNhanXoaKho(KhoDTO value) => warehouseToDelete = value;
+    private void DongXacNhanXoaKho() => warehouseToDelete = null;
+
+    private void XoaKho()
     {
-        try { KhoBUS.Xoa(value.Code); message = "Đã xóa kho."; failed = false; TaiDuLieu(); }
+        if (warehouseToDelete is null) return;
+        string code = warehouseToDelete.Code;
+        try { KhoBUS.Xoa(code); warehouseToDelete = null; message = "Đã xóa kho."; failed = false; TaiDuLieu(); }
         catch (ArgumentException ex) { message = ex.Message; failed = true; }
-        catch (InvalidOperationException ex) { message = ex.Message; failed = true; }
+        catch (InvalidOperationException ex) { warehouseToDelete = null; message = ex.Message; failed = true; }
         catch (Exception ex) { Logger.LogError(ex, "Failed to delete Admin warehouse."); message = "Không thể xóa kho. Vui lòng thử lại."; failed = true; }
     }
 
@@ -172,8 +189,8 @@ else if (!loaded)
             message = "Đã tạo phiếu nhập và cập nhật tồn kho.";
             failed = false;
             receiving = new DuLieuPhieuNhap { Code = GoiYMaPhieuNhap(), Lines = [new DuLieuDongNhap()] };
-            ChonNhaCungCap(null);
             TaiDuLieu();
+            if (loaded) receiving.Code = GoiYMaPhieuNhap();
         }
         catch (ArgumentException ex) { message = ex.Message; failed = true; }
         catch (InvalidOperationException ex) { message = ex.Message; failed = true; }

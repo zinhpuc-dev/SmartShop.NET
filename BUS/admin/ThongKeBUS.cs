@@ -25,4 +25,10 @@ public sealed class ThongKeBUS(IThongKeDAO repository)
             .Select(month => new DoanhThuThangDTO(month, revenueByMonth.GetValueOrDefault(month)))
             .ToArray();
     }
+
+    public ThongKePhanTichDTO ThongKePhanTich(BoLocThoiGianThongKe boLoc)
+    {
+        var range = XuLyKyThongKe.ChuyenThanhKhoang(boLoc);
+        return repository.ThongKePhanTich(range.TuNgay, range.DenTruocNgay);
+    }
 }
