@@ -1,0 +1,5 @@
+@page "/account"
+@inherits TrangCoSo
+<PageTitle>@PageName — SmartShop</PageTitle>
+<div class="section-heading"><div><span class="eyebrow"><span></span>KHU VỰC KHÁCH HÀNG</span><h1>Tài khoản của bạn</h1></div><span class="account-mode-badge">● Mua sắm với tư cách khách</span></div>
+<section class="panel narrow account-panel"><span class="account-symbol">♙</span><h2>Chào mừng đến SmartShop</h2><p>Quản lý giỏ hàng, tra cứu đơn mua và lưu sản phẩm yêu thích trong khu vực dành riêng cho khách hàng.</p><div class="account-actions"><button class="primary" @onclick='()=>DieuHuong("orders")'>Tra cứu đơn hàng <span>→</span></button><button class="secondary" @onclick='()=>DieuHuong("products")'>Tiếp tục mua sắm</button></div><small>Đăng nhập thành viên chưa được tích hợp trong phiên bản này.</small></section>

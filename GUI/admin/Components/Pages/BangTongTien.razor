@@ -1,0 +1,26 @@
+@using SmartShop.DTO
+
+@if (Rows.Count == 0)
+{
+    <p>Chưa có dữ liệu.</p>
+}
+else
+{
+    <div class="table-scroll">
+        <table aria-label="@Label">
+            <thead><tr><th>Mã</th><th>Tên</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Tổng cộng</th></tr></thead>
+            <tbody>
+                @foreach (var row in Rows)
+                {
+                    <tr><th scope="row">@row.Code</th><td>@row.Name</td><td>@DinhDangTienTe.DinhDang(row.Q1)</td><td>@DinhDangTienTe.DinhDang(row.Q2)</td><td>@DinhDangTienTe.DinhDang(row.Q3)</td><td>@DinhDangTienTe.DinhDang(row.Q4)</td><td><strong>@DinhDangTienTe.DinhDang(row.Total)</strong></td></tr>
+                }
+            </tbody>
+            <tfoot><tr><th scope="row" colspan="2">Tổng cộng</th><td>@DinhDangTienTe.DinhDang(Rows.Sum(row => row.Q1))</td><td>@DinhDangTienTe.DinhDang(Rows.Sum(row => row.Q2))</td><td>@DinhDangTienTe.DinhDang(Rows.Sum(row => row.Q3))</td><td>@DinhDangTienTe.DinhDang(Rows.Sum(row => row.Q4))</td><td><strong>@DinhDangTienTe.DinhDang(Rows.Sum(row => row.Total))</strong></td></tr></tfoot>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TongTienTheoDoiTuongDTO> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+}

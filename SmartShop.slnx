@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="GUI/user/SmartShop.User.csproj" />
+  <Project Path="GUI/shared/SmartShop.UI.Shared.csproj" />
+  <Project Path="GUI/admin/SmartShop.Admin.csproj" />
+  <Project Path="BUS/SmartShop.BUS.csproj" />
+  <Project Path="DAO/SmartShop.DAO.csproj" />
+  <Project Path="DTO/SmartShop.DTO.csproj" />
+</Solution>

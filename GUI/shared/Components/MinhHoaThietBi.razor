@@ -1,0 +1,12 @@
+<div class="device-art @Color @DeviceClass" role="img" aria-label="Minh họa @Category">
+<div class="device-back"><i></i><i></i><i></i><span>●</span></div><div class="device-front"><span></span><b></b></div>
+</div>
+@code {
+ [Parameter] public string Color {get;set;}="blue";
+ [Parameter] public string Category {get;set;}="Điện thoại";
+ private string DeviceClass => Category.Contains("Laptop", StringComparison.OrdinalIgnoreCase) ? "laptop"
+     : Category.Contains("Máy tính bảng", StringComparison.OrdinalIgnoreCase) ? "tablet"
+     : Category.Contains("âm thanh", StringComparison.OrdinalIgnoreCase)
+         || Category.Contains("Chuột", StringComparison.OrdinalIgnoreCase)
+         || Category.Contains("Bàn phím", StringComparison.OrdinalIgnoreCase) ? "pods" : "";
+}
