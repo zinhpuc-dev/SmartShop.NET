@@ -105,14 +105,6 @@ namespace SmartShop.DAO
             return categories;
         }
 
-        public bool KiemTraLoaiSanPham(string maLoai)
-        {
-            using MySqlConnection connection = TaoKetNoi();
-            connection.Open();
-            using MySqlCommand command = new("SELECT COUNT(*) FROM LOAI_SAN_PHAM WHERE MaLoai=@MaLoai", connection);
-            command.Parameters.AddWithValue("@MaLoai", maLoai);
-            return Convert.ToInt32(command.ExecuteScalar()) > 0;
-        }
 
         public void ThemLoaiSanPham(LoaiSanPhamDTO category)
         {
@@ -184,16 +176,6 @@ namespace SmartShop.DAO
             }
         }
 
-        public bool KiemTraSanPham(string ma)
-        {
-            using (MySqlConnection connection = TaoKetNoi())
-            {
-                connection.Open();
-                using MySqlCommand command = new MySqlCommand("SELECT COUNT(*) FROM SAN_PHAM WHERE MaSP=@MaSP", connection);
-                command.Parameters.AddWithValue("@MaSP", ma);
-                return Convert.ToInt32(command.ExecuteScalar()) > 0;
-            }
-        }
 
         public void DoiTrangThai(string maSP, bool active)
         {

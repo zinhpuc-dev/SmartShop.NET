@@ -12,20 +12,19 @@ public sealed class DonHangBUS(IDonHangDAO repository)
 
     public void CapNhatTrangThai(string orderCode, string status, string warehouseCode)
     {
-        string code = ChuanHoa(orderCode, 8, "Mã đơn hàng");
+        string code = ChuanHoa(orderCode, "Mã đơn hàng");
         string normalizedStatus = (status ?? string.Empty).Trim();
         if (!AllowedStatuses.Contains(normalizedStatus)) throw new ArgumentException("Trạng thái đơn hàng không hợp lệ.");
         string warehouse = (warehouseCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (warehouse.Length > 6) throw new ArgumentException("Mã kho không hợp lệ.");
         if ((normalizedStatus is "Đang giao" or "Đang giao hàng" or "Đã nhận hàng hoàn về") && warehouse.Length == 0)
             throw new ArgumentException("Cần chọn kho để xuất giao hoặc nhận hàng hoàn.");
         repository.CapNhatTrangThai(code, normalizedStatus, warehouse);
     }
 
-    private static string ChuanHoa(string value, int maxLength, string label)
+    private static string ChuanHoa(string value, string label)
     {
         string code = (value ?? string.Empty).Trim().ToUpperInvariant();
-        if (code.Length is 0 || code.Length > maxLength) throw new ArgumentException($"{label} phải từ 1 đến {maxLength} ký tự.");
+        if (code.Length == 0) throw new ArgumentException($"{label} không được để trống.");
         return code;
     }
 }

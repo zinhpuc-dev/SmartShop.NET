@@ -85,7 +85,7 @@ public static class TimKiemDanhMucNangCao
             throw new ArgumentException("Phép so sánh không hợp lệ.");
         var column = columns.SingleOrDefault(value => value.Field.Key == condition.Field)
             ?? throw new ArgumentException("Trường tìm kiếm không hợp lệ cho danh mục này.");
-        if (condition.Value is null || condition.Value.Length > 500)
+        if (condition.Value is null)
             throw new ArgumentException("Giá trị tìm kiếm tối đa 500 ký tự.");
 
         Func<T, bool> matches;

@@ -1,5 +1,4 @@
 using System.Collections;
-using System.ComponentModel.DataAnnotations;
 using SmartShop.DTO;
 using SmartShop.DTO.Contracts;
 
@@ -26,7 +25,6 @@ public abstract class DanhMucBUS<TDto, TForm>
         gioiHanMa = (int)Math.Pow(10, soChuSo) - 1;
     }
 
-    protected virtual bool EmailDuyNhat => true;
     protected abstract TForm ChuanHoa(TForm value);
     protected abstract TDto TaoDTO(TForm value);
     protected abstract string LayTruongRieng(TDto value);
@@ -84,29 +82,10 @@ public abstract class DanhMucBUS<TDto, TForm>
         return danhSach.Cast<TDto>();
     }
 
-    protected TDto KiemTraDuLieu(TForm draft)
+    protected TDto TaoDuLieu(TForm draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        var value = ChuanHoa(draft);
-        var errors = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(value, new ValidationContext(value), errors, validateAllProperties: true))
-            throw new InvalidOperationException(string.Join(" ", errors.Select(error => error.ErrorMessage)));
-        var dto = TaoDTO(value);
-        if (dto.Email.Length > 0 && !new EmailAddressAttribute().IsValid(dto.Email))
-            throw new InvalidOperationException("Email không đúng định dạng.");
-        return dto;
-    }
-
-    protected void KiemTraTrung(TDto dto, string? exceptCode = null)
-    {
-        foreach (var value in LayDanhSach())
-        {
-            if (value.Code.Equals(exceptCode, StringComparison.OrdinalIgnoreCase)) continue;
-            if (value.Code.Equals(dto.Code, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"Mã {tenDanhMuc} đã tồn tại.");
-            if (EmailDuyNhat && dto.Email.Length > 0 && value.Email.Equals(dto.Email, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"Email đã được sử dụng cho {tenDanhMuc} khác.");
-        }
+        return TaoDTO(ChuanHoa(draft));
     }
 
     protected static string ChuanHoaChuoi(string? value) => (value ?? "").Trim();

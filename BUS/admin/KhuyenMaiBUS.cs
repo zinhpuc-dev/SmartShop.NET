@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using SmartShop.DTO;
 using SmartShop.DTO.Contracts;
 
@@ -59,30 +58,27 @@ public sealed class KhuyenMaiBUS(IKhuyenMaiDAO repository)
                 voucher.VoucherCode = (voucher.VoucherCode ?? string.Empty).Trim().ToUpperInvariant();
                 break;
         }
-        var errors = new List<ValidationResult>();
-        if (!Validator.TryValidateObject(model, new ValidationContext(model), errors, true))
-            throw new ArgumentException(string.Join(" ", errors.Select(error => error.ErrorMessage)));
         switch (model)
         {
             case DuLieuKhuyenMai promotion:
-                promotion.Code = ChuanHoa(promotion.Code, 8, "Mã khuyến mại");
+                promotion.Code = ChuanHoa(promotion.Code, "Mã khuyến mại");
                 if (promotion.StartsAt >= promotion.EndsAt) throw new ArgumentException("Ngày bắt đầu phải trước ngày kết thúc.");
                 if (promotion.MinimumOrderValue < 0 || promotion.DiscountValue <= 0) throw new ArgumentException("Giá trị khuyến mại không hợp lệ.");
                 if (promotion.DiscountForm is not ("Phần trăm" or "Số tiền")) throw new ArgumentException("Hình thức giảm không hợp lệ.");
                 break;
             case DuLieuMaGiamGia voucher:
-                voucher.Code = ChuanHoa(voucher.Code, 8, "Mã voucher");
-                voucher.PromotionCode = ChuanHoa(voucher.PromotionCode, 8, "Mã khuyến mại");
+                voucher.Code = ChuanHoa(voucher.Code, "Mã voucher");
+                voucher.PromotionCode = ChuanHoa(voucher.PromotionCode, "Mã khuyến mại");
                 if (voucher.StartsAt >= voucher.EndsAt) throw new ArgumentException("Ngày bắt đầu phải trước ngày kết thúc.");
                 if (voucher.Quantity < 1 || voucher.MinimumOrderValue < 0 || voucher.AmountOff < 0) throw new ArgumentException("Thông tin voucher không hợp lệ.");
                 break;
         }
     }
 
-    private static string ChuanHoa(string value, int maxLength, string label)
+    private static string ChuanHoa(string value, string label)
     {
         string result = (value ?? string.Empty).Trim().ToUpperInvariant();
-        if (result.Length is 0 || result.Length > maxLength) throw new ArgumentException($"{label} phải từ 1 đến {maxLength} ký tự.");
+        if (result.Length == 0) throw new ArgumentException($"{label} không được để trống.");
         return result;
     }
 }

@@ -10,8 +10,7 @@ public sealed class KhachHangBUS : DanhMucBUS<KhachHangDTO, DuLieuKhachHang>
 
     public KhachHangDTO Them(DuLieuKhachHang draft)
     {
-        var dto = KiemTraDuLieu(draft);
-        KiemTraTrung(dto);
+        var dto = TaoDuLieu(draft);
         var saved = KhoDuLieu.Them(dto);
         DanhSachDaNap.Add(saved);
         return saved;
@@ -21,9 +20,8 @@ public sealed class KhachHangBUS : DanhMucBUS<KhachHangDTO, DuLieuKhachHang>
     {
         var existing = LayTheoMa(code);
         int index = DanhSachDaNap.IndexOf(existing);
-        var dto = KiemTraDuLieu(draft);
+        var dto = TaoDuLieu(draft);
         if (dto.Code != existing.Code) throw new InvalidOperationException("Mã khách hàng không được sửa.");
-        KiemTraTrung(dto, existing.Code);
         var saved = KhoDuLieu.Sua(dto);
         DanhSachDaNap[index] = saved;
         return saved;

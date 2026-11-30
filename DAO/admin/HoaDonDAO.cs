@@ -51,12 +51,6 @@ public sealed class HoaDonDAO(string connectionString) : IHoaDonDAO
                     throw new InvalidOperationException("Chỉ lập hóa đơn cho đơn hàng đã giao hoặc hoàn thành.");
                 total = reader.GetDecimal("TongTien");
             }
-            using (MySqlCommand existing = new("SELECT COUNT(*) FROM HOA_DON WHERE MaDH=@Order", connection, transaction))
-            {
-                existing.Parameters.AddWithValue("@Order", orderCode);
-                if (Convert.ToInt32(existing.ExecuteScalar()) > 0)
-                    throw new InvalidOperationException("Đơn hàng đã có hóa đơn.");
-            }
             using (MySqlCommand detail = new("SELECT COUNT(*),COALESCE(SUM(ThanhTien),0) FROM CHI_TIET_DON_HANG WHERE MaDH=@Order", connection, transaction))
             {
                 detail.Parameters.AddWithValue("@Order", orderCode);

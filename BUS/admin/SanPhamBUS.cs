@@ -38,31 +38,28 @@ namespace SmartShop.BUS
                 .Select(value => value with { }).ToList();
         }
 
-        public SanPhamAdminDTO? LayTheoMa(string maSP) => dao.DocTheoMa(ChuanHoaMa(maSP, 8, "Mã sản phẩm"));
+        public SanPhamAdminDTO? LayTheoMa(string maSP) => dao.DocTheoMa(ChuanHoaMa(maSP, "Mã sản phẩm"));
 
         public List<LoaiSanPhamDTO> DocLoaiSanPham() => dao.DocLoaiSanPham();
 
-        public List<TonKhoSanPhamDTO> DocTonKho(string maSP) => dao.DocTonKhoTheoSanPham(ChuanHoaMa(maSP, 8, "Mã sản phẩm"));
+        public List<TonKhoSanPhamDTO> DocTonKho(string maSP) => dao.DocTonKhoTheoSanPham(ChuanHoaMa(maSP, "Mã sản phẩm"));
 
-        public void LuuLoaiSanPham(LoaiSanPhamDTO category)
+        public void LuuLoaiSanPham(LoaiSanPhamDTO category, bool editing)
         {
             ArgumentNullException.ThrowIfNull(category);
-            category.MaLoai = ChuanHoaMa(category.MaLoai, 6, "Mã loại sản phẩm");
-            if (dao.KiemTraLoaiSanPham(category.MaLoai)) dao.SuaLoaiSanPham(category);
+            category.MaLoai = ChuanHoaMa(category.MaLoai, "Mã loại sản phẩm");
+            if (editing) dao.SuaLoaiSanPham(category);
             else dao.ThemLoaiSanPham(category);
         }
 
         public void XoaLoaiSanPham(string maLoai)
         {
-            dao.XoaLoaiSanPham(ChuanHoaMa(maLoai, 6, "Mã loại sản phẩm"));
+            dao.XoaLoaiSanPham(ChuanHoaMa(maLoai, "Mã loại sản phẩm"));
         }
 
         public void Sua(SanPhamAdminDTO pm)
         {
             KiemTraDuLieu(pm);
-            if (!dao.KiemTraSanPham(pm.MaSP))
-                throw new InvalidOperationException("Không tìm thấy sản phẩm.");
-            if (!dao.KiemTraLoaiSanPham(pm.MaLoai)) throw new ArgumentException("Không tìm thấy loại sản phẩm đã chọn.");
             dao.Sua(pm);
             DocDanhSach();
         }
@@ -70,27 +67,20 @@ namespace SmartShop.BUS
         public void Them(SanPhamAdminDTO pm)
         {
             KiemTraDuLieu(pm);
-            if (dao.KiemTraSanPham(pm.MaSP))
-            {
-                throw new Exception("Sản phẩm đã tồn tại");
-            }
-            if (!dao.DocLoaiSanPham().Any(c => c.MaLoai == pm.MaLoai && c.TrangThai))
-                throw new ArgumentException("Vui lòng chọn loại sản phẩm đang hoạt động.");
             dao.Them(pm);
             DocDanhSach();
         }
 
         public void Xoa(string maSP)
         {
-            string code = ChuanHoaMa(maSP, 8, "Mã sản phẩm");
+            string code = ChuanHoaMa(maSP, "Mã sản phẩm");
             dao.Xoa(code);
             DocDanhSach();
         }
 
         public void DoiTrangThai(string maSP, bool active)
         {
-            string code = ChuanHoaMa(maSP, 8, "Mã sản phẩm");
-            if (!dao.KiemTraSanPham(code)) throw new InvalidOperationException("Không tìm thấy sản phẩm.");
+            string code = ChuanHoaMa(maSP, "Mã sản phẩm");
             dao.DoiTrangThai(code, active);
             DocDanhSach();
         }
@@ -98,8 +88,8 @@ namespace SmartShop.BUS
         private static void KiemTraDuLieu(SanPhamAdminDTO pm)
         {
             ArgumentNullException.ThrowIfNull(pm);
-            pm.MaSP = ChuanHoaMa(pm.MaSP, 8, "Mã sản phẩm");
-            pm.MaLoai = ChuanHoaMa(pm.MaLoai, 6, "Mã loại sản phẩm");
+            pm.MaSP = ChuanHoaMa(pm.MaSP, "Mã sản phẩm");
+            pm.MaLoai = ChuanHoaMa(pm.MaLoai, "Mã loại sản phẩm");
             pm.TenSP = pm.TenSP.Trim();
             pm.DonViTinh = pm.DonViTinh.Trim();
             pm.MoTa = pm.MoTa?.Trim() ?? string.Empty;
@@ -113,17 +103,14 @@ namespace SmartShop.BUS
                 throw new ArgumentException("Giá sản phẩm không được âm.");
             if (pm.TrangThai is not ("0" or "1"))
                 throw new ArgumentException("Trạng thái sản phẩm không hợp lệ.");
-            if (pm.TenSP.Length > 200 || pm.DonViTinh.Length > 30 || pm.MoTa.Length > 65535)
-                throw new ArgumentException("Tên, đơn vị tính hoặc mô tả vượt quá độ dài cho phép.");
             if (pm.GiaNiemYet > 9999999999999999.99m || pm.GiaBan > 9999999999999999.99m)
                 throw new ArgumentException("Giá sản phẩm vượt quá giới hạn lưu trữ.");
         }
 
-        private static string ChuanHoaMa(string code, int maxLength, string label)
+        private static string ChuanHoaMa(string code, string label)
         {
             string normalized = code?.Trim().ToUpperInvariant() ?? string.Empty;
-            if (normalized.Length is 0 || normalized.Length > maxLength)
-                throw new ArgumentException($"{label} phải từ 1 đến {maxLength} ký tự.");
+            if (normalized.Length == 0) throw new ArgumentException($"{label} không được để trống.");
             return normalized;
         }
     }

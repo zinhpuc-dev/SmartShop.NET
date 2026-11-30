@@ -10,8 +10,7 @@ public sealed class NhaCungCapBUS : DanhMucBUS<NhaCungCapDTO, DuLieuNhaCungCap>
 
     public NhaCungCapDTO Them(DuLieuNhaCungCap draft)
     {
-        var dto = KiemTraDuLieu(draft);
-        KiemTraTrung(dto);
+        var dto = TaoDuLieu(draft);
         var saved = KhoDuLieu.Them(dto);
         DanhSachDaNap.Add(saved);
         return saved;
@@ -21,9 +20,8 @@ public sealed class NhaCungCapBUS : DanhMucBUS<NhaCungCapDTO, DuLieuNhaCungCap>
     {
         var existing = LayTheoMa(code);
         int index = DanhSachDaNap.IndexOf(existing);
-        var dto = KiemTraDuLieu(draft);
+        var dto = TaoDuLieu(draft);
         if (dto.Code != existing.Code) throw new InvalidOperationException("Mã nhà cung cấp không được sửa.");
-        KiemTraTrung(dto, existing.Code);
         var saved = KhoDuLieu.Sua(dto);
         DanhSachDaNap[index] = saved;
         return saved;
@@ -35,8 +33,6 @@ public sealed class NhaCungCapBUS : DanhMucBUS<NhaCungCapDTO, DuLieuNhaCungCap>
         KhoDuLieu.Xoa(existing.Code);
         DanhSachDaNap.Remove(existing);
     }
-
-    protected override bool EmailDuyNhat => false;
 
     protected override DuLieuNhaCungCap ChuanHoa(DuLieuNhaCungCap value) => new()
     {

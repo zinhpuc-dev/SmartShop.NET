@@ -456,7 +456,7 @@
     {
         try
         {
-            ProductService.LuuLoaiSanPham(categoryDraft);
+            ProductService.LuuLoaiSanPham(categoryDraft, categoryEditing);
             productCategories = ProductService.DocLoaiSanPham();
             categoryDraft = new LoaiSanPhamDTO();
             categoryEditing = false;
@@ -482,7 +482,7 @@
     {
         try
         {
-            ProductService.LuuLoaiSanPham(new LoaiSanPhamDTO { MaLoai = category.MaLoai, TrangThai = !category.TrangThai });
+            ProductService.LuuLoaiSanPham(new LoaiSanPhamDTO { MaLoai = category.MaLoai, TrangThai = !category.TrangThai }, true);
             productCategories = ProductService.DocLoaiSanPham();
             productError = "";
             productActionError = "";
