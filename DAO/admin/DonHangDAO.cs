@@ -78,8 +78,9 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 oldWarehouse = reader.IsDBNull(reader.GetOrdinal("MaKho")) ? null : reader.GetString("MaKho").Trim();
             }
             if (oldStatus == status) { transaction.Commit(); return; }
-            bool dispatch = (status is "Đang giao" or "Đang giao hàng") && (oldStatus is "Đã duyệt" or "Đã xác nhận")
-                || oldStatus == "Đang giao hàng" && (status is "Đã giao" or "Hoàn thành" or "Giao thất bại");
+            // The order leaves inventory once, when it first enters a delivery state.
+            // Completion/failure only changes its status; a returned failed order is restocked below.
+            bool dispatch = (status is "Đang giao" or "Đang giao hàng") && (oldStatus is "Đã duyệt" or "Đã xác nhận");
             bool returning = status == "Đã nhận hàng hoàn về" && oldStatus == "Giao thất bại";
             bool valid = oldStatus switch
             {
@@ -90,7 +91,10 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 _ => false
             };
             if (!valid) throw new InvalidOperationException("Không thể chuyển sang trạng thái đã chọn từ trạng thái hiện tại.");
-            string? selectedWarehouse = oldWarehouse ?? (string.IsNullOrWhiteSpace(warehouseCode) ? null : warehouseCode.Trim());
+            string? requestedWarehouse = string.IsNullOrWhiteSpace(warehouseCode) ? null : warehouseCode.Trim();
+            if (oldWarehouse is not null && dispatch && requestedWarehouse is not null && requestedWarehouse != oldWarehouse)
+                throw new InvalidOperationException($"Đơn hàng đã xuất từ kho {oldWarehouse}; không thể đổi kho sau khi xuất.");
+            string? selectedWarehouse = oldWarehouse ?? requestedWarehouse;
             if (dispatch || returning)
             {
                 if (selectedWarehouse is null) throw new InvalidOperationException("Cần chọn kho để ghi nhận xuất giao hoặc hàng hoàn về.");

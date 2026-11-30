@@ -35,6 +35,12 @@ public abstract class TrangCoSo : ComponentBase, IDisposable
     protected DonHangDTO? lastOrder => Ui.LastOrder;
     protected ThongTinNhanHang checkout => Ui.ThanhToan;
 
+    protected void KhoiPhucSoDienThoaiDonHang(string phone)
+    {
+        Shop.TaiDonHang(phone);
+        checkout.Phone = phone;
+    }
+
     protected IEnumerable<SanPhamDTO> Filtered => Shop.TimKiem(query, category, page == "favorites" ? favorites : null, sort);
 
     protected override void OnInitialized()
