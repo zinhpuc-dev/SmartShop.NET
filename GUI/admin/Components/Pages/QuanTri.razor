@@ -7,8 +7,6 @@
 @inject SanPhamBUS ProductService
 @inject DonHangBUS OrderService
 @inject ThongKeBUS StatisticsService
-@inject HoaDonBUS InvoiceService
-@inject INhanVienBUS NhanVienBUS
 @inject IJSRuntime JavaScript
 @inject ILogger<QuanTri> Logger
 <PageTitle>@Heading — SmartShop</PageTitle>
@@ -169,28 +167,7 @@
             </RowTemplate>
         </BangDuLieu>
         }
-        <h2>Hóa đơn</h2>
-        <h3>Lập hóa đơn</h3>
-        <div class="form-grid">
-            <label>Đơn đã giao<select @bind="invoiceOrder"><option value="">Chọn đơn hàng</option>
-                @foreach (var order in orders.Where(o => o.InvoiceCode is null && (o.Status == "Đã giao" || o.Status == "Hoàn thành")))
-                { <option value="@order.Code">@order.Code — @order.CustomerName</option> }
-            </select></label>
-            <OChonNhanVien @bind-Value="nhanVienLapHoaDon" Disabled="@(!invoiceEmployeesLoaded)" />
-            <label>Thanh toán<select @bind="invoiceMethod"><option>Tiền mặt</option><option>Chuyển khoản</option><option>COD</option></select></label>
-            <button type="button" @onclick="LapHoaDon" disabled="@(!ordersLoaded || !invoiceEmployeesLoaded)">Lập hóa đơn</button>
-        </div>
-        @if (!invoiceEmployeesLoaded) { <p class="customer-feedback error">Chưa tải được nhân viên lập hóa đơn. <button @onclick="TaiNhanVienLapHoaDon">Thử lại</button></p> }
-        @if (!string.IsNullOrEmpty(invoiceActionError)) { <p class="customer-feedback error" role="alert">@invoiceActionError</p> }
-        @if (invoicesLoading) { <p role="status">Đang tải hóa đơn...</p> }
-        else if (!invoicesLoaded) { <div class="customer-feedback error" role="alert">@invoiceError <button type="button" @onclick="TaiHoaDon">Thử lại</button></div> }
-        else
-        {
-        <BangDuLieu TItem="HoaDonDTO" Items="invoices" Label="Hóa đơn" ColumnCount="7" EmptyText="Chưa có hóa đơn.">
-            <Header><th scope="col">Hóa đơn</th><th scope="col">Đơn hàng</th><th scope="col">Nhân viên</th><th scope="col">Thời gian</th><th scope="col">Chi tiết</th><th scope="col">Tổng thanh toán</th><th scope="col">Thu tiền</th></Header>
-            <RowTemplate Context="invoice"><td>@invoice.Code<small>@invoice.PaymentMethod · @invoice.Status</small></td><td>@invoice.OrderCode</td><td>@invoice.EmployeeName (@invoice.EmployeeCode)</td><td>@invoice.Created.ToString("yyyy-MM-dd HH:mm")</td><td>@foreach(var line in invoice.Lines){<small>@line.ProductName × @line.Quantity</small>}</td><td>@DinhDangTienTe.DinhDang(invoice.Total)</td><td>@if (invoice.Status == "Chờ thanh toán") { <button type="button" @onclick="() => ThuTienHoaDon(invoice)">Xác nhận đã thu tiền</button> }</td></RowTemplate>
-        </BangDuLieu>
-        }
+
     }
     else if (page == "admin")
     {
@@ -252,23 +229,16 @@
     private bool productsLoaded;
     private List<DonHangQuanTriDTO> orders = [];
     private IReadOnlyList<KhoDTO> warehouses = [];
-    private IReadOnlyList<HoaDonDTO> invoices = [];
     private Dictionary<string, string> statusSelection = [];
     private Dictionary<string, string> warehouseSelection = [];
-    private NhanVienDTO? nhanVienLapHoaDon;
-    private bool invoiceEmployeesLoaded;
-    private string invoiceOrder = "", invoiceMethod = "Tiền mặt", invoiceActionError = "";
     private ThongKeBanHangDTO? summary;
     private BoLocThoiGianThongKe boLocBaoCao = new() { Ky = KyThongKe.Nam, Nam = DateTime.Today.Year };
     private string ordersError = "Không thể tải danh sách đơn hàng. Vui lòng thử lại.";
     private string warehouseError = "";
     private string orderActionError = "";
     private string reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
-    private string invoiceError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại.";
     private bool ordersLoading = true;
     private bool ordersLoaded;
-    private bool invoicesLoading = true;
-    private bool invoicesLoaded;
     private bool reportLoaded;
     private bool reportLoading = true;
 
@@ -284,11 +254,6 @@
 
         if (page is "admin" or "admin/products") TaiSanPham();
         if (page is "admin" or "admin/orders") TaiDonHang();
-        if (page == "admin/orders")
-        {
-            TaiHoaDon();
-            TaiNhanVienLapHoaDon();
-        }
         if (page == "admin") TaiBaoCao();
     }
 
@@ -323,6 +288,7 @@
         ordersError = "Không thể tải danh sách đơn hàng. Vui lòng thử lại.";
         try
         {
+            var previousWarehouseSelection = warehouseSelection;
             orders = OrderService.DocDonHang().ToList();
             warehouseError = "";
             try { warehouses = OrderService.DocKho(); }
@@ -333,7 +299,7 @@
                 warehouseError = "Không thể tải danh sách kho. Hãy thử tải lại trước khi cập nhật trạng thái đơn hàng.";
             }
             statusSelection = orders.ToDictionary(o => o.Code, o => o.Status);
-            warehouseSelection = orders.ToDictionary(o => o.Code, o => o.WarehouseCode ?? "");
+            warehouseSelection = orders.ToDictionary(o => o.Code, o => o.WarehouseCode ?? previousWarehouseSelection.GetValueOrDefault(o.Code, ""));
             ordersLoaded = true;
             ordersError = "";
         }
@@ -344,67 +310,6 @@
             ordersError = "Không thể tải danh sách đơn hàng. Vui lòng thử lại.";
         }
         finally { ordersLoading = false; }
-    }
-
-    private void TaiNhanVienLapHoaDon()
-    {
-        try
-        {
-            var employees = NhanVienBUS.TimKiem();
-            if (nhanVienLapHoaDon is not null)
-                nhanVienLapHoaDon = employees.SingleOrDefault(employee => employee.Code == nhanVienLapHoaDon.Code);
-            invoiceEmployeesLoaded = true;
-        }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to load invoice employees."); invoiceEmployeesLoaded = false; }
-    }
-
-    private void LapHoaDon()
-    {
-        invoiceActionError = "";
-        try
-        {
-            InvoiceService.LapHoaDon(invoiceOrder, nhanVienLapHoaDon?.Code ?? "", invoiceMethod);
-            invoiceOrder = "";
-            TaiHoaDon(); TaiDonHang();
-            successMessage = "Đã lập hóa đơn chờ thanh toán.";
-        }
-        catch (ArgumentException ex) { invoiceActionError = ex.Message; }
-        catch (InvalidOperationException ex) { invoiceActionError = ex.Message; }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to issue invoice."); invoiceActionError = "Không thể lập hóa đơn. Vui lòng thử lại."; }
-    }
-
-    private async Task ThuTienHoaDon(HoaDonDTO invoice)
-    {
-        if (!await JavaScript.InvokeAsync<bool>("confirm", $"Xác nhận đã thu đủ {DinhDangTienTe.DinhDang(invoice.Total)} cho hóa đơn {invoice.Code}?")) return;
-        invoiceActionError = "";
-        try
-        {
-            InvoiceService.DanhDauDaThanhToan(invoice.Code);
-            TaiHoaDon();
-            successMessage = "Đã xác nhận thanh toán hóa đơn.";
-        }
-        catch (InvalidOperationException ex) { invoiceActionError = ex.Message; }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to mark invoice paid."); invoiceActionError = "Không thể xác nhận thanh toán. Vui lòng thử lại."; }
-    }
-
-    private void TaiHoaDon()
-    {
-        invoicesLoading = true;
-        invoicesLoaded = false;
-        invoiceError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại.";
-        try
-        {
-            invoices = InvoiceService.DocHoaDon();
-            invoicesLoaded = true;
-            invoiceError = "";
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Failed to load Admin invoices.");
-            invoices = [];
-            invoiceError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại.";
-        }
-        finally { invoicesLoading = false; }
     }
 
     private void ApDungThoiGianThongKe(BoLocThoiGianThongKe boLoc)
@@ -607,3 +512,6 @@
         finally { stockLoading = false; }
     }
 }
+
+
+

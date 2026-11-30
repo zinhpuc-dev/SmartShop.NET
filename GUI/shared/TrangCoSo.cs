@@ -20,7 +20,7 @@ public abstract class TrangCoSo : ComponentBase, IDisposable
     protected string PageName => page switch
     {
         "home" => "Trang chủ", "cart" => "Giỏ hàng", "checkout" => "Thanh toán",
-        "success" => "Đặt hàng thành công", "admin" => "Quản trị", "admin/statistics" => "Thống kê", "admin/customers" => "Khách hàng", "admin/employees" => "Nhân viên", "admin/suppliers" => "Nhà cung cấp", "admin/inventory" => "Kho & nhập hàng", "admin/promotions" => "Khuyến mại & voucher", "orders" => "Đơn hàng",
+        "success" => "Đặt hàng thành công", "admin" => "Quản trị", "admin/statistics" => "Thống kê", "admin/invoices" => "Hóa đơn", "admin/customers" => "Khách hàng", "admin/employees" => "Nhân viên", "admin/suppliers" => "Nhà cung cấp", "admin/inventory" => "Kho & nhập hàng", "admin/promotions" => "Khuyến mại & voucher", "orders" => "Đơn hàng",
         "account" => "Tài khoản", "favorites" => "Yêu thích", "support" => "Hỗ trợ", _ => "Sản phẩm"
     };
     protected string[] categories => ["Tất cả", .. Shop.Products.Select(p => p.Category).Distinct().Order()];
@@ -115,3 +115,4 @@ public abstract class TrangCoSo : ComponentBase, IDisposable
         editing = null;
     }
 }
+

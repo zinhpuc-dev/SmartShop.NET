@@ -17,6 +17,7 @@
         <button class="nav-item @(page == "admin" ? "active" : "")" @onclick='() => DieuHuong("admin")'><span>◫</span>Tổng quan</button>
         <button class="nav-item @(page == "admin/products" ? "active" : "")" @onclick='() => DieuHuong("admin/products")'><span>□</span>Sản phẩm</button>
         <button class="nav-item @(page == "admin/orders" ? "active" : "")" @onclick='() => DieuHuong("admin/orders")'><span>≡</span>Đơn hàng</button>
+        <button class="nav-item @(page == "admin/invoices" ? "active" : "")" @onclick='() => DieuHuong("admin/invoices")'><span>▧</span>Hóa đơn</button>
         <button class="nav-item @(page == "admin/customers" ? "active" : "")" @onclick='() => DieuHuong("admin/customers")'><span>♙</span>Khách hàng</button>
         <button class="nav-item @(page == "admin/employees" ? "active" : "")" @onclick='() => DieuHuong("admin/employees")'><span>♟</span>Nhân viên</button>
         <button class="nav-item @(page == "admin/suppliers" ? "active" : "")" @onclick='() => DieuHuong("admin/suppliers")'><span>▦</span>Nhà cung cấp</button>
@@ -38,6 +39,7 @@
     <button class="@(page == "admin" ? "active" : "")" @onclick='() => DieuHuong("admin")'>◫<span>Tổng quan</span></button>
     <button class="@(page == "admin/products" ? "active" : "")" @onclick='() => DieuHuong("admin/products")'>□<span>Sản phẩm</span></button>
     <button class="@(page == "admin/orders" ? "active" : "")" @onclick='() => DieuHuong("admin/orders")'>≡<span>Đơn hàng</span></button>
+    <button class="@(page == "admin/invoices" ? "active" : "")" @onclick='() => DieuHuong("admin/invoices")'>▧<span>Hóa đơn</span></button>
     <button class="@(page == "admin/customers" ? "active" : "")" @onclick='() => DieuHuong("admin/customers")'>♙<span>Khách hàng</span></button>
     <button class="@(page == "admin/employees" ? "active" : "")" @onclick='() => DieuHuong("admin/employees")'>♟<span>Nhân viên</span></button>
     <button class="@(page == "admin/suppliers" ? "active" : "")" @onclick='() => DieuHuong("admin/suppliers")'>▦<span>Nhà cung cấp</span></button>
@@ -65,6 +67,7 @@
         "admin/statistics" => "Thống kê",
         "admin/products" => "Sản phẩm",
         "admin/orders" => "Đơn hàng",
+        "admin/invoices" => "Hóa đơn",
         _ => PageName
     };
 

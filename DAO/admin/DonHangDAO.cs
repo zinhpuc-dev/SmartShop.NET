@@ -66,8 +66,6 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
             bool hasWarehouseColumn;
             using (MySqlCommand schema = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection, transaction))
                 hasWarehouseColumn = Convert.ToInt32(schema.ExecuteScalar()) == 1;
-            if (!hasWarehouseColumn)
-                throw new InvalidOperationException("Cần áp dụng migration bổ sung DON_HANG.MaKho trước khi lưu kho xuất đơn hàng.");
             string selectSql = hasWarehouseColumn ? "SELECT TrangThai,MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE" : "SELECT TrangThai,NULL AS MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE";
             string oldStatus;
             string? oldWarehouse;
@@ -87,7 +85,7 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
             if (oldStatus == status)
             {
                 // Lưu lựa chọn kho độc lập với trạng thái; không làm thay đổi số lượng tồn.
-                if (selectedWarehouse != oldWarehouse)
+                if (hasWarehouseColumn && selectedWarehouse != oldWarehouse)
                 {
                     using MySqlCommand warehouse = new("UPDATE DON_HANG SET MaKho=@Warehouse WHERE MaDH=@Code", connection, transaction);
                     warehouse.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
@@ -151,3 +149,6 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
 
 
 }
+
+
+

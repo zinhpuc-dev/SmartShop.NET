@@ -1,0 +1,132 @@
+@attribute [Authorize(Policy = DangNhapQuanTri.Policy)]
+@page "/admin/invoices"
+@layout SmartShop.Admin.Components.Layout.BoCucQuanTri
+@inherits TrangCoSo
+@inject HoaDonBUS InvoiceService
+@inject DonHangBUS OrderService
+@inject IJSRuntime JavaScript
+@inject INhanVienBUS NhanVienBUS
+@inject ILogger<QuanLyHoaDon> Logger
+
+<PageTitle>Quản lý hóa đơn — SmartShop</PageTitle>
+<div class="section-heading customer-heading">
+    <div>
+        <div class="eyebrow red">SMARTSHOP / ADMIN</div>
+        <h1>Quản lý hóa đơn</h1>
+        <p class="subtitle">Lập hóa đơn cho đơn đã giao và xác nhận thanh toán.</p>
+    </div>
+</div>
+@if (!string.IsNullOrEmpty(successMessage)) { <div class="customer-feedback" role="status">@successMessage</div> }
+@if (!string.IsNullOrEmpty(actionError)) { <div class="customer-feedback error" role="alert">@actionError</div> }
+
+<section class="panel">
+    <h2>Lập hóa đơn</h2>
+    <div class="form-grid">
+        <label>Đơn đã giao
+            <select @bind="orderCode" disabled="@(!ordersLoaded)">
+                <option value="">Chọn đơn hàng</option>
+                @foreach (var order in eligibleOrders)
+                {
+                    <option value="@order.Code">@order.Code — @order.CustomerName · @DinhDangTienTe.DinhDang(order.Total)</option>
+                }
+            </select>
+        </label>
+        <OChonNhanVien @bind-Value="employee" Disabled="@(!employeesLoaded)" />
+        <label>Phương thức thanh toán
+            <select @bind="paymentMethod"><option>Tiền mặt</option><option>Chuyển khoản</option><option>COD</option></select>
+        </label>
+        <button type="button" class="primary" @onclick="LapHoaDon" disabled="@(!ordersLoaded || !employeesLoaded || string.IsNullOrWhiteSpace(orderCode))">Lập hóa đơn</button>
+    </div>
+    @if (!ordersLoaded) { <p role="status">Đang tải đơn đủ điều kiện...</p> }
+    else if (!eligibleOrders.Any()) { <p class="customer-help">Chưa có đơn giao thành công nào chưa lập hóa đơn.</p> }
+    @if (!employeesLoaded) { <p class="customer-feedback error">Chưa tải được nhân viên lập hóa đơn. <button type="button" @onclick="TaiNhanVien">Thử lại</button></p> }
+</section>
+
+<section class="panel">
+    <h2>Danh sách hóa đơn</h2>
+    @if (loading) { <p role="status">Đang tải hóa đơn...</p> }
+    else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError <button type="button" @onclick="TaiDuLieu">Thử lại</button></div> }
+    else
+    {
+        <BangDuLieu TItem="HoaDonDTO" Items="invoices" Label="Danh sách hóa đơn" ColumnCount="7" EmptyText="Chưa có hóa đơn.">
+            <Header><th scope="col">Hóa đơn</th><th scope="col">Đơn hàng</th><th scope="col">Nhân viên</th><th scope="col">Ngày lập</th><th scope="col">Sản phẩm</th><th scope="col">Tổng tiền</th><th scope="col">Thanh toán</th></Header>
+            <RowTemplate Context="invoice">
+                <td><strong>@invoice.Code</strong></td>
+                <td>@invoice.OrderCode</td>
+                <td>@invoice.EmployeeName <small>@invoice.EmployeeCode</small></td>
+                <td>@invoice.Created.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@foreach (var line in invoice.Lines) { <small>@line.ProductName × @line.Quantity</small> }</td>
+                <td>@DinhDangTienTe.DinhDang(invoice.Total)</td>
+                <td><span class="status @(invoice.Status == "Đã thanh toán" ? "" : "warning")">@invoice.Status</span>
+                    @if (invoice.Status == "Chờ thanh toán") { <button type="button" @onclick="() => ThuTien(invoice)">Xác nhận đã thu</button> }
+                </td>
+            </RowTemplate>
+        </BangDuLieu>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<HoaDonDTO> invoices = [];
+    private IReadOnlyList<DonHangQuanTriDTO> orders = [];
+    private List<NhanVienDTO> employees = [];
+    private IEnumerable<DonHangQuanTriDTO> eligibleOrders => orders.Where(order => order.InvoiceCode is null && order.Status is "Đã giao" or "Hoàn thành").ToList();
+    private NhanVienDTO? employee;
+    private string orderCode = "", paymentMethod = "Tiền mặt", actionError = "", successMessage = "";
+    private string loadError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại.";
+    private bool loading = true, loaded, employeesLoaded, ordersLoaded;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        TaiDuLieu();
+        TaiDonHang();
+        TaiNhanVien();
+    }
+
+    private void TaiDuLieu()
+    {
+        loading = true;
+        loaded = false;
+        try { invoices = InvoiceService.DocHoaDon(); loaded = true; loadError = ""; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load invoices."); invoices = []; loadError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại."; }
+        finally { loading = false; }
+    }
+
+    private void TaiDonHang()
+    {
+        try { orders = OrderService.DocDonHang(); ordersLoaded = true; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load eligible orders for invoices."); orders = []; ordersLoaded = false; }
+    }
+
+    private void TaiNhanVien()
+    {
+        try { employees = NhanVienBUS.TimKiem().ToList(); employeesLoaded = true; employee = employees.FirstOrDefault(); }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load invoice employees."); employees = []; employeesLoaded = false; }
+    }
+
+    private void LapHoaDon()
+    {
+        actionError = "";
+        try
+        {
+            InvoiceService.LapHoaDon(orderCode, employee?.Code ?? "", paymentMethod);
+            orderCode = "";
+            TaiDuLieu();
+            TaiDonHang();
+            successMessage = "Đã lập hóa đơn chờ thanh toán.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { actionError = ex.Message; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to issue invoice."); actionError = "Không thể lập hóa đơn. Vui lòng thử lại."; }
+    }
+
+    private async Task ThuTien(HoaDonDTO invoice)
+    {
+        if (!await JavaScript.InvokeAsync<bool>("confirm", $"Xác nhận đã thu {DinhDangTienTe.DinhDang(invoice.Total)} cho hóa đơn {invoice.Code}?")) return;
+        actionError = "";
+        try { InvoiceService.DanhDauDaThanhToan(invoice.Code); TaiDuLieu(); successMessage = "Đã xác nhận thanh toán hóa đơn."; }
+        catch (InvalidOperationException ex) { actionError = ex.Message; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to mark invoice paid."); actionError = "Không thể xác nhận thanh toán. Vui lòng thử lại."; }
+    }
+}
+
+
