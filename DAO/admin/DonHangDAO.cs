@@ -66,6 +66,8 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
             bool hasWarehouseColumn;
             using (MySqlCommand schema = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection, transaction))
                 hasWarehouseColumn = Convert.ToInt32(schema.ExecuteScalar()) == 1;
+            if (!hasWarehouseColumn)
+                throw new InvalidOperationException("Cần áp dụng migration bổ sung DON_HANG.MaKho trước khi lưu kho xuất đơn hàng.");
             string selectSql = hasWarehouseColumn ? "SELECT TrangThai,MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE" : "SELECT TrangThai,NULL AS MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE";
             string oldStatus;
             string? oldWarehouse;
@@ -77,7 +79,24 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 oldStatus = reader.GetString("TrangThai").Trim();
                 oldWarehouse = reader.IsDBNull(reader.GetOrdinal("MaKho")) ? null : reader.GetString("MaKho").Trim();
             }
-            if (oldStatus == status) { transaction.Commit(); return; }
+            string? requestedWarehouse = string.IsNullOrWhiteSpace(warehouseCode) ? null : warehouseCode.Trim();
+            bool chuaXuatGiao = oldStatus is "Chờ duyệt" or "Đang xử lý" or "Chờ xác nhận" or "Đã duyệt" or "Đã xác nhận";
+            if (oldWarehouse is not null && requestedWarehouse is not null && requestedWarehouse != oldWarehouse && !chuaXuatGiao)
+                throw new InvalidOperationException($"Đơn hàng đã xuất từ kho {oldWarehouse}; không thể đổi kho sau khi xuất.");
+            string? selectedWarehouse = chuaXuatGiao ? requestedWarehouse ?? oldWarehouse : oldWarehouse ?? requestedWarehouse;
+            if (oldStatus == status)
+            {
+                // Lưu lựa chọn kho độc lập với trạng thái; không làm thay đổi số lượng tồn.
+                if (selectedWarehouse != oldWarehouse)
+                {
+                    using MySqlCommand warehouse = new("UPDATE DON_HANG SET MaKho=@Warehouse WHERE MaDH=@Code", connection, transaction);
+                    warehouse.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
+                    warehouse.Parameters.AddWithValue("@Code", orderCode);
+                    warehouse.ExecuteNonQuery();
+                }
+                transaction.Commit();
+                return;
+            }
             // The order leaves inventory once, when it first enters a delivery state.
             // Completion/failure only changes its status; a returned failed order is restocked below.
             bool dispatch = (status is "Đang giao" or "Đang giao hàng") && (oldStatus is "Đã duyệt" or "Đã xác nhận");
@@ -91,10 +110,6 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 _ => false
             };
             if (!valid) throw new InvalidOperationException("Không thể chuyển sang trạng thái đã chọn từ trạng thái hiện tại.");
-            string? requestedWarehouse = string.IsNullOrWhiteSpace(warehouseCode) ? null : warehouseCode.Trim();
-            if (oldWarehouse is not null && dispatch && requestedWarehouse is not null && requestedWarehouse != oldWarehouse)
-                throw new InvalidOperationException($"Đơn hàng đã xuất từ kho {oldWarehouse}; không thể đổi kho sau khi xuất.");
-            string? selectedWarehouse = oldWarehouse ?? requestedWarehouse;
             if (dispatch || returning)
             {
                 if (selectedWarehouse is null) throw new InvalidOperationException("Cần chọn kho để ghi nhận xuất giao hoặc hàng hoàn về.");
@@ -120,7 +135,7 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 }
             }
             string updateSql = hasWarehouseColumn
-                ? "UPDATE DON_HANG SET TrangThai=@Status,MaKho=COALESCE(MaKho,@Warehouse) WHERE MaDH=@Code"
+                ? "UPDATE DON_HANG SET TrangThai=@Status,MaKho=@Warehouse WHERE MaDH=@Code"
                 : "UPDATE DON_HANG SET TrangThai=@Status WHERE MaDH=@Code";
             using (MySqlCommand update = new(updateSql, connection, transaction))
             {
