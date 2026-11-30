@@ -21,6 +21,6 @@ else
 }
 
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<TongTienTheoDoiTuongDTO> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public List<TongTienTheoDoiTuongDTO> Rows { get; set; } = [];
     [Parameter, EditorRequired] public string Label { get; set; } = "";
 }

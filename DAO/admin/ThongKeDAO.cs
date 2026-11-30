@@ -49,7 +49,7 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
         command.Parameters.AddWithValue("@To", to);
         return command.ExecuteScalar();
     }
-    public IReadOnlyList<DoanhThuThangDTO> DoanhThuTheoThang(DateTime from, DateTime to)
+    public List<DoanhThuThangDTO> DoanhThuTheoThang(DateTime from, DateTime to)
     {
         using MySqlConnection connection = new(connectionString);
         connection.Open();
@@ -65,10 +65,30 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
         return result;
     }
 
+    public List<XepHangNhanVienDTO> XepHangNhanVien(DateTime from, DateTime to)
+    {
+        List<XepHangNhanVienDTO> rows = [];
+        using MySqlConnection connection = new(connectionString);
+        connection.Open();
+        const string query = "SELECT n.MaNV AS Code,n.TenNV AS Name,COUNT(h.MaHoaDon) AS InvoiceCount," +
+            "COALESCE(SUM(h.TongSoTienThanhToan),0) AS Revenue FROM NHAN_VIEN n " +
+            "LEFT JOIN HOA_DON h ON h.MaNV=n.MaNV AND h.TrangThai='Đã thanh toán' " +
+            "AND h.NgayLapHoaDon>=@From AND h.NgayLapHoaDon<@To " +
+            "GROUP BY n.MaNV,n.TenNV ORDER BY Revenue DESC,InvoiceCount DESC,n.TenNV LIMIT 10";
+        using MySqlCommand command = new(query, connection);
+        command.Parameters.AddWithValue("@From", from);
+        command.Parameters.AddWithValue("@To", to);
+        using MySqlDataReader reader = command.ExecuteReader();
+        while (reader.Read()) rows.Add(new XepHangNhanVienDTO(
+            rows.Count + 1, reader.GetString("Code").Trim(), reader.GetString("Name"),
+            reader.GetInt32("InvoiceCount"), reader.GetDecimal("Revenue")));
+        return rows;
+    }
+
     public ThongKePhanTichDTO ThongKePhanTich(DateTime from, DateTime to) => new(
         TongTienTheoNhanVien(from, to), TongTienTheoKhachHang(from, to), TongTienTheoSanPham(from, to));
 
-    private IReadOnlyList<TongTienTheoDoiTuongDTO> TongTienTheoNhanVien(DateTime from, DateTime to)
+    private List<TongTienTheoDoiTuongDTO> TongTienTheoNhanVien(DateTime from, DateTime to)
     {
         const string query = "SELECT n.MaNV AS Code,n.TenNV AS Name," +
             "COALESCE(SUM(CASE WHEN QUARTER(h.NgayLapHoaDon)=1 THEN h.TongSoTienThanhToan ELSE 0 END),0) AS Q1," +
@@ -81,7 +101,7 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
         return DocBangTongHop(query, from, to);
     }
 
-    private IReadOnlyList<TongTienTheoDoiTuongDTO> TongTienTheoKhachHang(DateTime from, DateTime to)
+    private List<TongTienTheoDoiTuongDTO> TongTienTheoKhachHang(DateTime from, DateTime to)
     {
         const string query = "SELECT k.MaKH AS Code,k.HoTen AS Name," +
             "COALESCE(SUM(CASE WHEN QUARTER(h.NgayLapHoaDon)=1 THEN h.TongSoTienThanhToan ELSE 0 END),0) AS Q1," +
@@ -94,7 +114,7 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
         return DocBangTongHop(query, from, to);
     }
 
-    private IReadOnlyList<TongTienTheoDoiTuongDTO> TongTienTheoSanPham(DateTime from, DateTime to)
+    private List<TongTienTheoDoiTuongDTO> TongTienTheoSanPham(DateTime from, DateTime to)
     {
         const string query = "SELECT p.MaSP AS Code,p.TenSP AS Name," +
             "COALESCE(SUM(CASE WHEN QUARTER(h.NgayLapHoaDon)=1 THEN ct.ThanhTien ELSE 0 END),0) AS Q1," +
@@ -107,7 +127,7 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
         return DocBangTongHop(query, from, to);
     }
 
-    private IReadOnlyList<TongTienTheoDoiTuongDTO> DocBangTongHop(string query, DateTime from, DateTime to)
+    private List<TongTienTheoDoiTuongDTO> DocBangTongHop(string query, DateTime from, DateTime to)
     {
         List<TongTienTheoDoiTuongDTO> rows = [];
         using MySqlConnection connection = new(connectionString);

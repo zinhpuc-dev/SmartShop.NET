@@ -102,8 +102,8 @@
     private bool editorOpen, failed, loading = true;
     private DuLieuKhachHang draft = new();
     private KhachHangDTO? profile, deleting, selectedLookup;
-    private IReadOnlyList<KhachHangDTO> All => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem() : Array.Empty<KhachHangDTO>();
-    private IReadOnlyList<KhachHangDTO> Rows => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem(query, advancedFilter) : Array.Empty<KhachHangDTO>();
+    private List<KhachHangDTO> All => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem() : [];
+    private List<KhachHangDTO> Rows => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem(query, advancedFilter) : [];
 
     protected override void OnInitialized() => TaiDanhSach();
 

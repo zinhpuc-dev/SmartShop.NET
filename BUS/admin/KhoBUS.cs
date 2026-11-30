@@ -5,10 +5,10 @@ namespace SmartShop.BUS;
 
 public sealed class KhoBUS(IKhoDAO dao)
 {
-    public IReadOnlyList<KhoDTO> DocDanhSach() => dao.DocDanhSach();
-    public IReadOnlyList<PhieuNhapDTO> DocPhieuNhap() => dao.DocPhieuNhap();
-    public IReadOnlyList<ChiTietPhieuNhapDTO> DocChiTietPhieuNhap(string code) => dao.DocChiTietPhieuNhap(ChuanHoa(code, "Mã phiếu nhập"));
-    public IReadOnlyList<TonKhoDTO> DocTonKho() => dao.DocTonKho();
+    public List<KhoDTO> DocDanhSach() => dao.DocDanhSach();
+    public List<PhieuNhapDTO> DocPhieuNhap() => dao.DocPhieuNhap();
+    public List<ChiTietPhieuNhapDTO> DocChiTietPhieuNhap(string code) => dao.DocChiTietPhieuNhap(ChuanHoa(code, "Mã phiếu nhập"));
+    public List<TonKhoDTO> DocTonKho() => dao.DocTonKho();
 
     public void Luu(KhoDTO warehouse, bool editing)
     {

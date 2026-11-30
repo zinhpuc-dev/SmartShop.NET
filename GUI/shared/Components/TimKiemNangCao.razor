@@ -43,7 +43,7 @@
 </details>
 
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<TruongTimKiem> Fields { get; set; } = [];
+    [Parameter, EditorRequired] public List<TruongTimKiem> Fields { get; set; } = [];
     [Parameter] public EventCallback<BoLocDanhMuc?> OnApply { get; set; }
     [Parameter] public string Error { get; set; } = "";
     private readonly List<List<DuLieuDieuKien>> groups = [];
@@ -94,7 +94,7 @@
     private async Task ApDung()
     {
         var filter = new BoLocDanhMuc(groups.Select(group => new NhomDieuKien(group.Select(condition =>
-            new DieuKienTimKiem(condition.Field, condition.Operator, condition.Value, condition.Negate)).ToArray())).ToArray());
+            new DieuKienTimKiem(condition.Field, condition.Operator, condition.Value, condition.Negate)).ToList())).ToList());
         await OnApply.InvokeAsync(filter);
     }
 

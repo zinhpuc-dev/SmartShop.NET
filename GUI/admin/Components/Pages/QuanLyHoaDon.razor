@@ -66,8 +66,8 @@
 </section>
 
 @code {
-    private IReadOnlyList<HoaDonDTO> invoices = [];
-    private IReadOnlyList<DonHangAdminDTO> orders = [];
+    private List<HoaDonDTO> invoices = [];
+    private List<DonHangAdminDTO> orders = [];
     private List<NhanVienDTO> employees = [];
     private IEnumerable<DonHangAdminDTO> eligibleOrders => orders.Where(order => order.InvoiceCode is null && order.Status is "Đã giao" or "Hoàn thành").ToList();
     private NhanVienDTO? employee;

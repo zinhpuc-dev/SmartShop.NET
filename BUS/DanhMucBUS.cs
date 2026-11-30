@@ -32,7 +32,7 @@ public abstract class DanhMucBUS<TDto, TForm>
 
     public void TaiLai() => danhSach = null;
 
-    public IReadOnlyList<TDto> TimKiem(string query = "", BoLocDanhMuc? filter = null)
+    public List<TDto> TimKiem(string query = "", BoLocDanhMuc? filter = null)
     {
         // Kiểm tra biểu thức trước khi đọc danh sách, kể cả danh mục đang rỗng.
         var matches = TaoBoLoc(filter);
@@ -40,7 +40,7 @@ public abstract class DanhMucBUS<TDto, TForm>
         return LayDanhSach().Where(matches)
             .Where(value => term.Length == 0 || Chua(value.Code, term) || Chua(value.Name, term)
                 || Chua(value.Phone, term) || Chua(value.Email, term) || Chua(LayTruongRieng(value), term))
-            .OrderBy(value => value.Code, StringComparer.OrdinalIgnoreCase).ToArray();
+            .OrderBy(value => value.Code, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public TDto LayTheoMa(string code)

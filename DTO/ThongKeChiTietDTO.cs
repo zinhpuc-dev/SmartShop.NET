@@ -6,6 +6,6 @@ public sealed record TongTienTheoDoiTuongDTO(string Code, string Name, decimal Q
 }
 
 public sealed record ThongKePhanTichDTO(
-    IReadOnlyList<TongTienTheoDoiTuongDTO> Employees,
-    IReadOnlyList<TongTienTheoDoiTuongDTO> Customers,
-    IReadOnlyList<TongTienTheoDoiTuongDTO> Products);
+    List<TongTienTheoDoiTuongDTO> Employees,
+    List<TongTienTheoDoiTuongDTO> Customers,
+    List<TongTienTheoDoiTuongDTO> Products);

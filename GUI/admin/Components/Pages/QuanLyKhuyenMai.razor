@@ -54,8 +54,8 @@ else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError
 
 @code {
     private static readonly System.Globalization.CultureInfo InvariantCulture = System.Globalization.CultureInfo.InvariantCulture;
-    private IReadOnlyList<KhuyenMaiDTO> promotions = [];
-    private IReadOnlyList<MaGiamGiaDTO> vouchers = [];
+    private List<KhuyenMaiDTO> promotions = [];
+    private List<MaGiamGiaDTO> vouchers = [];
     private DuLieuKhuyenMai promotion = new();
     private DuLieuMaGiamGia voucher = new();
     private bool editingPromotion, editingVoucher, failed, loading = true, loaded;

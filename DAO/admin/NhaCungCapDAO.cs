@@ -13,7 +13,7 @@ public sealed class NhaCungCapDAO : INhaCungCapDAO
         ketNoi = new MyConnection(connectionString);
     }
 
-    public IReadOnlyList<NhaCungCapDTO> DocDanhSach()
+    public List<NhaCungCapDTO> DocDanhSach()
     {
         List<NhaCungCapDTO> suppliers = [];
         using MySqlConnection connection = ketNoi.MoKetNoi();

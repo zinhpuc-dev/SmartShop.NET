@@ -27,7 +27,7 @@
     [Parameter] public EventCallback<NhaCungCapDTO> OnSelected { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     private string query = "", error = "";
-    private IReadOnlyList<NhaCungCapDTO> Results => Suppliers.TimKiem(query);
+    private List<NhaCungCapDTO> Results => Suppliers.TimKiem(query);
 
     private async Task Chon(string code)
     {

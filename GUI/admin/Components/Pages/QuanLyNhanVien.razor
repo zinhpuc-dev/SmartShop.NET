@@ -2,6 +2,7 @@
 @page "/admin/employees"
 @layout SmartShop.Admin.Components.Layout.BoCucQuanTri
 @inject NhanVienBUS NhanVienBUS
+@inject ThongKeBUS ThongKeService
 @inject ILogger<QuanLyNhanVien> Logger
 
 <PageTitle>Quản lý nhân viên — SmartShop</PageTitle>
@@ -18,6 +19,8 @@
 {
     <div class="customer-feedback @(failed ? "error" : "")" role="status">@message</div>
 }
+@if (employeeView == "employees")
+{
 <section class="panel">
     @if (loading)
     {
@@ -39,7 +42,10 @@
     {
         <button type="button" class="text-button" @onclick="() => profile = selectedLookup">Xem hồ sơ đã chọn ↗</button>
     }
-    <p class="customer-help">@Rows.Count kết quả · Có thể cuộn ngang bảng trên điện thoại.</p>
+    <div class="customer-toolbar">
+        <p class="customer-help">@Rows.Count kết quả · Có thể cuộn ngang bảng trên điện thoại.</p>
+        <button type="button" class="secondary" @onclick="MoXepHang">Bảng xếp hạng →</button>
+    </div>
     <BangDuLieu TItem="NhanVienDTO" Items="Rows" Label="Danh sách nhân viên" ColumnCount="5" EmptyText="Không tìm thấy nhân viên phù hợp.">
         <Header><th scope="col">Mã</th><th scope="col">Nhân viên</th><th scope="col">Chức vụ</th><th scope="col">Điện thoại</th><th scope="col">Thao tác</th></Header>
         <RowTemplate Context="employee">
@@ -56,6 +62,63 @@
     </BangDuLieu>
     }
 </section>
+}
+else
+{
+<section class="panel">
+    <div class="section-heading customer-heading">
+        <div><h2>Bảng xếp hạng doanh số</h2><p class="subtitle">Top 10 nhân viên theo hóa đơn đã thanh toán.</p></div>
+        <button type="button" class="secondary" @onclick="MoDanhSach">← Danh sách nhân viên</button>
+    </div>
+    <div class="customer-toolbar">
+        <label>Kỳ xem
+            <select @bind="rankPeriod">
+                <option value="month">Theo tháng</option>
+                <option value="day">Theo ngày</option>
+            </select>
+        </label>
+        @if (rankPeriod == "day")
+        {
+            <label>Ngày <input type="date" @bind="rankDay" /></label>
+        }
+        else
+        {
+            <label>Tháng
+                <select @bind="rankMonth">
+                    @for (int month = 1; month <= 12; month++) { <option value="@month">Tháng @month</option> }
+                </select>
+            </label>
+            <label>Năm
+                <select @bind="rankYear">
+                    @for (int year = DateTime.Today.Year; year >= 2020; year--) { <option value="@year">@year</option> }
+                </select>
+            </label>
+        }
+        <button type="button" class="primary" @onclick="TaiXepHang" disabled="@rankingLoading">Xem xếp hạng</button>
+    </div>
+    @if (rankingLoading)
+    {
+        <p role="status">Đang tải bảng xếp hạng...</p>
+    }
+    else if (!string.IsNullOrEmpty(rankingError))
+    {
+        <div class="customer-feedback error" role="alert">@rankingError <button type="button" @onclick="TaiXepHang">Thử lại</button></div>
+    }
+    else if (rankingLoaded)
+    {
+        <p class="customer-help">Kỳ @rankFrom.ToString("dd/MM/yyyy") – @rankTo.AddDays(-1).ToString("dd/MM/yyyy") · Cập nhật lúc @rankUpdated.ToString("HH:mm:ss")</p>
+        <BangDuLieu TItem="XepHangNhanVienDTO" Items="rankingRows" Label="Bảng xếp hạng doanh số nhân viên" ColumnCount="4" EmptyText="Chưa có hóa đơn thanh toán trong kỳ này.">
+            <Header><th scope="col">Hạng</th><th scope="col">Nhân viên</th><th scope="col">Hóa đơn đã thanh toán</th><th scope="col">Doanh thu</th></Header>
+            <RowTemplate Context="employee">
+                <td><strong>@employee.Rank</strong></td>
+                <td><strong>@employee.Name</strong><small>@employee.Code</small></td>
+                <td>@employee.InvoiceCount</td>
+                <td><strong>@DinhDangTienTe.DinhDang(employee.Revenue)</strong></td>
+            </RowTemplate>
+        </BangDuLieu>
+    }
+</section>
+}
 
 @if (editorOpen)
 {
@@ -102,7 +165,7 @@
     private string? editingCode;
     private DuLieuNhanVien draft = new();
     private NhanVienDTO? profile, deleting, selectedLookup;
-    private IReadOnlyList<NhanVienDTO> Rows => string.IsNullOrEmpty(loadError) ? NhanVienBUS.TimKiem(query, advancedFilter) : Array.Empty<NhanVienDTO>();
+    private List<NhanVienDTO> Rows => string.IsNullOrEmpty(loadError) ? NhanVienBUS.TimKiem(query, advancedFilter) : [];
 
     protected override void OnInitialized() => TaiDanhSach();
 
@@ -172,5 +235,63 @@
         catch (Exception ex) { Logger.LogError(ex, "Failed to delete Admin employee."); deleting = null; ThongBao("Không thể xóa nhân viên. Vui lòng thử lại.", true); }
     }
     private void ThongBao(string text, bool error = false) { message = text; failed = error; }
+
+    private string employeeView = "employees";
+    private string rankPeriod = "month";
+    private DateTime? rankDay = DateTime.Today;
+    private int rankMonth = DateTime.Today.Month;
+    private int rankYear = DateTime.Today.Year;
+    private List<XepHangNhanVienDTO> rankingRows = [];
+    private string rankingError = "";
+    private bool rankingLoading, rankingLoaded;
+    private DateTime rankFrom, rankTo, rankUpdated;
+
+    private void MoXepHang()
+    {
+        employeeView = "ranking";
+        TaiXepHang();
+    }
+
+    private void MoDanhSach() => employeeView = "employees";
+
+    private void TaiXepHang()
+    {
+        rankingLoading = true;
+        rankingError = "";
+        try
+        {
+            DateTime from;
+            DateTime to;
+            if (rankPeriod == "day")
+            {
+                if (rankDay is null)
+                {
+                    rankingError = "Hãy chọn ngày cần xem.";
+                    return;
+                }
+                from = rankDay.Value.Date;
+                to = from.AddDays(1);
+            }
+            else
+            {
+                from = new DateTime(rankYear, rankMonth, 1);
+                to = from.AddMonths(1);
+            }
+
+            rankingRows = ThongKeService.XepHangNhanVien(from, to);
+            rankFrom = from;
+            rankTo = to;
+            rankUpdated = DateTime.Now;
+            rankingLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load Admin employee sales ranking.");
+            rankingError = "Không thể tải bảng xếp hạng. Vui lòng kiểm tra kết nối và thử lại.";
+            rankingRows = [];
+            rankingLoaded = false;
+        }
+        finally { rankingLoading = false; }
+    }
 }
 

@@ -6,7 +6,7 @@ namespace SmartShop.DAO;
 
 public sealed class KhuyenMaiDAO(string connectionString) : IKhuyenMaiDAO
 {
-    public IReadOnlyList<KhuyenMaiDTO> DocKhuyenMai()
+    public List<KhuyenMaiDTO> DocKhuyenMai()
     {
         List<KhuyenMaiDTO> rows = [];
         using MySqlConnection connection = new(connectionString);
@@ -44,7 +44,7 @@ public sealed class KhuyenMaiDAO(string connectionString) : IKhuyenMaiDAO
         if (command.ExecuteNonQuery() == 0) throw new InvalidOperationException("Không tìm thấy chương trình khuyến mại.");
     }
 
-    public IReadOnlyList<MaGiamGiaDTO> DocMaGiamGia()
+    public List<MaGiamGiaDTO> DocMaGiamGia()
     {
         List<MaGiamGiaDTO> rows = [];
         using MySqlConnection connection = new(connectionString);

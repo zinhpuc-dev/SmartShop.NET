@@ -5,8 +5,8 @@ namespace SmartShop.BUS;
 /// <summary>Application operations exposed to User and Admin interfaces.</summary>
 public interface ICuaHangBUS
 {
-    IReadOnlyList<SanPhamDTO> Products { get; }
-    IReadOnlyList<DonHangDTO> Orders { get; }
+    List<SanPhamDTO> Products { get; }
+    List<DonHangDTO> Orders { get; }
     void TaiDonHang(string phone);
     IReadOnlyDictionary<int, int> Cart { get; }
     int Count { get; }

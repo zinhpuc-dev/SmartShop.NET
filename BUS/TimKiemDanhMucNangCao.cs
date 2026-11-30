@@ -42,18 +42,18 @@ public static class TimKiemDanhMucNangCao
         VanBan<SanPhamAdminDTO>("Status", "Trạng thái", value => value.TrangThai == "1" ? "Đang bán" : "Ngừng bán")
     ];
 
-    public static IReadOnlyList<TruongTimKiem> TruongKhachHang { get; } = LayCacTruong(customerColumns);
-    public static IReadOnlyList<TruongTimKiem> TruongNhanVien { get; } = LayCacTruong(employeeColumns);
-    public static IReadOnlyList<TruongTimKiem> TruongNhaCungCap { get; } = LayCacTruong(supplierColumns);
-    public static IReadOnlyList<TruongTimKiem> TruongSanPham { get; } = LayCacTruong(productColumns);
+    public static List<TruongTimKiem> TruongKhachHang { get; } = LayCacTruong(customerColumns);
+    public static List<TruongTimKiem> TruongNhanVien { get; } = LayCacTruong(employeeColumns);
+    public static List<TruongTimKiem> TruongNhaCungCap { get; } = LayCacTruong(supplierColumns);
+    public static List<TruongTimKiem> TruongSanPham { get; } = LayCacTruong(productColumns);
 
     internal static Func<KhachHangDTO, bool> LocKhachHang(BoLocDanhMuc? filter) => TaoBoLoc(filter, customerColumns);
     internal static Func<NhanVienDTO, bool> LocNhanVien(BoLocDanhMuc? filter) => TaoBoLoc(filter, employeeColumns);
     internal static Func<NhaCungCapDTO, bool> LocNhaCungCap(BoLocDanhMuc? filter) => TaoBoLoc(filter, supplierColumns);
     internal static Func<SanPhamAdminDTO, bool> LocSanPham(BoLocDanhMuc? filter) => TaoBoLoc(filter, productColumns);
 
-    private static IReadOnlyList<TruongTimKiem> LayCacTruong<T>(CotTimKiem<T>[] columns) =>
-        Array.AsReadOnly(columns.Select(column => column.Field).ToArray());
+    private static List<TruongTimKiem> LayCacTruong<T>(CotTimKiem<T>[] columns) =>
+        columns.Select(column => column.Field).ToList();
 
     private static CotTimKiem<T> VanBan<T>(string key, string label, Func<T, string> select) =>
         new(new TruongTimKiem(key, label), select, null);

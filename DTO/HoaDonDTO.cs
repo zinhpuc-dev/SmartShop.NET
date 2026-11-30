@@ -1,3 +1,3 @@
 namespace SmartShop.DTO;
 
-public sealed record HoaDonDTO(string Code, string OrderCode, string EmployeeCode, string EmployeeName, DateTime Created, decimal Total, string PaymentMethod, string Status, IReadOnlyList<ChiTietDonHangAdminDTO> Lines);
+public sealed record HoaDonDTO(string Code, string OrderCode, string EmployeeCode, string EmployeeName, DateTime Created, decimal Total, string PaymentMethod, string Status, List<ChiTietDonHangAdminDTO> Lines);

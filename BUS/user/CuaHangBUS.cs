@@ -20,8 +20,8 @@ public sealed class CuaHangBUS : ICuaHangBUS
         cartView = new ReadOnlyDictionary<int, int>(cart);
     }
 
-    public IReadOnlyList<SanPhamDTO> Products => dao.DocSanPham();
-    public IReadOnlyList<DonHangDTO> Orders => string.IsNullOrWhiteSpace(customerPhone) ? [] : dao.DocDonHang(customerPhone);
+    public List<SanPhamDTO> Products => dao.DocSanPham();
+    public List<DonHangDTO> Orders => string.IsNullOrWhiteSpace(customerPhone) ? [] : dao.DocDonHang(customerPhone);
     public void TaiDonHang(string phone)
     {
         string normalized = phone?.Trim() ?? string.Empty;
@@ -88,7 +88,7 @@ public sealed class CuaHangBUS : ICuaHangBUS
             || string.IsNullOrWhiteSpace(address) || address.Trim().Length < 10)
             throw new InvalidOperationException("Vui lòng kiểm tra thông tin nhận hàng.");
         if (cart.Count == 0) throw new InvalidOperationException("Giỏ hàng đang trống.");
-        var lines = cart.Select(x => new ChiTietDonHangDTO(TimSanPham(x.Key), x.Value)).ToList().AsReadOnly();
+        var lines = cart.Select(x => new ChiTietDonHangDTO(TimSanPham(x.Key), x.Value)).ToList();
         if (lines.Any(x => x.Quantity <= 0 || x.Quantity > x.Product.Stock))
             throw new InvalidOperationException("Không đủ tồn kho.");
         var order = new DonHangDTO($"DH{Guid.NewGuid():N}"[..8].ToUpperInvariant(),

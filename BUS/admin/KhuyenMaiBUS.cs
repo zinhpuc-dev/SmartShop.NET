@@ -5,8 +5,8 @@ namespace SmartShop.BUS;
 
 public sealed class KhuyenMaiBUS(IKhuyenMaiDAO repository)
 {
-    public IReadOnlyList<KhuyenMaiDTO> DocKhuyenMai() => repository.DocKhuyenMai();
-    public IReadOnlyList<MaGiamGiaDTO> DocMaGiamGia() => repository.DocMaGiamGia();
+    public List<KhuyenMaiDTO> DocKhuyenMai() => repository.DocKhuyenMai();
+    public List<MaGiamGiaDTO> DocMaGiamGia() => repository.DocMaGiamGia();
 
     public void LuuKhuyenMai(DuLieuKhuyenMai draft, bool editing)
     {

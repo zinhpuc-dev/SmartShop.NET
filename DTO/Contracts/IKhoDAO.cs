@@ -2,13 +2,13 @@ namespace SmartShop.DTO.Contracts;
 
 public interface IKhoDAO
 {
-    IReadOnlyList<KhoDTO> DocDanhSach();
+    List<KhoDTO> DocDanhSach();
     KhoDTO? DocTheoMa(string code);
     void Them(KhoDTO warehouse);
     void Sua(KhoDTO warehouse);
     void Xoa(string code);
-    IReadOnlyList<PhieuNhapDTO> DocPhieuNhap();
+    List<PhieuNhapDTO> DocPhieuNhap();
     void LapPhieuNhap(DuLieuPhieuNhap draft);
-    IReadOnlyList<ChiTietPhieuNhapDTO> DocChiTietPhieuNhap(string code);
-    IReadOnlyList<TonKhoDTO> DocTonKho();
+    List<ChiTietPhieuNhapDTO> DocChiTietPhieuNhap(string code);
+    List<TonKhoDTO> DocTonKho();
 }

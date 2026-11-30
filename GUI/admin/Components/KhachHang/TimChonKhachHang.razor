@@ -26,7 +26,7 @@
     [Parameter] public EventCallback<KhachHangDTO> OnSelected { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     private string query = "", error = "";
-    private IReadOnlyList<KhachHangDTO> Results => Customers.TimKiem(query);
+    private List<KhachHangDTO> Results => Customers.TimKiem(query);
 
     private async Task Chon(string code)
     {

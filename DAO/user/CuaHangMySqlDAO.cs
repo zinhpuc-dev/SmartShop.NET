@@ -7,11 +7,11 @@ namespace SmartShop.DAO;
 
 public sealed class CuaHangMySqlDAO(string connectionString) : ICuaHangDAO
 {
-    private IReadOnlyList<SanPhamDTO>? catalog;
+    private List<SanPhamDTO>? catalog;
 
-    public IReadOnlyList<SanPhamDTO> DocSanPham() => catalog ??= ReadProducts();
+    public List<SanPhamDTO> DocSanPham() => catalog ??= ReadProducts();
 
-    private IReadOnlyList<SanPhamDTO> ReadProducts()
+    private List<SanPhamDTO> ReadProducts()
     {
         List<SanPhamDTO> products = [];
         using MySqlConnection connection = new(connectionString);
@@ -42,7 +42,7 @@ public sealed class CuaHangMySqlDAO(string connectionString) : ICuaHangDAO
 
     public ArrayList NapMangSanPham() => new(DocSanPham().ToList());
 
-    public IReadOnlyList<DonHangDTO> DocDonHang(string phone)
+    public List<DonHangDTO> DocDonHang(string phone)
     {
         List<DonHangDTO> orders = [];
         using MySqlConnection connection = new(connectionString);
@@ -80,9 +80,9 @@ public sealed class CuaHangMySqlDAO(string connectionString) : ICuaHangDAO
                     reader.GetDecimal("GiaNiemYet"), reader.GetInt32("Stock"), spec) { Code = productCode, CategoryCode = categoryCode };
                 lines.Add(new ChiTietDonHangDTO(product, reader.GetInt32("SoLuongDat")));
             }
-            orders[i] = order with { Items = lines.AsReadOnly() };
+            orders[i] = order with { Items = lines };
         }
-        return orders.AsReadOnly();
+        return orders;
     }
 
     public void HuyDonHang(string code, string phone)

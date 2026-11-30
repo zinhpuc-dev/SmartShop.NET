@@ -90,7 +90,7 @@
     private string? editingCode;
     private DuLieuNhaCungCap draft = new();
     private NhaCungCapDTO? deleting, selectedLookup;
-    private IReadOnlyList<NhaCungCapDTO> Rows => string.IsNullOrEmpty(loadError) ? NhaCungCapBUS.TimKiem(query, advancedFilter) : Array.Empty<NhaCungCapDTO>();
+    private List<NhaCungCapDTO> Rows => string.IsNullOrEmpty(loadError) ? NhaCungCapBUS.TimKiem(query, advancedFilter) : [];
 
     protected override void OnInitialized() => TaiDanhSach();
 

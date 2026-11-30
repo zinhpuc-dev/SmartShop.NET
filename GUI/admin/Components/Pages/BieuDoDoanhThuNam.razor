@@ -57,7 +57,7 @@
 @code {
     private static readonly int CurrentYear = DateTime.Today.Year;
     private int year = CurrentYear;
-    private IReadOnlyList<DoanhThuThangDTO> monthlyRevenue = [];
+    private List<DoanhThuThangDTO> monthlyRevenue = [];
     private string error = "";
     private bool loading = true;
 

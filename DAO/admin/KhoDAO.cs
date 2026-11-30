@@ -14,7 +14,7 @@ public sealed class KhoDAO : IKhoDAO
         this.connectionString = connectionString;
     }
 
-    public IReadOnlyList<KhoDTO> DocDanhSach()
+    public List<KhoDTO> DocDanhSach()
     {
         List<KhoDTO> rows = [];
         using MySqlConnection connection = new(connectionString);
@@ -71,7 +71,7 @@ public sealed class KhoDAO : IKhoDAO
         }
     }
 
-    public IReadOnlyList<PhieuNhapDTO> DocPhieuNhap()
+    public List<PhieuNhapDTO> DocPhieuNhap()
     {
         List<PhieuNhapDTO> rows = [];
         using MySqlConnection connection = new(connectionString);
@@ -130,7 +130,7 @@ public sealed class KhoDAO : IKhoDAO
         }
     }
 
-    public IReadOnlyList<ChiTietPhieuNhapDTO> DocChiTietPhieuNhap(string code)
+    public List<ChiTietPhieuNhapDTO> DocChiTietPhieuNhap(string code)
     {
         List<ChiTietPhieuNhapDTO> rows = [];
         using MySqlConnection connection = new(connectionString);
@@ -142,7 +142,7 @@ public sealed class KhoDAO : IKhoDAO
         return rows;
     }
 
-    public IReadOnlyList<TonKhoDTO> DocTonKho()
+    public List<TonKhoDTO> DocTonKho()
     {
         List<TonKhoDTO> rows = [];
         using MySqlConnection connection = new(connectionString);

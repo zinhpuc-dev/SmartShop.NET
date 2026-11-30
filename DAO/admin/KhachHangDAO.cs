@@ -13,7 +13,7 @@ public sealed class KhachHangDAO : IKhachHangDAO
         ketNoi = new MyConnection(connectionString);
     }
 
-    public IReadOnlyList<KhachHangDTO> DocDanhSach()
+    public List<KhachHangDTO> DocDanhSach()
     {
         List<KhachHangDTO> customers = [];
         using MySqlConnection connection = ketNoi.MoKetNoi();

@@ -91,9 +91,9 @@ else if (!loaded)
     private List<KhoDTO> warehouses = [];
     private NhaCungCapDTO? nhaCungCapDaChon;
     private List<SanPhamAdminDTO> products = [];
-    private IReadOnlyList<PhieuNhapDTO> receivings = [];
-    private IReadOnlyList<ChiTietPhieuNhapDTO> receiptDetails = [];
-    private IReadOnlyList<TonKhoDTO> stockRows = [];
+    private List<PhieuNhapDTO> receivings = [];
+    private List<ChiTietPhieuNhapDTO> receiptDetails = [];
+    private List<TonKhoDTO> stockRows = [];
     private string selectedReceipt = "", stockFilter = "";
     private IEnumerable<TonKhoDTO> FilteredStock => stockRows.Where(r => string.IsNullOrEmpty(stockFilter) || r.WarehouseCode == stockFilter);
     private KhoDTO warehouseDraft = new();
