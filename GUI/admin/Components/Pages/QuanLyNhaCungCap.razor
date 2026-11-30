@@ -1,6 +1,7 @@
 @attribute [Authorize(Policy = DangNhapQuanTri.Policy)]
 @page "/admin/suppliers"
 @layout SmartShop.Admin.Components.Layout.BoCucQuanTri
+@inject TrangThaiGiaoDien Ui
 @inject INhaCungCapBUS NhaCungCapBUS
 @inject ILogger<QuanLyNhaCungCap> Logger
 
@@ -102,6 +103,7 @@
             NhaCungCapBUS.TaiLai();
             _ = NhaCungCapBUS.TimKiem();
             loadError = "";
+            Ui.GhiNhanNhanDuLieu();
         }
         catch (Exception ex)
         {

@@ -1,43 +1,22 @@
-# SmartShop
+# SmartShop — nhánh CSharp
 
-Đồ án học phần Lập trình C#: phần mềm quản lý bán hàng đồ điện tử. WinForms 3 lớp GUI-BUS-DAO, SQL Server.
+Ứng dụng .NET 10 Blazor, tổ chức GUI–BUS–DAO–DTO và dùng MySQL. Giao diện khách hàng và quản trị có layout, điều hướng và lối vào riêng; quản trị viên đăng nhập tại `/admin/login`, khách hàng bắt đầu tại `/`.
 
-## Cấu trúc thư mục
+## Chạy ứng dụng
 
-```
-SmartShop/
-├── GUI/ # WinForms (Forms/Main, Auth, DanhMuc, NghiepVu, ThongKe, TimKiem)
-	├──admin/      # Form quản trị, thêm/sửa/xóa người dùng
-	├──user/       # Form người dùng, thêm/sửa/xóa sản phẩm, hóa đơn
-├── BUS/         # Nghiệp vụ, tìm kiếm ArrayList
-	├──admin/     
-	├──user/   
-├── DAO/# Truy cập CSDL, MyConnection
-	├──admin/     
-	├──user/   
-├── DTO/         # Các class thực thể
-├── Database/              # Script SQL, dữ liệu mẫu, ERD
-├── docs/
-│   ├── word/              # Nơi lưu file .docx
-│   ├── pdf/               # Yêu cầu của giảng viên, báo cáo PDF
-│   ├── images/            # Ảnh form, mỗi chức năng một thư mục
-│   ├── erd/               # Ảnh ERD
-│   ├── bao-cao/           # Bản nháp từng mục báo cáo (.md)
-│   ├── ai/                # Ghi chú dùng AI
-│   └── KE_HOACH_CHI_TIET.md
-├── progress/              # Báo cáo tiến độ từng chức năng (.md)
-│   ├── TONG_QUAN.md       # Bảng tổng hợp, tự sinh
-│   ├── AI_HANDOFF.md      # Chuyển giao khi đổi công cụ AI
-│   ├── nhat-ky/           # Nhật ký họp hằng ngày
-│   └── 01-... đến 22-...  # Mỗi chức năng một file
-├── tools/
-│   └── cap-nhat-tien-do.js
-├── AGENTS.md              # Quy tắc chung cho mọi công cụ AI
-└── .github/copilot-instructions.md
+Yêu cầu .NET 10 SDK và MySQL đang chạy. Cấu hình `ConnectionStrings:SmartShop` trong User Secrets của `GUI/user/SmartShop.User.csproj`, sau đó chạy từ thư mục gốc:
+
+```powershell
+dotnet run --project GUI/user/SmartShop.User.csproj --launch-profile http
 ```
 
-## Báo cáo tiến độ
+Mở `http://localhost:5264`. Tài khoản quản trị cục bộ được cấu hình riêng trong User Secrets; ứng dụng không lưu mật khẩu quản trị dạng rõ trong mã nguồn.
 
-1. Làm xong một việc nhỏ thì tick `- [x]` trong file `progress/<chức năng>.md`, thêm một dòng vào Nhật ký tiến độ, sửa dòng `Trạng thái`.
-2. Chạy `node tools/cap-nhat-tien-do.js` để cập nhật `progress/TONG_QUAN.md`.
-3. Commit file progress cùng với code của chức năng đó.
+## Cơ sở dữ liệu
+
+- Database: `quan_ly_cua_hang_dien_tu` trên `127.0.0.1:3306`.
+- Tạo database mới bằng `Database/QuanLyCuaHangDienTu_MySQL.sql`.
+- Với database đã có, chạy migration `Database/migrations/2026-11-category-name.sql` một lần để bổ sung tên danh mục mà không xóa dữ liệu.
+- Không chạy lại script khởi tạo trên database đang dùng; script có `DROP TABLE` và nạp dữ liệu mẫu.
+
+Kết nối dùng User Secrets hoặc biến môi trường `SMARTSHOP_DB_CONNECTION`; không đưa thông tin đăng nhập vào Git.

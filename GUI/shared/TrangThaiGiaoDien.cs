@@ -8,6 +8,12 @@ public sealed class TrangThaiGiaoDien
 {
     public event Action? Changed;
     public void ThongBaoThayDoi() => Changed?.Invoke();
+    public DateTimeOffset? ThoiDiemNhanDuLieu { get; private set; }
+    public void GhiNhanNhanDuLieu()
+    {
+        ThoiDiemNhanDuLieu = DateTimeOffset.Now;
+        Changed?.Invoke();
+    }
     public string Query { get; set; } = "";
     public string Category { get; set; } = "Tất cả";
     public string Sort { get; set; } = "popular";

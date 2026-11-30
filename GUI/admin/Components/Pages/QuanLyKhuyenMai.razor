@@ -1,6 +1,7 @@
 @attribute [Authorize(Policy = DangNhapQuanTri.Policy)]
 @page "/admin/promotions"
 @layout SmartShop.Admin.Components.Layout.BoCucQuanTri
+@inject TrangThaiGiaoDien Ui
 @inject KhuyenMaiBUS KhuyenMaiBUS
 @inject ILogger<QuanLyKhuyenMai> Logger
 
@@ -66,7 +67,7 @@ else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError
     {
         loading = true;
         loaded = false;
-        try { promotions = KhuyenMaiBUS.DocKhuyenMai(); vouchers = KhuyenMaiBUS.DocMaGiamGia(); loadError = ""; loaded = true; }
+        try { promotions = KhuyenMaiBUS.DocKhuyenMai(); vouchers = KhuyenMaiBUS.DocMaGiamGia(); loadError = ""; loaded = true; Ui.GhiNhanNhanDuLieu(); }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load Admin promotions and vouchers.");

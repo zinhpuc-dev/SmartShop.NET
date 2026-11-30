@@ -23,6 +23,7 @@ public abstract class TrangCoSo : ComponentBase, IDisposable
         "success" => "Đặt hàng thành công", "admin" => "Quản trị", "admin/statistics" => "Thống kê", "admin/customers" => "Khách hàng", "admin/employees" => "Nhân viên", "admin/suppliers" => "Nhà cung cấp", "admin/inventory" => "Kho & nhập hàng", "admin/promotions" => "Khuyến mại & voucher", "orders" => "Đơn hàng",
         "account" => "Tài khoản", "favorites" => "Yêu thích", "support" => "Hỗ trợ", _ => "Sản phẩm"
     };
+    protected void GhiNhanNhanDuLieu() => Ui.GhiNhanNhanDuLieu();
     protected string[] categories => ["Tất cả", .. Shop.Products.Select(p => p.Category).Distinct().Order()];
     protected string query { get => Ui.Query; set { Ui.Query = value; Ui.ThongBaoThayDoi(); } }
     protected string category { get => Ui.Category; set { Ui.Category = value; Ui.ThongBaoThayDoi(); } }

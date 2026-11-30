@@ -302,6 +302,7 @@
             products = ProductService.DocDanhSach();
             productCategories = ProductService.DocLoaiSanPham();
             productLoaded = productsLoaded = true;
+            GhiNhanNhanDuLieu();
             productError = "";
             productActionError = "";
         }
@@ -336,6 +337,7 @@
             statusSelection = orders.ToDictionary(o => o.Code, o => o.Status);
             warehouseSelection = orders.ToDictionary(o => o.Code, o => o.WarehouseCode ?? "");
             ordersLoaded = true;
+            GhiNhanNhanDuLieu();
             ordersError = "";
         }
         catch (Exception ex)
@@ -397,6 +399,7 @@
         {
             invoices = InvoiceService.DocHoaDon();
             invoicesLoaded = true;
+            GhiNhanNhanDuLieu();
             invoiceError = "";
         }
         catch (Exception ex)
@@ -423,6 +426,7 @@
         {
             summary = StatisticsService.ThongKeBanHang(boLocBaoCao);
             reportLoaded = true;
+            GhiNhanNhanDuLieu();
             reportError = "";
         }
         catch (Exception ex)

@@ -4,6 +4,7 @@
 <a class="brand" href="/"><span class="brand-icon">S</span>Smart<span>Shop</span><small>TECHNOLOGY STORE</small></a>
 <div class="search"><span>⌕</span><input aria-label="Tìm sản phẩm" placeholder="Bạn đang tìm sản phẩm gì?" @bind="query" @bind:event="oninput"/><kbd>⌕</kbd></div>
 <button class="header-link" @onclick='()=>DieuHuong("account")'>♙ <span>Tài khoản</span></button><button class="cart-button" @onclick='()=>DieuHuong("cart")'>♧ <span>Giỏ hàng</span><b>@Shop.Count</b></button>
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="Chuyển sang giao diện sáng" title="Chuyển giao diện sáng hoặc tối"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.6 8.6 0 0 1 8.7 3.8a8.8 8.8 0 1 0 11.5 11.5Z"/><path d="M16.5 3.5v4m-2-2h4"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
 </header>
 <div class="shell customer-shell"><aside><div class="nav-caption">KHU VỰC KHÁCH HÀNG</div>
 @foreach(var n in new[]{("home","⌂","Trang chủ"),("products","▦","Sản phẩm"),("orders","▤","Đơn hàng của tôi"),("favorites","♡","Yêu thích")}){<button class="nav-item @(page==n.Item1?"active":"")" @onclick="()=>DieuHuong(n.Item1)"><span>@n.Item2</span>@n.Item3</button>}

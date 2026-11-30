@@ -1,6 +1,7 @@
 @attribute [Authorize(Policy = DangNhapQuanTri.Policy)]
 @page "/admin/inventory"
 @layout SmartShop.Admin.Components.Layout.BoCucQuanTri
+@inject TrangThaiGiaoDien Ui
 @inject KhoBUS KhoBUS
 @inject INhaCungCapBUS NhaCungCapBUS
 @inject SanPhamBUS ProductService
@@ -121,6 +122,7 @@ else if (!loaded)
             if (string.IsNullOrWhiteSpace(receiving.Code)) receiving.Code = GoiYMaPhieuNhap();
             loadError = "";
             loaded = true;
+            Ui.GhiNhanNhanDuLieu();
         }
         catch (Exception ex)
         {
