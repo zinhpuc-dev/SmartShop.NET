@@ -3,4 +3,3 @@
 THÀNH VIÊN:
 - Đặng Vinh Phúc_3124411235_zinhpuc@gmail.com
 - Nguyễn Quang Vinh_3124411350_quangvinhnguyen2102@gmail.com
-- Đàm Thiên Bảo_3124411023_damthienbao290@gmail.com
