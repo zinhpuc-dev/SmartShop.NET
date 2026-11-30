@@ -16,5 +16,6 @@ public interface ICuaHangBUS
     void XoaKhoiGio(int id);
     void CapNhatSanPham(int id, decimal price, int stock);
     void CapNhatTrangThaiDonHang(string code, string status);
+    void HuyDonHang(string code);
     DonHangDTO ThanhToan(string name, string phone, string address);
 }

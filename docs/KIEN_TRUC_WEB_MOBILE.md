@@ -1,4 +1,7 @@
 # Giao diện web mobile trên develop
+## Cập nhật hiện tại — 29/11/2026
+
+User checkout và danh sách sản phẩm dùng MySQL. Đơn chờ được giữ khỏi số lượng còn bán; tồn vật lý giảm lúc Admin xuất giao và chỉ tăng lại sau khi hàng hoàn được nhận. Dashboard báo doanh thu đơn hoàn tất, chi phí nhập và chênh lệch thu–nhập. Build và smoke suite đã qua; các thư mục kiểm thử đã dọn sau đó. Không kiểm tra thao tác ghi trên DB thật.
 
 ## Trạng thái hiện tại — 08/11/2026
 
@@ -30,25 +33,22 @@ Mở http://localhost:5190. Admin ở `/admin`; khung xem điện thoại ở `/
 | GUI/user/Components/Layout | Header, menu trái, thanh điều hướng mobile và popup |
 | GUI/user/wwwroot | CSS, minh họa thiết bị và tài nguyên giao diện |
 | GUI/shared | State và lớp điều khiển UI dùng chung cho User và Admin |
-| GUI/admin/Components/Pages/Admin.razor | Quản trị sản phẩm, đơn hàng, thống kê demo |
+| GUI/admin/Components/Pages/QuanTri.razor | Quản trị sản phẩm, đơn hàng, báo cáo |
 | GUI/admin/SmartShop.Admin.csproj | Thư viện Razor chứa màn hình quản trị |
 | DTO | Model Product, Order, OrderLine |
 | BUS | Tìm kiếm ArrayList, tính tiền, giỏ hàng, kiểm tra dữ liệu |
-| DAO | Kho dữ liệu demo theo phiên |
-| tools/SmartShop.SmokeTests | Kiểm tra nghiệp vụ không cần thư viện test ngoài |
+| DAO | MySQL DAO cho dữ liệu User và Admin |
+
 
 GUI gọi BUS; BUS gọi DAO; DTO dùng để trao đổi dữ liệu. User và Admin dùng chung service scoped trong phiên Blazor. Router và endpoint máy chủ khai báo thêm assembly Admin để `/admin` hoạt động khi truy cập trực tiếp và khi chuyển trang.
 
 ## Kiểm tra
 
-```powershell
-dotnet build SmartShop.slnx
-dotnet run --project tools/SmartShop.SmokeTests
-```
+Lượt kiểm tra ngày 29/11/2026 đã chạy `dotnet build SmartShop.slnx` và smoke suite; cả hai đều thành công. Mã kiểm thử đã được xóa sau lượt chạy theo yêu cầu dọn dẹp.
 
-## Phạm vi
+## Phạm vi hiện tại
 
-Giao diện vẫn dùng dữ liệu demo trong bộ nhớ. Tải lại hoặc mở phiên mới có thể mất giỏ và đơn; Admin chưa có xác thực. Chưa kết nối SQL Server, thanh toán thật hoặc app MAUI riêng. Hình thiết bị là minh họa CSS. Tài liệu gốc có thể còn nhắc WinForms; tài liệu này ghi riêng phần web/mobile đã được người dùng yêu cầu, không ghi đè tài liệu gốc.
+Checkout và catalog User dùng MySQL; giỏ hàng vẫn là state trong phiên. Giao diện không xử lý thanh toán trực tuyến. Hình thiết bị là minh họa CSS. Tài liệu gốc có thể còn nhắc WinForms; tài liệu này ghi riêng phần web/mobile đã được người dùng yêu cầu, không ghi đè tài liệu gốc.
 
 ## Git
 

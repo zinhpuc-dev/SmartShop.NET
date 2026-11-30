@@ -36,6 +36,8 @@ builder.Services.AddScoped<IKhoDAO>(services => new KhoDAO(GetSmartShopConnectio
 builder.Services.AddScoped<KhoBUS>();
 builder.Services.AddScoped<IDonHangDAO>(services => new DonHangDAO(GetSmartShopConnectionString(services)));
 builder.Services.AddScoped<DonHangBUS>();
+builder.Services.AddScoped<IThongKeDAO>(services => new ThongKeDAO(GetSmartShopConnectionString(services)));
+builder.Services.AddScoped<ThongKeBUS>();
 builder.Services.AddScoped<IHoaDonDAO>(services => new HoaDonDAO(GetSmartShopConnectionString(services)));
 builder.Services.AddScoped<HoaDonBUS>();
 builder.Services.AddScoped<IKhuyenMaiDAO>(services => new KhuyenMaiDAO(GetSmartShopConnectionString(services)));

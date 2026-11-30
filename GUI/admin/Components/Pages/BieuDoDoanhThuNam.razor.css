@@ -1,0 +1,15 @@
+.annual-revenue-widget { width: 100%; }
+.annual-revenue-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 14px; }
+.annual-revenue-heading h2 { margin: 0; }
+.annual-revenue-heading p { margin: 7px 0 0; color: #91a0b7; font-size: 12px; }
+.annual-revenue-heading label { min-width: 120px; margin: 0; }
+.annual-chart-scroll { overflow-x: auto; }
+.annual-revenue-chart { display: block; width: 100%; min-width: 700px; height: auto; overflow: visible; }
+.chart-grid-line { stroke: #293444; stroke-width: 1; }
+.chart-axis-label, .chart-month-label { fill: #b8c8df; font-size: 12px; }
+.chart-revenue-line { fill: none; stroke: #ff3153; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-revenue-point { fill: #ff3153; stroke: #101720; stroke-width: 3; }
+@media (max-width: 600px) {
+    .annual-revenue-heading { align-items: flex-start; flex-direction: column; }
+    .annual-revenue-heading label { width: 100%; }
+}

@@ -1,10 +1,25 @@
 # SmartShop Admin — triển khai và kiểm chứng
 
-Cập nhật **08/11/2026**. Trạng thái này thay thế kết luận cũ về DAO demo Admin và đăng nhập cần bảng tài khoản.
+Cập nhật **30/11/2026**. Tình trạng hiện tại được ghi đầu tài liệu; phần sau là lịch sử ngày 08/11.
 
+## Cập nhật hiện tại — 30/11/2026
+
+User hiện dùng MySQL `CuaHangMySqlDAO`: checkout ghi đơn/chi tiết transactionally, giữ số lượng còn bán cho các đơn chờ xử lý, và cho hủy trước xuất giao. Admin xuất giao mới trừ `TON_KHO`; giao thất bại chỉ được cộng tồn khi xác nhận hàng hoàn đã về. Nhập hàng vẫn cộng tồn cùng transaction.
+
+Báo cáo dùng đơn hoàn thành để tính doanh thu/sản phẩm bán theo ngày lập đơn và phiếu nhập để tính chi phí nhập theo ngày nhập. Truy vấn báo cáo nằm trong `ThongKeDAO`, kiểm tra kỳ và điều phối nằm trong `ThongKeBUS`; GUI gọi dịch vụ thống kê riêng, còn `DonHangDAO/DonHangBUS` chỉ xử lý đơn hàng. “Chênh lệch thu–nhập” không phải lợi nhuận ròng. Build solution thành công với 0 cảnh báo/0 lỗi; smoke suite hiện có qua toàn bộ kiểm tra. Suite được xóa sau khi chạy theo yêu cầu dọn test. Không chạy migration; luồng ghi trên MySQL thật đã được kiểm tra ngày 30/11 bằng dữ liệu thử riêng và dọn sạch. Kiểm tra chưa bao gồm lập hóa đơn hoặc thu tiền.
+
+
+### Kiểm chứng MySQL thật — 30/11/2026
+
+Đã kiểm tra thực tế luồng sản phẩm → nhập kho → đặt hàng/giữ hàng → Admin duyệt và xuất giao → hoàn thành → báo cáo trên `quan_ly_cua_hang_dien_tu`. Các con số thay đổi đúng theo nghiệp vụ; sản phẩm/đơn/phiếu nhập/tồn/khách hàng thử đã được dọn sau khi kiểm tra. Không chạy migration và không giữ bản ghi thử. Kiểm tra không bao gồm tạo hóa đơn hoặc thu tiền.
+
+Đã kiểm tra thêm lập hóa đơn và xác nhận thu tiền trên MySQL thật: hóa đơn ban đầu chờ thanh toán, số tiền/phương thức đúng, xác nhận chuyển sang đã thanh toán và thao tác lặp lại không gây lỗi. Hóa đơn cùng toàn bộ đơn và dữ liệu thử đã được dọn. Không kiểm tra thanh toán qua cổng ngân hàng hoặc dòng tiền bên ngoài.
+Các bảng và ghi chú cũ bên dưới ghi nhận tình trạng tại ngày 08/11/2026, giữ lại làm lịch sử; chúng không mô tả đầy đủ các cập nhật mới ở trên.
 ## Phạm vi hiện tại
 
-.NET 10 Razor/Blazor, MySql.Data; GUI → BUS → hợp đồng DTO → DAO MySQL. Chỉ sửa Admin. Hai file host Program.cs/Routes.razor bổ sung xác thực Admin, không sửa giỏ hàng/checkout User. User vẫn dùng DemoShopDao; không khẳng định User đặt đơn đã lưu MySQL. Solution vẫn gồm các project riêng, chưa gom toàn bộ về một project/folder.
+User storefront cũng đã nối MySQL qua `CuaHangMySqlDAO`; không còn dùng `DemoShopDao` cho checkout. Đơn mới giữ số lượng còn bán; xuất giao mới trừ tồn vật lý.
+
+.NET 10 Razor/Blazor, MySql.Data; GUI → BUS → hợp đồng DTO → DAO MySQL. Admin giữ xác thực một tài khoản cục bộ. User storefront và checkout dùng MySQL; đơn chờ giữ số lượng khả dụng cho khách. Solution tiếp tục chia thành các project riêng.
 
 ## Các module
 
@@ -27,9 +42,9 @@ Build solution: 0 lỗi, 0 cảnh báo. 19 smoke checks User còn lại pass (kh
 
 Kiểm tra HTTP dùng host thử ở cổng riêng; kiểm tra DAO là chỉ đọc trực tiếp, không phải toàn bộ thao tác trình duyệt/Blazor. Host thử đã dừng, công cụ C# tạm ngoài repo đã xóa. Không dùng Computer Use.
 
-## Dọn test
+## Dọn test — lịch sử 08/11/2026
 
-Đã xóa 5 file CustomerChecks/EmployeeChecks/WarehouseChecks/OrderManagementChecks/PromotionChecks và 3 DemoCustomer/Employee/SupplierRepository chỉ dùng cho test Admin. Đã gỡ các lời gọi Admin và test NCC trong runner dùng chung. tools/SmartShop.SmokeTests hiện giữ 19 checks User/dữ liệu giả. Không xóa DemoShopDao vì User vẫn sử dụng.
+Đã xóa 5 file CustomerChecks/EmployeeChecks/WarehouseChecks/OrderManagementChecks/PromotionChecks và 3 DemoCustomer/Employee/SupplierRepository chỉ dùng cho test Admin. Đã gỡ các lời gọi Admin và test NCC trong runner dùng chung. Lúc đó tools/SmartShop.SmokeTests còn giữ kiểm tra User/dữ liệu giả. Đến 29/11/2026 smoke suite và DAO giả đã được xóa sau lần chạy cuối; User hiện dùng MySQL.
 
 ## An toàn và phần chưa xong
 
@@ -48,3 +63,12 @@ dotnet run --project GUI/user/SmartShop.User.csproj --launch-profile http
 ```
 
 HTTP mặc định http://localhost:5264; HTTPS profile dùng https://localhost:7040. Mở /admin/login. Kết nối đọc ConnectionStrings:SmartShop, fallback SMARTSHOP_DB_CONNECTION; UserSecretsId SmartShop.Admin.Local. Tài khoản/mật khẩu do quản trị viên giữ riêng.
+
+
+Trang Admin /admin/statistics có riêng báo cáo doanh thu đã có sẵn và một vùng nội dung trống để tiếp tục bố trí. Mục Thống kê nằm cuối thanh điều hướng Admin desktop/mobile; Tổng quan vẫn giữ dashboard.
+
+
+Trang Thống kê hiện nối chỉ số đơn hoàn thành từ ThongKeBUS và biểu đồ đường doanh thu theo 12 tháng từ MySQL; dashboard tổng quan cũng hiển thị số đơn hoàn thành cả năm cùng biểu đồ. Seed SQL tham chiếu có 7 đơn trạng thái Đã giao (báo cáo tính là đơn hoàn thành); chưa thay đổi dữ liệu MySQL đang dùng.
+
+
+Build sau khi thêm biểu đồ: dotnet build SmartShop.slnx --no-restore thành công, 0 cảnh báo và 0 lỗi. Chưa ghi hoặc cập nhật dữ liệu MySQL; seed hiện có bảy đơn đã giao để báo cáo doanh thu sử dụng.

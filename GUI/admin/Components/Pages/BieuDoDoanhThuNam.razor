@@ -1,0 +1,113 @@
+@using System.Globalization
+@inject ThongKeBUS StatisticsService
+@inject ILogger<BieuDoDoanhThuNam> Logger
+
+<div class="annual-revenue-widget" aria-labelledby="annual-revenue-title">
+    <div class="annual-revenue-heading">
+        <div>
+            <h2 id="annual-revenue-title">Doanh thu theo năm</h2>
+            <p>Đơn đã giao hoặc hoàn thành, tính theo tháng lập đơn</p>
+        </div>
+        <label for="annual-revenue-year">Năm
+            <select id="annual-revenue-year" value="@year" @onchange="DoiNam">
+                @foreach (var option in Years)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+        </label>
+    </div>
+
+    @if (loading)
+    {
+        <p role="status">Đang tải doanh thu theo năm...</p>
+    }
+    else if (!string.IsNullOrEmpty(error))
+    {
+        <div class="customer-feedback error" role="alert">@error <button type="button" @onclick="TaiDuLieu">Thử lại</button></div>
+    }
+    else
+    {
+        <div class="annual-chart-scroll">
+            <svg class="annual-revenue-chart" viewBox="0 0 920 370" role="img" aria-label="Biểu đồ đường doanh thu theo từng tháng trong năm @year">
+                @for (var tick = 0; tick <= 4; tick++)
+                {
+                    var ratio = 1m - tick / 4m;
+                    var revenue = MaxRevenue * ratio;
+                    var y = ChartY(revenue);
+                    <line class="chart-grid-line" x1="78" y1="@y" x2="890" y2="@y" />
+                    @((MarkupString)$"<text class='chart-axis-label' x='68' y='{Coordinate(y + 4)}' text-anchor='end'>{DinhDangTruc(revenue)}</text>")
+                }
+                <polyline class="chart-revenue-line" points="@LinePoints" />
+                @foreach (var point in monthlyRevenue)
+                {
+                    var x = ChartX(point.Month);
+                    var y = ChartY(point.Revenue);
+                    <g>
+                        <title>Tháng @point.Month: @DinhDangTienTe.DinhDang(point.Revenue)</title>
+                        <circle class="chart-revenue-point" cx="@x" cy="@y" r="5" />
+                    </g>
+                    @((MarkupString)$"<text class='chart-month-label' x='{Coordinate(x)}' y='330' text-anchor='middle'>T{point.Month}</text>")
+                }
+            </svg>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly int CurrentYear = DateTime.Today.Year;
+    private int year = CurrentYear;
+    private IReadOnlyList<DoanhThuThangDTO> monthlyRevenue = [];
+    private string error = "";
+    private bool loading = true;
+
+    private IEnumerable<int> Years => Enumerable.Range(Math.Max(2000, CurrentYear - 9), CurrentYear - Math.Max(2000, CurrentYear - 9) + 1).Reverse();
+    private decimal MaxRevenue => monthlyRevenue.Count == 0 ? 0 : monthlyRevenue.Max(point => point.Revenue);
+    private string LinePoints => string.Join(" ", monthlyRevenue.Select(point => $"{Coordinate(ChartX(point.Month))},{Coordinate(ChartY(point.Revenue))}"));
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        TaiDuLieu();
+    }
+
+    private void DoiNam(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var selectedYear) && Years.Contains(selectedYear))
+        {
+            year = selectedYear;
+            TaiDuLieu();
+        }
+    }
+
+    private void TaiDuLieu()
+    {
+        loading = true;
+        error = "";
+        try
+        {
+            monthlyRevenue = StatisticsService.DoanhThuTheoNam(year);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load monthly revenue for {Year}.", year);
+            monthlyRevenue = [];
+            error = "Không thể tải doanh thu theo năm. Vui lòng kiểm tra kết nối và thử lại.";
+        }
+        finally { loading = false; }
+    }
+
+    private static string Coordinate(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static double ChartX(int month) => 82 + (month - 1) * (788d / 11);
+    private double ChartY(decimal revenue)
+    {
+        const double top = 40;
+        const double height = 260;
+        var max = Math.Max((double)MaxRevenue, 1d);
+        return top + height - (double)revenue / max * height;
+    }
+
+    private static string DinhDangTruc(decimal value) => value >= 1_000_000m
+        ? $"{value / 1_000_000m:0.#} tr"
+        : value >= 1_000m ? $"{value / 1_000m:0.#} k" : value.ToString("N0");
+}

@@ -35,7 +35,6 @@ Nhánh `develop` giữ phiên bản C# web/mobile bằng .NET 10 Razor/Blazor, t
 - [Hướng dẫn cài đặt/chạy](docs/bao-cao/IV-huong-dan-cai-dat.md).
 - [Nhật ký và tiến độ từng chức năng](progress/TONG_QUAN.md).
 - [Báo cáo phần Triết và phạm vi kiểm chứng](docs/bao-cao/III-triet.md).
-- [Kiểm tra MySQL trên database thử riêng](tools/SmartShop.MySqlChecks/README.md).
 - [Quy ước các nhánh môn học từ main](docs/architecture/BRANCH-STRATEGY.md).
 
 Báo cáo, nhật ký và hướng dẫn của phiên bản C# được giữ trên `develop`. Các tài liệu ghi mốc lịch sử cần được đọc cùng cập nhật mới nhất của từng chức năng. Chuỗi kết nối và thông tin đăng nhập cục bộ tiếp tục đặt ngoài Git.
