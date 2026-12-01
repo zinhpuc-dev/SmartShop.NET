@@ -52,10 +52,11 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
         using MySqlTransaction transaction = connection.BeginTransaction();
         try
         {
-            bool hasWarehouseColumn;
-            using (MySqlCommand schema = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection, transaction))
-                hasWarehouseColumn = Convert.ToInt32(schema.ExecuteScalar()) == 1;
-            string selectSql = hasWarehouseColumn ? "SELECT TrangThai,MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE" : "SELECT TrangThai,NULL AS MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE";
+            using MySqlCommand schema = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection, transaction);
+            bool hasWarehouse = Convert.ToInt32(schema.ExecuteScalar()) == 1;
+            string selectSql = hasWarehouse
+                ? "SELECT TrangThai,MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE"
+                : "SELECT TrangThai,NULL AS MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE";
             string oldStatus;
             string? oldWarehouse;
             using (MySqlCommand select = new(selectSql, connection, transaction))
@@ -66,15 +67,16 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 oldStatus = reader.GetString("TrangThai").Trim();
                 oldWarehouse = reader.IsDBNull(reader.GetOrdinal("MaKho")) ? null : reader.GetString("MaKho").Trim();
             }
+
             string? requestedWarehouse = string.IsNullOrWhiteSpace(warehouseCode) ? null : warehouseCode.Trim();
-            bool chuaXuatGiao = oldStatus is "Chờ duyệt" or "Đang xử lý" or "Chờ xác nhận" or "Đã duyệt" or "Đã xác nhận";
-            if (oldWarehouse is not null && requestedWarehouse is not null && requestedWarehouse != oldWarehouse && !chuaXuatGiao)
+            bool beforeDispatch = oldStatus is "Chờ duyệt" or "Đang xử lý" or "Chờ xác nhận" or "Đã duyệt" or "Đã xác nhận";
+            if (oldWarehouse is not null && requestedWarehouse is not null && requestedWarehouse != oldWarehouse && !beforeDispatch)
                 throw new InvalidOperationException($"Đơn hàng đã xuất từ kho {oldWarehouse}; không thể đổi kho sau khi xuất.");
-            string? selectedWarehouse = chuaXuatGiao ? requestedWarehouse ?? oldWarehouse : oldWarehouse ?? requestedWarehouse;
+            string? selectedWarehouse = beforeDispatch ? requestedWarehouse ?? oldWarehouse : oldWarehouse ?? requestedWarehouse;
+
             if (oldStatus == status)
             {
-                // Lưu lựa chọn kho độc lập với trạng thái; không làm thay đổi số lượng tồn.
-                if (hasWarehouseColumn && selectedWarehouse != oldWarehouse)
+                if (hasWarehouse && selectedWarehouse != oldWarehouse)
                 {
                     using MySqlCommand warehouse = new("UPDATE DON_HANG SET MaKho=@Warehouse WHERE MaDH=@Code", connection, transaction);
                     warehouse.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
@@ -84,8 +86,7 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 transaction.Commit();
                 return;
             }
-            // The order leaves inventory once, when it first enters a delivery state.
-            // Completion/failure only changes its status; a returned failed order is restocked below.
+
             bool dispatch = (status is "Đang giao" or "Đang giao hàng") && (oldStatus is "Đã duyệt" or "Đã xác nhận");
             bool returning = status == "Đã nhận hàng hoàn về" && oldStatus == "Giao thất bại";
             bool valid = oldStatus switch
@@ -97,6 +98,7 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                 _ => false
             };
             if (!valid) throw new InvalidOperationException("Không thể chuyển sang trạng thái đã chọn từ trạng thái hiện tại.");
+
             if (dispatch || returning)
             {
                 if (selectedWarehouse is null) throw new InvalidOperationException("Cần chọn kho để ghi nhận xuất giao hoặc hàng hoàn về.");
@@ -108,34 +110,40 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                     while (reader.Read()) lines.Add((reader.GetString("MaSP").Trim(), reader.GetInt32("SoLuongDat")));
                 }
                 if (lines.Count == 0) throw new InvalidOperationException("Đơn hàng chưa có sản phẩm.");
+                string stockSql = dispatch
+                    ? "UPDATE TON_KHO SET SoLuongTon=SoLuongTon-@Quantity WHERE MaKho=@Warehouse AND MaSP=@Product AND SoLuongTon>=@Quantity"
+                    : "INSERT INTO TON_KHO (MaKho,MaSP,SoLuongTon) VALUES (@Warehouse,@Product,@Quantity) ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)";
                 foreach (var line in lines)
                 {
                     if (line.Quantity <= 0) throw new InvalidOperationException("Số lượng sản phẩm trong đơn không hợp lệ.");
-                    string stockSql = dispatch
-                        ? "UPDATE TON_KHO SET SoLuongTon=SoLuongTon-@Quantity WHERE MaKho=@Warehouse AND MaSP=@Product AND SoLuongTon>=@Quantity"
-                        : "INSERT INTO TON_KHO (MaKho,MaSP,SoLuongTon) VALUES (@Warehouse,@Product,@Quantity) ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)";
                     using MySqlCommand stock = new(stockSql, connection, transaction);
                     stock.Parameters.AddWithValue("@Quantity", line.Quantity);
                     stock.Parameters.AddWithValue("@Warehouse", selectedWarehouse);
                     stock.Parameters.AddWithValue("@Product", line.Product);
-                    if (stock.ExecuteNonQuery() != 1) throw new InvalidOperationException($"Kho {selectedWarehouse} không đủ tồn cho sản phẩm {line.Product}.");
+                    int affected = stock.ExecuteNonQuery();
+                    if ((dispatch && affected != 1) || (returning && affected == 0))
+                        throw new InvalidOperationException($"Kho {selectedWarehouse} không đủ tồn cho sản phẩm {line.Product}.");
                 }
             }
-            string updateSql = hasWarehouseColumn
+
+            string updateSql = hasWarehouse
                 ? "UPDATE DON_HANG SET TrangThai=@Status,MaKho=@Warehouse WHERE MaDH=@Code"
                 : "UPDATE DON_HANG SET TrangThai=@Status WHERE MaDH=@Code";
             using (MySqlCommand update = new(updateSql, connection, transaction))
             {
                 update.Parameters.AddWithValue("@Status", status);
-                update.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
                 update.Parameters.AddWithValue("@Code", orderCode);
+                if (hasWarehouse) update.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
                 update.ExecuteNonQuery();
             }
             transaction.Commit();
         }
-        catch { transaction.Rollback(); throw; }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
     }
-
 
 }
 
