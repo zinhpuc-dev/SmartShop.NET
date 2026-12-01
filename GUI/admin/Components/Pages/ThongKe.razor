@@ -36,6 +36,36 @@
     }
 </section>
 
+@if (customerStatsLoaded)
+{
+    <section class="panel">
+        <h2>Thống kê khách hàng</h2>
+        <p class="subtitle">Khách hàng có đơn hoàn thành trong khoảng thời gian đã chọn.</p>
+        <div class="metrics">
+            <div class="panel"><span>Tổng khách hàng</span><strong>@customerStats!.TongSoKhachHang</strong></div>
+            <div class="panel"><span>Khách có mua hàng</span><strong>@customerStats!.SoKhachMuaHang</strong></div>
+            <div class="panel"><span>Đơn hoàn thành</span><strong>@customerStats!.SoDonHoanThanh</strong></div>
+            <div class="panel"><span>Doanh thu từ khách hàng</span><strong>@DinhDangTienTe.DinhDang(customerStats!.DoanhThu)</strong></div>
+        </div>
+        <h3>Top 10 khách hàng theo doanh thu</h3>
+        @if (customerStats.XepHang.Count == 0)
+        {
+            <p>Chưa có khách hàng mua hàng trong kỳ này.</p>
+        }
+        else
+        {
+            <div class="table-scroll"><table>
+                <thead><tr><th scope="col">#</th><th scope="col">Mã khách hàng</th><th scope="col">Họ tên</th><th scope="col">Đơn hoàn thành</th><th scope="col">Doanh thu</th></tr></thead>
+                <tbody>@for (int i = 0; i < customerStats.XepHang.Count; i++)
+                {
+                    var customer = customerStats.XepHang[i];
+                    <tr><td>@(i + 1)</td><td>@customer.Code</td><td>@customer.Name</td><td>@customer.OrderCount</td><td>@DinhDangTienTe.DinhDang(customer.Revenue)</td></tr>
+                }</tbody>
+            </table></div>
+        }
+    </section>
+}
+
 <section class="panel statistics-workspace" aria-label="Biểu đồ doanh thu năm">
     <BieuDoDoanhThuNam />
 </section>
@@ -54,10 +84,11 @@ else if (!reportLoading)
 @code {
     private ThongKeBanHangDTO? summary;
     private ThongKePhanTichDTO analysis = new([], [], []);
+    private ThongKeKhachHangDTO customerStats = new(0, 0, 0, 0, []);
     private BoLocThoiGianThongKe boLocBaoCao = new() { Ky = KyThongKe.Nam, Nam = DateTime.Today.Year };
     private string reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
     private string analysisError = "Không thể tải các bảng phân tích.";
-    private bool reportLoaded, analysisLoaded;
+    private bool reportLoaded, analysisLoaded, customerStatsLoaded;
     private bool reportLoading = true;
 
     protected override void OnInitialized()
@@ -77,13 +108,16 @@ else if (!reportLoading)
         reportLoading = true;
         reportLoaded = false;
         analysisLoaded = false;
+        customerStatsLoaded = false;
         reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
         try
         {
             summary = StatisticsService.ThongKeBanHang(boLocBaoCao);
             analysis = StatisticsService.ThongKePhanTich(boLocBaoCao);
+            customerStats = StatisticsService.ThongKeKhachHang(boLocBaoCao);
             reportLoaded = true;
             analysisLoaded = true;
+            customerStatsLoaded = true;
             reportError = "";
             analysisError = "";
         }
@@ -92,6 +126,7 @@ else if (!reportLoading)
             Logger.LogError(ex, "Failed to load Admin sales report.");
             summary = null;
             analysis = new([], [], []);
+            customerStats = new(0, 0, 0, 0, []);
             reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
             analysisError = "Không thể tải các bảng phân tích. Vui lòng kiểm tra kết nối và thử lại.";
         }

@@ -9,3 +9,9 @@ public sealed record ThongKePhanTichDTO(
     List<TongTienTheoDoiTuongDTO> Employees,
     List<TongTienTheoDoiTuongDTO> Customers,
     List<TongTienTheoDoiTuongDTO> Products);
+
+public sealed record ThongKeKhachHangDTO(
+    int TongSoKhachHang, int SoKhachMuaHang, int SoDonHoanThanh,
+    decimal DoanhThu, List<XepHangKhachHangDTO> XepHang);
+
+public sealed record XepHangKhachHangDTO(string Code, string Name, int OrderCount, decimal Revenue);
