@@ -28,7 +28,7 @@ public abstract class TrangCoSo : ComponentBase, IDisposable
     protected string query { get => Ui.Query; set { Ui.Query = value; Ui.ThongBaoThayDoi(); } }
     protected string category { get => Ui.Category; set { Ui.Category = value; Ui.ThongBaoThayDoi(); } }
     protected string sort { get => Ui.Sort; set { Ui.Sort = value; Ui.ThongBaoThayDoi(); } }
-    protected string toast { get => Ui.Toast; set { Ui.Toast = value; Ui.ThongBaoThayDoi(); } }
+    protected string toast { get => Ui.Toast; set => Ui.HienThongBao(value); }
     protected string adminTab { get => Ui.AdminTab; set { Ui.AdminTab = value; Ui.ThongBaoThayDoi(); } }
     protected HashSet<int> favorites => Ui.Favorites;
     protected SanPhamDTO? selected { get => Ui.Selected; set { Ui.Selected = value; Ui.ThongBaoThayDoi(); } }

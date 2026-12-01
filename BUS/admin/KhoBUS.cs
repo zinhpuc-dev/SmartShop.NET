@@ -42,12 +42,32 @@ public sealed class KhoBUS(IKhoDAO dao, INhaCungCapDAO suppliers, ISanPhamDAO pr
         if (draft.Lines.Count == 0) throw new ArgumentException("Phiếu nhập cần ít nhất một sản phẩm.");
         if (draft.Lines.Select(x => x.ProductCode.Trim().ToUpperInvariant()).Distinct(StringComparer.Ordinal).Count() != draft.Lines.Count)
             throw new ArgumentException("Mỗi sản phẩm chỉ được xuất hiện một lần trong phiếu nhập.");
+        var activeCategories = products.DocLoaiSanPham().Where(category => category.TrangThai)
+            .Select(category => category.MaLoai.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (DuLieuDongNhap line in draft.Lines)
         {
             line.ProductCode = ChuanHoa(line.ProductCode, 8, "Mã sản phẩm");
             if (line.Quantity <= 0) throw new ArgumentException("Số lượng nhập phải lớn hơn 0.");
             if (line.UnitCost <= 0 || line.UnitCost > 9999999999999999.99m) throw new ArgumentException("Đơn giá nhập không hợp lệ.");
-            if (products.DocTheoMa(line.ProductCode) is null) throw new InvalidOperationException($"Không tìm thấy sản phẩm {line.ProductCode}.");
+            if (line.SanPhamMoi is { } newProduct)
+            {
+                if (products.DocTheoMa(line.ProductCode) is not null)
+                    throw new ArgumentException($"Mã sản phẩm {line.ProductCode} đã tồn tại. Hãy chọn sản phẩm có sẵn hoặc nhập mã khác.");
+                newProduct.MaLoai = ChuanHoa(newProduct.MaLoai, 6, "Mã loại sản phẩm");
+                newProduct.TenSP = (newProduct.TenSP ?? "").Trim();
+                newProduct.DonViTinh = (newProduct.DonViTinh ?? "").Trim();
+                newProduct.MoTa = (newProduct.MoTa ?? "").Trim();
+                if (!activeCategories.Contains(newProduct.MaLoai))
+                    throw new ArgumentException("Vui lòng chọn loại sản phẩm đang hoạt động.");
+                if (newProduct.TenSP.Length is 0 or > 200 || newProduct.DonViTinh.Length is 0 or > 30 || newProduct.MoTa.Length > 65535)
+                    throw new ArgumentException("Tên, đơn vị tính hoặc mô tả sản phẩm không hợp lệ.");
+                if (newProduct.GiaNiemYet < 0 || newProduct.GiaBan < 0 ||
+                    newProduct.GiaNiemYet > 9999999999999999.99m || newProduct.GiaBan > 9999999999999999.99m ||
+                    decimal.Round(newProduct.GiaNiemYet, 2) != newProduct.GiaNiemYet || decimal.Round(newProduct.GiaBan, 2) != newProduct.GiaBan)
+                    throw new ArgumentException("Giá sản phẩm phải không âm và có tối đa hai chữ số thập phân.");
+            }
+            else if (products.DocTheoMa(line.ProductCode) is null)
+                throw new InvalidOperationException($"Không tìm thấy sản phẩm {line.ProductCode}.");
             decimal total = checked(line.UnitCost * line.Quantity);
             if (total > 9999999999999999.99m) throw new ArgumentException("Thành tiền dòng nhập vượt giới hạn lưu trữ.");
         }

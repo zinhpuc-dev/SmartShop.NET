@@ -8,6 +8,12 @@ public sealed class TrangThaiGiaoDien
 {
     public event Action? Changed;
     public void ThongBaoThayDoi() => Changed?.Invoke();
+    public void HienThongBao(string message, bool error = false)
+    {
+        Toast = message;
+        ToastIsError = error;
+        Changed?.Invoke();
+    }
     public DateTimeOffset? ThoiDiemNhanDuLieu { get; private set; }
     public void GhiNhanNhanDuLieu()
     {
@@ -18,6 +24,7 @@ public sealed class TrangThaiGiaoDien
     public string Category { get; set; } = "Tất cả";
     public string Sort { get; set; } = "popular";
     public string Toast { get; set; } = "";
+    public bool ToastIsError { get; private set; }
     public string AdminTab { get; set; } = "Sản phẩm";
     public HashSet<int> Favorites { get; } = [];
     public SanPhamDTO? Selected { get; set; }

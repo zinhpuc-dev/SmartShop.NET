@@ -154,7 +154,7 @@
             if (selectedLookup?.Code == saved.Code) selectedLookup = saved;
             DongForm();
             query = "";
-            ThongBao($"Đã lưu khách hàng {saved.Code}.");
+            ThongBao($"Đã {(editingCode is null ? "thêm" : "cập nhật")} khách hàng {saved.Code}.");
         }
         catch (ArgumentException ex) { formError = ex.Message; }
         catch (InvalidOperationException ex) { formError = ex.Message; }
@@ -174,5 +174,5 @@
         catch (InvalidOperationException ex) { deleting = null; ThongBao(ex.Message, true); }
         catch (Exception ex) { Logger.LogError(ex, "Failed to delete Admin customer."); deleting = null; ThongBao("Không thể xóa khách hàng. Vui lòng thử lại.", true); }
     }
-    private void ThongBao(string text, bool error = false) { message = text; failed = error; }
+    private void ThongBao(string text, bool error = false) { message = text; failed = error; Ui.HienThongBao(text, error); }
 }

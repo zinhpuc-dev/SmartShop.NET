@@ -63,14 +63,33 @@ else if (!loaded)
     </div>
     @foreach (var line in receiving.Lines)
     {
+        var newProduct = line.SanPhamMoi;
         <div class="form-grid">
-            <label>Sản phẩm<select @bind="line.ProductCode"><option value="">Chọn sản phẩm</option>@foreach (var product in products){<option value="@product.MaSP">@product.MaSP — @product.TenSP</option>}</select></label>
+            @if (newProduct is null)
+            {
+                <label>Sản phẩm<select @bind="line.ProductCode"><option value="">Chọn sản phẩm</option>@foreach (var product in products){<option value="@product.MaSP">@product.MaSP — @product.TenSP</option>}</select></label>
+            }
+            else
+            {
+                <label>Mã sản phẩm<input @bind="line.ProductCode" maxlength="8" placeholder="Ví dụ: SP000123" /></label>
+                <label>Loại sản phẩm<select @bind="newProduct.MaLoai"><option value="">Chọn loại</option>@foreach (var category in categories){<option value="@category.MaLoai">@category.TenLoai</option>}</select></label>
+                <label>Tên sản phẩm<input @bind="newProduct.TenSP" maxlength="200" /></label>
+                <label>Đơn vị tính<input @bind="newProduct.DonViTinh" maxlength="30" /></label>
+                <label>Giá niêm yết<input type="number" min="0" step="0.01" @bind="newProduct.GiaNiemYet" @bind:event="oninput" @bind:after="() => DongBoGiaBan(newProduct)" /></label>
+                <label>Giá bán<input type="number" min="0" step="0.01" @bind="newProduct.GiaBan" /></label>
+                <label class="customer-span-all">Mô tả<textarea @bind="newProduct.MoTa" maxlength="65535"></textarea></label>
+            }
             <label>Số lượng<input type="number" min="1" @bind="line.Quantity" /></label>
             <label>Đơn giá nhập<input type="number" min="0.01" step="0.01" @bind="line.UnitCost" /></label>
+            <button type="button" class="secondary" @onclick="() => DoiCheDoSanPham(line)">@(newProduct is null ? "+ Sản phẩm mới" : "Chọn sản phẩm có sẵn")</button>
             <button type="button" @onclick="() => XoaDong(line)">Bỏ dòng</button>
         </div>
     }
-    <div class="customer-actions"><button type="button" @onclick="ThemDong" disabled="@(!loaded)">Thêm dòng</button><button type="button" class="primary" @onclick="LapPhieuNhap" disabled="@(!loaded)">Lưu phiếu và cộng tồn</button></div>
+    <div class="customer-actions"><button type="button" class="secondary add-line-button" @onclick="ThemDong" disabled="@(!loaded)"><span aria-hidden="true">+</span>Thêm dòng</button><button type="button" class="primary" @onclick="LapPhieuNhap" disabled="@(!loaded)">Lưu phiếu và cộng tồn</button></div>
+    @if (!string.IsNullOrEmpty(lineMessage))
+    {
+        <div class="customer-feedback @(lineMessageIsError ? "error" : "")" role="@(lineMessageIsError ? "alert" : "status")" aria-live="polite">@lineMessage</div>
+    }
 </section>
 <section class="panel">
     <h2>Lịch sử phiếu nhập</h2>
@@ -92,6 +111,7 @@ else if (!loaded)
     private List<KhoDTO> warehouses = [];
     private NhaCungCapDTO? nhaCungCapDaChon;
     private List<SanPhamQuanTriDTO> products = [];
+    private List<LoaiSanPhamDTO> categories = [];
     private IReadOnlyList<PhieuNhapDTO> receivings = [];
     private IReadOnlyList<ChiTietPhieuNhapDTO> receiptDetails = [];
     private IReadOnlyList<TonKhoDTO> stockRows = [];
@@ -102,6 +122,8 @@ else if (!loaded)
     private DuLieuPhieuNhap receiving = new() { Lines = [new DuLieuDongNhap()] };
     private bool editingWarehouse, failed, loading = true, loaded;
     private string message = "", loadError = "";
+    private string lineMessage = "";
+    private bool lineMessageIsError;
 
     protected override void OnInitialized() => TaiDuLieu();
 
@@ -116,6 +138,7 @@ else if (!loaded)
             if (nhaCungCapDaChon is null || nhaCungCapDaChon.Code != receiving.SupplierCode)
                 ChonNhaCungCap(suppliers.SingleOrDefault(supplier => supplier.Code == receiving.SupplierCode));
             products = ProductService.DocDanhSach();
+            categories = ProductService.DocLoaiSanPham().Where(category => category.TrangThai).ToList();
             receivings = KhoBUS.DocPhieuNhap();
             stockRows = KhoBUS.DocTonKho();
             if (string.IsNullOrWhiteSpace(warehouseDraft.Code)) warehouseDraft.Code = KhoBUS.GoiYMa();
@@ -137,10 +160,11 @@ else if (!loaded)
 
     private void LuuKho()
     {
-        try { KhoBUS.Luu(warehouseDraft, editingWarehouse); message = "Đã lưu kho."; failed = false; DatLaiKho(); TaiDuLieu(); }
-        catch (ArgumentException ex) { message = ex.Message; failed = true; }
-        catch (InvalidOperationException ex) { message = ex.Message; failed = true; }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to save Admin warehouse."); message = "Không thể lưu kho. Vui lòng thử lại."; failed = true; }
+        var editing = editingWarehouse;
+        try { KhoBUS.Luu(warehouseDraft, editing); DatLaiKho(); ThongBao(editing ? "Đã cập nhật kho." : "Đã thêm kho."); TaiDuLieu(); }
+        catch (ArgumentException ex) { ThongBao(ex.Message, true); }
+        catch (InvalidOperationException ex) { ThongBao(ex.Message, true); }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to save Admin warehouse."); ThongBao("Không thể lưu kho. Vui lòng thử lại.", true); }
     }
 
     private void SuaKho(KhoDTO value)
@@ -162,10 +186,10 @@ else if (!loaded)
     {
         if (warehouseToDelete is null) return;
         string code = warehouseToDelete.Code;
-        try { KhoBUS.Xoa(code); warehouseToDelete = null; message = "Đã xóa kho."; failed = false; TaiDuLieu(); }
-        catch (ArgumentException ex) { message = ex.Message; failed = true; }
-        catch (InvalidOperationException ex) { warehouseToDelete = null; message = ex.Message; failed = true; }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to delete Admin warehouse."); message = "Không thể xóa kho. Vui lòng thử lại."; failed = true; }
+        try { KhoBUS.Xoa(code); warehouseToDelete = null; ThongBao("Đã xóa kho."); TaiDuLieu(); }
+        catch (ArgumentException ex) { ThongBao(ex.Message, true); }
+        catch (InvalidOperationException ex) { warehouseToDelete = null; ThongBao(ex.Message, true); }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to delete Admin warehouse."); ThongBao("Không thể xóa kho. Vui lòng thử lại.", true); }
     }
 
     private void XemPhieuNhap(string code)
@@ -174,8 +198,55 @@ else if (!loaded)
         catch (Exception ex) { Logger.LogError(ex, "Failed to load receiving details."); message = "Không thể tải chi tiết phiếu nhập. Vui lòng thử lại."; failed = true; selectedReceipt = ""; }
     }
 
-    private void ThemDong() => receiving.Lines.Add(new DuLieuDongNhap());
-    private void XoaDong(DuLieuDongNhap line) { if (receiving.Lines.Count > 1) receiving.Lines.Remove(line); }
+    private void ThemDong()
+    {
+        receiving.Lines.Add(new DuLieuDongNhap());
+        lineMessage = "Đã thêm dòng sản phẩm vào phiếu nhập.";
+        lineMessageIsError = false;
+        Ui.HienThongBao(lineMessage);
+    }
+
+    private void DoiCheDoSanPham(DuLieuDongNhap line)
+    {
+        if (line.SanPhamMoi is null)
+        {
+            if (categories.Count == 0)
+            {
+                lineMessage = "Hãy tạo một loại sản phẩm đang hoạt động trước khi thêm sản phẩm mới.";
+                lineMessageIsError = true;
+                Ui.HienThongBao(lineMessage, true);
+                return;
+            }
+            line.SanPhamMoi = new DuLieuSanPhamNhapMoi { MaLoai = categories.FirstOrDefault()?.MaLoai ?? "" };
+            line.ProductCode = GoiYMaSanPham();
+            lineMessage = "Nhập thông tin sản phẩm mới; sản phẩm và phiếu nhập sẽ được lưu cùng lúc.";
+        }
+        else
+        {
+            line.SanPhamMoi = null;
+            line.ProductCode = "";
+            lineMessage = "Đã chuyển về chọn sản phẩm có sẵn.";
+        }
+        lineMessageIsError = false;
+        Ui.HienThongBao(lineMessage);
+    }
+
+    private static void DongBoGiaBan(DuLieuSanPhamNhapMoi product) => product.GiaBan = product.GiaNiemYet;
+
+    private void XoaDong(DuLieuDongNhap line)
+    {
+        if (receiving.Lines.Count <= 1)
+        {
+            lineMessage = "Phiếu nhập cần có ít nhất một dòng sản phẩm.";
+            lineMessageIsError = true;
+            Ui.HienThongBao(lineMessage, true);
+            return;
+        }
+        receiving.Lines.Remove(line);
+        lineMessage = "Đã xóa dòng sản phẩm khỏi phiếu nhập.";
+        lineMessageIsError = false;
+        Ui.HienThongBao(lineMessage);
+    }
 
     private void ChonNhaCungCap(NhaCungCapDTO? value)
     {
@@ -185,24 +256,42 @@ else if (!loaded)
 
     private void LapPhieuNhap()
     {
+        lineMessage = "";
         try
         {
             KhoBUS.LapPhieuNhap(receiving);
-            message = "Đã tạo phiếu nhập và cập nhật tồn kho.";
-            failed = false;
+            ThongBao("Đã tạo phiếu nhập và cập nhật tồn kho.");
             receiving = new DuLieuPhieuNhap { Code = GoiYMaPhieuNhap(), Lines = [new DuLieuDongNhap()] };
             TaiDuLieu();
             if (loaded) receiving.Code = GoiYMaPhieuNhap();
         }
-        catch (ArgumentException ex) { message = ex.Message; failed = true; }
-        catch (InvalidOperationException ex) { message = ex.Message; failed = true; }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to create Admin receiving record."); message = "Không thể lưu phiếu nhập. Vui lòng thử lại."; failed = true; }
+        catch (ArgumentException ex) { lineMessage = ex.Message; lineMessageIsError = true; ThongBao(ex.Message, true); }
+        catch (InvalidOperationException ex) { lineMessage = ex.Message; lineMessageIsError = true; ThongBao(ex.Message, true); }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to create Admin receiving record."); lineMessage = "Không thể lưu phiếu nhập. Vui lòng thử lại."; lineMessageIsError = true; ThongBao(lineMessage, true); }
+    }
+
+    private void ThongBao(string text, bool error = false)
+    {
+        message = text;
+        failed = error;
+        Ui.HienThongBao(text, error);
     }
 
     private string GoiYMaPhieuNhap()
     {
         HashSet<string> existing = receivings.Select(item => item.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
         for (int i = 1; i <= 99999; i++) { string code = $"PN{i:00000}"; if (!existing.Contains(code)) return code; }
+        return "";
+    }
+
+    private string GoiYMaSanPham()
+    {
+        HashSet<string> existing = products.Select(product => product.MaSP).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (int i = 1; i <= 999999; i++)
+        {
+            string code = $"SP{i:000000}";
+            if (!existing.Contains(code)) return code;
+        }
         return "";
     }
 }

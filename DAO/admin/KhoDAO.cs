@@ -105,6 +105,18 @@ public sealed class KhoDAO : IKhoDAO
             }
             foreach (DuLieuDongNhap line in draft.Lines)
             {
+                if (line.SanPhamMoi is { } newProduct)
+                {
+                    using MySqlCommand product = new("INSERT INTO SAN_PHAM (MaSP,MaLoai,TenSP,MoTa,DonViTinh,GiaNiemYet,GiaBan,TrangThai) VALUES (@Code,@Category,@Name,@Description,@Unit,@ListPrice,@SalePrice,b'1')", connection, transaction);
+                    product.Parameters.AddWithValue("@Code", line.ProductCode);
+                    product.Parameters.AddWithValue("@Category", newProduct.MaLoai);
+                    product.Parameters.AddWithValue("@Name", newProduct.TenSP);
+                    product.Parameters.AddWithValue("@Description", newProduct.MoTa);
+                    product.Parameters.AddWithValue("@Unit", newProduct.DonViTinh);
+                    product.Parameters.AddWithValue("@ListPrice", newProduct.GiaNiemYet);
+                    product.Parameters.AddWithValue("@SalePrice", newProduct.GiaBan);
+                    product.ExecuteNonQuery();
+                }
                 decimal total = checked(line.UnitCost * line.Quantity);
                 using (MySqlCommand detail = new("INSERT INTO CHI_TIET_PHIEU_NHAP (MaPN, MaSP, SoLuongNhap, DonGiaNhap, ThanhTien) VALUES (@Code, @Product, @Quantity, @UnitCost, @Total)", connection, transaction))
                 {

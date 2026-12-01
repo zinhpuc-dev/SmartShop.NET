@@ -80,7 +80,8 @@ else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError
 
     private void LuuKhuyenMai()
     {
-        try { KhuyenMaiBUS.LuuKhuyenMai(promotion, editingPromotion); message = "Đã lưu chương trình."; failed = false; DatLaiKhuyenMai(); TaiDuLieu(); }
+        var editing = editingPromotion;
+        try { KhuyenMaiBUS.LuuKhuyenMai(promotion, editing); message = editing ? "Đã cập nhật chương trình khuyến mại." : "Đã thêm chương trình khuyến mại."; failed = false; Ui.HienThongBao(message); DatLaiKhuyenMai(); TaiDuLieu(); }
         catch (ArgumentException ex) { message = ex.Message; failed = true; }
         catch (InvalidOperationException ex) { message = ex.Message; failed = true; }
         catch (Exception ex) { Logger.LogError(ex, "Failed to save Admin promotion."); message = "Không thể lưu chương trình khuyến mại. Vui lòng thử lại."; failed = true; }
@@ -96,7 +97,8 @@ else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError
 
     private void LuuMaGiamGia()
     {
-        try { KhuyenMaiBUS.LuuMaGiamGia(voucher, editingVoucher); message = "Đã lưu voucher."; failed = false; DatLaiMaGiamGia(); TaiDuLieu(); }
+        var editing = editingVoucher;
+        try { KhuyenMaiBUS.LuuMaGiamGia(voucher, editing); message = editing ? "Đã cập nhật voucher." : "Đã thêm voucher."; failed = false; Ui.HienThongBao(message); DatLaiMaGiamGia(); TaiDuLieu(); }
         catch (ArgumentException ex) { message = ex.Message; failed = true; }
         catch (InvalidOperationException ex) { message = ex.Message; failed = true; }
         catch (Exception ex) { Logger.LogError(ex, "Failed to save Admin voucher."); message = "Không thể lưu voucher. Vui lòng thử lại."; failed = true; }

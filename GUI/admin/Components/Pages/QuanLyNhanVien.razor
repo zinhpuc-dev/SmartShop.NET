@@ -153,7 +153,7 @@
             if (selectedLookup?.Code == saved.Code) selectedLookup = saved;
             DongForm();
             query = "";
-            ThongBao($"Đã lưu nhân viên {saved.Code}.");
+            ThongBao($"Đã {(editingCode is null ? "thêm" : "cập nhật")} nhân viên {saved.Code}.");
         }
         catch (ArgumentException ex) { formError = ex.Message; }
         catch (InvalidOperationException ex) { formError = ex.Message; }
@@ -173,6 +173,6 @@
         catch (InvalidOperationException ex) { deleting = null; ThongBao(ex.Message, true); }
         catch (Exception ex) { Logger.LogError(ex, "Failed to delete Admin employee."); deleting = null; ThongBao("Không thể xóa nhân viên. Vui lòng thử lại.", true); }
     }
-    private void ThongBao(string text, bool error = false) { message = text; failed = error; }
+    private void ThongBao(string text, bool error = false) { message = text; failed = error; Ui.HienThongBao(text, error); }
 }
 
