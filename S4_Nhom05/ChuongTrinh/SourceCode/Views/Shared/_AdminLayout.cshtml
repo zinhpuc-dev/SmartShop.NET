@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/csharp-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-polish.css" asp-append-version="true" />
 </head>
 <body class="admin-body">
     <aside class="admin-sidebar">
@@ -22,6 +23,7 @@
             <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Inventory" ? "selected" : "")" asp-controller="Admin" asp-action="Inventory"><span>▧</span> Tồn kho</a>
             <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Receipts" ? "selected" : "")" asp-controller="Admin" asp-action="Receipts"><span>＋</span> Phiếu nhập hàng</a>
             <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Adjustments" ? "selected" : "")" asp-controller="Admin" asp-action="Adjustments"><span>↕</span> Điều chỉnh tồn</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "History" ? "selected" : "")" asp-controller="Admin" asp-action="History"><span>◷</span> Lịch sử thao tác</a>
         </nav>
         <span class="sidebar-label report-label">THỐNG KÊ</span>
         <nav class="admin-nav">

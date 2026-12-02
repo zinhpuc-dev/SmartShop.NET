@@ -1,13 +1,84 @@
 @model IReadOnlyList<Product>
-@{ ViewData["Title"] = "Sản phẩm"; ViewData["Page"] = "Sản phẩm"; }
-<div class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / SẢN PHẨM</div><h1>Quản lý <em>sản phẩm.</em></h1><p>Xem danh sách và thông tin sản phẩm. Sản phẩm mới khởi tạo tồn kho bằng 0 theo báo cáo.</p></div><button class="button button-dark admin-export" type="button" disabled>＋ <span>Thêm sản phẩm</span></button></div>
-<section class="admin-panel product-management">
-    <div class="product-toolbar"><form class="catalog-search" method="get"><span>⌕</span><input name="q" value="@ViewBag.Query" placeholder="Tìm theo tên hoặc mã sản phẩm"/><button type="submit">Tìm</button></form></div>
-    <div class="inventory-table"><div class="inventory-head product-admin-head"><span>SẢN PHẨM</span><span>MÃ SẢN PHẨM</span><span>GIÁ BÁN</span><span>TỒN KHO</span><span>TRẠNG THÁI</span><span></span></div>
-    @foreach (var product in Model)
-    {
-        <div class="inventory-row product-admin-row"><div class="inventory-product"><div class="inventory-thumb @product.Tone"><img src="@product.Image" alt="@product.Name"/></div><div><b>@product.Name</b><small>@product.Category</small></div></div><span>@product.Code</span><b>@ShopData.Vnd(product.Price)</b><span class="inventory-qty @(product.Stock < 10 ? "low" : "")">@product.Stock <small>sản phẩm</small></span><span class="status-pill in-stock">Đang bán</span><button type="button" class="admin-row-action" disabled aria-label="Sửa @product.Name">•••</button></div>
-    }
-    </div>
-    <p class="admin-data-note">Hiển thị @Model.Count sản phẩm đang lấy từ database SmartShop.</p>
+@{ ViewData["Title"] = "Sản phẩm"; ViewData["Page"] = "Sản phẩm"; var categories = (IReadOnlyList<string[]>)ViewBag.Categories; }
+<section class="admin-section-page">
+    <header class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / SẢN PHẨM</div><h1>Quản lý sản phẩm</h1><p>Thêm sản phẩm mới hoặc cập nhật thông tin đang bán. Sản phẩm mới bắt đầu với tồn kho bằng 0.</p></div></header>
+    @if (TempData["AdminNotice"] is string notice) { <p class="admin-alert success">@notice</p> }
+    @if (TempData["AdminError"] is string error) { <p class="admin-alert error">@error</p> }
+    <details class="admin-panel product-create" open>
+        <summary>＋ Thêm sản phẩm</summary>
+        <form method="post" action="/Admin/Products/Create" class="admin-form-grid">
+            @Html.AntiForgeryToken()
+            <label>Tên sản phẩm<input name="name" maxlength="160" required /></label>
+            <label>Danh mục<select name="category" required>@foreach (var c in categories) { <option value="@c[0]">@c[0]</option> }</select></label>
+            <label>Giá niêm yết (₫)<input type="number" name="listPrice" min="0" step="0.01" value="0" required /></label>
+            <label>% lệch so với niêm yết<input type="text" name="adjustmentPercent" inputmode="decimal" value="0" required /><small>Ví dụ -10% giảm 10%; +5% tăng 5%.</small></label>
+            <label>Giá bán dự kiến (₫)<output class="sale-preview">0 ₫</output></label>
+            <label class="wide">Mô tả<textarea name="description" maxlength="1000" rows="2"></textarea></label>
+            <button class="button button-dark" type="submit">Lưu sản phẩm</button>
+        </form>
+        <p class="product-cost-note">Giá vốn sẽ được lấy từ đơn giá của phiếu nhập sau khi duyệt.</p>
+    </details>
+    <section class="admin-panel product-management">
+        <div class="product-toolbar"><form class="catalog-search" method="get"><input name="q" value="@ViewBag.Query" placeholder="Tìm theo tên hoặc mã sản phẩm"/><button type="submit">Tìm</button></form></div>
+        <div class="product-admin-list">
+        @foreach (var product in Model)
+        {
+            var listedPrice = product.ListPrice ?? product.Price;
+            var percent = listedPrice == 0 ? 0 : Math.Round((product.Price / listedPrice - 1) * 100, 2);
+            <article class="product-admin-card">
+                <div class="product-admin-summary"><div><b>@product.Name</b><small>@product.Code · @product.Category</small></div><span class="product-price-summary"><small>Niêm yết @ShopData.Vnd(listedPrice)</small><b>Bán @ShopData.Vnd(product.Price)</b></span><span class="inventory-qty @(product.Stock < 10 ? "low" : "")">@product.Stock tồn</span></div>
+                <details><summary>Sửa thông tin</summary><form method="post" action="/Admin/Products/Update" class="admin-form-grid">
+                    @Html.AntiForgeryToken()<input type="hidden" name="productCode" value="@product.Code" />
+                    <label>Tên<input name="name" maxlength="160" value="@product.Name" required /></label>
+                    <label>Danh mục<select name="category" required>@foreach (var c in categories) { <option value="@c[0]" selected="@(c[0] == product.Category)">@c[0]</option> }</select></label>
+                    <label>Giá niêm yết (₫)<input type="number" name="listPrice" min="0" step="0.01" value="@listedPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label>
+                    <label>% lệch<input type="text" name="adjustmentPercent" inputmode="decimal" value="@percent.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label>
+                    <label>Giá bán dự kiến (₫)<output class="sale-preview">@ShopData.Vnd(product.Price)</output></label>
+                    <label class="wide">Mô tả<textarea name="description" maxlength="1000" rows="2">@product.Description</textarea></label>
+                    <button class="button button-dark" type="submit">Lưu thay đổi</button>
+                </form></details>
+            </article>
+        }
+        </div><p class="admin-data-note">Đang hiển thị @Model.Count sản phẩm từ database.</p>
+    </section>
 </section>
+<script>
+document.querySelectorAll('.admin-form-grid').forEach(form => {
+    const list = form.querySelector('[name="listPrice"]');
+    const delta = form.querySelector('[name="adjustmentPercent"]');
+    const preview = form.querySelector('.sale-preview');
+    if (!list || !delta || !preview) return;
+    const parseFormatted = input => {
+        const value = input.value.trim();
+        const normalized = value.includes(',')
+            ? value.replace(/\./g, '').replace(',', '.')
+            : value.replace(/\.(?=\d{3}(?:\.|$))/g, '');
+        return Number(normalized) || 0;
+    };
+    const formatGrouped = input => {
+        let raw = input.value.replace(/\s/g, '').replace(',', '.');
+        if ((raw.match(/\./g) || []).length > 1 || /\.\d{3}(?:\.|$)/.test(raw)) raw = raw.replace(/\./g, '');
+        const parts = raw.split('.');
+        const integer = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        input.value = integer + (parts.length > 1 ? ',' + parts.slice(1).join('').slice(0, 2) : '');
+    };
+    delta.type = 'text';
+    delta.inputMode = 'decimal';
+    delta.addEventListener('input', () => {
+        const caret = delta.selectionStart;
+        const before = delta.value;
+        formatGrouped(delta);
+        if (caret !== null) delta.setSelectionRange(caret + delta.value.length - before.length, caret + delta.value.length - before.length);
+        update();
+    });
+    formatGrouped(delta);
+    const update = () => {
+        const value = Math.round((Number(list.value || 0) * (1 + parseFormatted(delta) / 100)) * 100) / 100;
+        preview.textContent = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
+    };
+    form.addEventListener('submit', () => {
+        delta.value = String(parseFormatted(delta));
+    });
+    update();
+});
+</script>

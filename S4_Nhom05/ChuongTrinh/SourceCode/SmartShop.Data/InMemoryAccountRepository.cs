@@ -18,6 +18,7 @@ public sealed class InMemoryAccountRepository : IAccountRepository
     }
 
     public Account? FindByEmail(string email) => _accounts.GetValueOrDefault(email);
+    public bool IsAccountActive(int accountId) => _accounts.Values.Any(account => account.Id == accountId);
 
     public bool TryAdd(Account account)
     {

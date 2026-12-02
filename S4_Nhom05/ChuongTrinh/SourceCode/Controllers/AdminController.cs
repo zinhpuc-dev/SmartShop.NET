@@ -16,44 +16,180 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
     {
         ViewBag.CustomerCount = adminData.CountCustomers();
         ViewBag.PendingOrderCount = adminData.CountPendingOrders();
-        return View(catalog.GetProducts());
+        var stats = adminData.GetOverviewStats();
+        ViewBag.MonthRevenue = stats.Revenue;
+        ViewBag.CompletedOrdersMonth = stats.CompletedOrders;
+        ViewBag.PendingReceipts = stats.PendingReceipts;
+        ViewBag.LockedCustomers = stats.LockedCustomers;
+        return View(catalog.GetProducts().OrderBy(product => product.Stock).ThenBy(product => product.Name).ToArray());
     }
 
     [HttpGet("Products")]
     public IActionResult Products(string? q)
     {
         ViewBag.Query = q;
+        ViewBag.Categories = adminData.GetCategories();
         var products = catalog.GetProducts(q);
         if (!string.IsNullOrWhiteSpace(q))
             products = products.Where(p => p.Code.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase) || p.Name.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
         return View(products);
     }
 
+    [HttpPost("Products/Create")]
+    [ValidateAntiForgeryToken]
+    public IActionResult CreateProduct(string name, string category, decimal listPrice, decimal adjustmentPercent, string? description)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 160 || listPrice < 0 || adjustmentPercent < -100 || adjustmentPercent > 10000)
+            TempData["AdminError"] = "Nhập tên sản phẩm, giá niêm yết và phần trăm hợp lệ (từ -100% đến 10.000%).";
+        else try { var salePrice = Math.Round(listPrice * (1 + adjustmentPercent / 100m), 2, MidpointRounding.AwayFromZero); var code = adminData.CreateProduct(name.Trim(), category, listPrice, salePrice, description?.Trim()); LogAction("Sản phẩm", code ?? "", "Thêm sản phẩm", "Chưa tồn tại", "Đang bán", $"Niêm yết {listPrice:N0} ₫; bán {salePrice:N0} ₫"); TempData["AdminNotice"] = $"Đã thêm sản phẩm {code}; giá bán {salePrice:N0} ₫. Tồn kho khởi tạo bằng 0."; }
+        catch (Microsoft.Data.SqlClient.SqlException) { TempData["AdminError"] = "Không thêm được sản phẩm. Kiểm tra danh mục và dữ liệu nhập."; }
+        return RedirectToAction(nameof(Products));
+    }
+
+    [HttpPost("Products/Update")]
+    [ValidateAntiForgeryToken]
+    public IActionResult UpdateProduct(string productCode, string name, string category, decimal listPrice, decimal adjustmentPercent, string? description)
+    {
+        if (listPrice < 0 || adjustmentPercent < -100 || adjustmentPercent > 10000) { TempData["AdminError"] = "Giá niêm yết hoặc phần trăm điều chỉnh không hợp lệ."; return RedirectToAction(nameof(Products)); }
+        try { var salePrice = Math.Round(listPrice * (1 + adjustmentPercent / 100m), 2, MidpointRounding.AwayFromZero); var ok = adminData.UpdateProduct(productCode, name.Trim(), category, listPrice, salePrice, description?.Trim()); if (ok) LogAction("Sản phẩm", productCode, "Cập nhật sản phẩm", "Thông tin trước đó", "Thông tin mới", $"Niêm yết {listPrice:N0} ₫; bán {salePrice:N0} ₫"); TempData[ok ? "AdminNotice" : "AdminError"] = ok ? $"Đã cập nhật sản phẩm; giá bán mới {salePrice:N0} ₫." : "Không tìm thấy sản phẩm hoặc danh mục."; }
+        catch (Microsoft.Data.SqlClient.SqlException) { TempData["AdminError"] = "Không cập nhật được sản phẩm. Hãy kiểm tra thông tin."; }
+        return RedirectToAction(nameof(Products));
+    }
+
     [HttpGet("Customers")]
-    public IActionResult Customers() => Section("Tài khoản khách hàng", "Tra cứu tài khoản và trạng thái khóa/mở khóa.",
-        ["Mã khách", "Họ tên", "Email", "Trạng thái"], adminData.GetCustomers());
+    public IActionResult Customers() => View("Customers", adminData.GetCustomers());
+
+    [HttpGet("History")]
+    public IActionResult History() => Section("Lịch sử thao tác", "Nhật ký chỉ ghi thêm; thao tác từ chối, hủy và thay đổi trạng thái được giữ để tra cứu.",
+        ["Thời gian", "Người thao tác", "Loại", "Mã đối tượng", "Thao tác", "Trạng thái trước", "Trạng thái sau", "Ghi chú"], adminData.GetAuditHistory());
+
 
     [HttpGet("Orders")]
     public IActionResult Orders() => Section("Quản lý đơn hàng", "Duyệt đơn, theo dõi phương thức thanh toán và trạng thái đơn.",
         ["Mã đơn", "Khách hàng", "Thanh toán", "Trạng thái", "Ngày đặt"], adminData.GetOrders());
 
     [HttpGet("Inventory")]
-    public IActionResult Inventory()
-    {
-        var products = catalog.GetProducts();
-        return Section("Tồn kho", "Số lượng tồn hiện tại đọc từ bảng Products trong SmartShop.",
-            ["Mã sản phẩm", "Sản phẩm", "Tồn hiện tại", "Tình trạng"],
-            products.Select(p => new[] { p.Code, p.Name, p.Stock.ToString(), p.Stock < 10 ? "Sắp hết" : "Còn hàng" }).ToArray(),
-            [("Mặt hàng", products.Count.ToString(), "Đọc từ SQL Server")]);
-    }
+    public IActionResult Inventory() => View("Inventory", adminData.GetInventory());
 
     [HttpGet("Receipts")]
-    public IActionResult Receipts() => Section("Phiếu nhập hàng", "Phiếu nhập và chi phí theo dữ liệu đã ghi nhận trong SQL Server.",
-        ["Mã phiếu", "Nhà cung cấp", "Ngày nhập", "Tổng chi phí", "Trạng thái"], adminData.GetReceipts());
+    public IActionResult Receipts()
+    {
+        ViewBag.Suppliers = adminData.GetSuppliers();
+        ViewBag.Products = adminData.GetInventory();
+        ViewBag.RequestKey = Guid.NewGuid();
+        return Section("Phiếu nhập hàng", "Ghi nhận hàng từ nhà cung cấp; tồn kho và lịch sử biến động được lưu cùng giao dịch.",
+            ["Mã phiếu", "Nhà cung cấp", "Ngày nhập", "Tổng chi phí", "Trạng thái"], adminData.GetReceipts());
+    }
 
     [HttpGet("Adjustments")]
     public IActionResult Adjustments() => Section("Điều chỉnh tồn kho", "Lịch sử điều chỉnh theo số kiểm kê thực tế và lý do.",
         ["Mã phiếu", "Sản phẩm", "Tồn hệ thống", "Tồn kiểm kê", "Thay đổi", "Lý do"], adminData.GetAdjustments());
+
+
+    [HttpPost("Customers/Lock")]
+    [ValidateAntiForgeryToken]
+    public IActionResult SetCustomerLock(string customerCode, bool locked)
+    {
+        var changed = adminData.SetCustomerLocked(customerCode, locked);
+        if (changed) LogAction("Khách hàng", customerCode, locked ? "Khóa tài khoản" : "Mở khóa tài khoản", locked ? "Hoạt động" : "Đang khóa", locked ? "Đang khóa" : "Hoạt động", null);
+        TempData[changed ? "AdminNotice" : "AdminError"] = changed
+            ? (locked ? $"Đã khóa tài khoản {customerCode}; trạng thái đã cập nhật." : $"Đã mở khóa tài khoản {customerCode}; trạng thái đã cập nhật.")
+            : "Không tìm thấy tài khoản khách hàng.";
+        return RedirectToAction(nameof(Customers));
+    }
+
+    [HttpPost("Receipts")]
+    [ValidateAntiForgeryToken]
+    public IActionResult CreateReceipt(Guid requestKey, string supplierCode, string productCode, int quantity, decimal unitCost, DateTime receivedAt)
+    {
+        if (quantity <= 0 || unitCost < 0 || receivedAt > DateTime.Now)
+        {
+            TempData["AdminError"] = "Vui lòng nhập số lượng dương, đơn giá không âm và ngày nhập hợp lệ.";
+            return RedirectToAction(nameof(Receipts));
+        }
+        try
+        {
+            var code = adminData.RecordReceipt(requestKey, supplierCode.Trim(), productCode.Trim(), quantity, unitCost, receivedAt);
+            LogAction("Phiếu nhập", code ?? "", "Tạo phiếu nhập", "Chưa có", "Chờ duyệt", $"{productCode}, SL {quantity}, giá nhập {unitCost:N0} ₫");
+            TempData["AdminNotice"] = $"Đã tạo phiếu nhập {code} ở trạng thái Chờ duyệt. Tồn kho chưa thay đổi.";
+        }
+        catch (Microsoft.Data.SqlClient.SqlException)
+        {
+            TempData["AdminError"] = "Không thể ghi phiếu nhập. Hãy kiểm tra mã nhà cung cấp, mã sản phẩm và tải lại trang.";
+        }
+        return RedirectToAction(nameof(Receipts));
+    }
+
+    [HttpPost("Receipts/Review")]
+    [ValidateAntiForgeryToken]
+    public IActionResult ReviewReceipt(string receiptCode, bool approve)
+    {
+        try { var ok = adminData.ReviewReceipt(receiptCode, approve); if (ok) LogAction("Phiếu nhập", receiptCode, approve ? "Duyệt phiếu" : "Từ chối phiếu", "Chờ duyệt", approve ? "Hoàn thành" : "Từ chối", approve ? "Đã cộng tồn kho." : "Phiếu vẫn được giữ; không cộng tồn."); TempData[ok ? "AdminNotice" : "AdminError"] = ok ? (approve ? $"Đã duyệt phiếu {receiptCode}; tồn kho đã tăng." : $"Đã từ chối phiếu {receiptCode}; phiếu vẫn được lưu trong lịch sử.") : "Phiếu không còn chờ duyệt."; }
+        catch (Microsoft.Data.SqlClient.SqlException) { TempData["AdminError"] = "Không thể xử lý phiếu nhập."; }
+        return RedirectToAction(nameof(Receipts));
+    }
+
+    [HttpPost("Orders/Action")]
+    [ValidateAntiForgeryToken]
+    public IActionResult OrderAction(string orderCode, string operation, string? bankReference, bool confirmCodPayment = false)
+    {
+        try
+        {
+            switch (operation)
+            {
+                case "approve": adminData.ApproveOrder(orderCode, bankReference); break;
+                case "ship": adminData.StartShipping(orderCode); break;
+                case "complete": adminData.CompleteOrder(orderCode, confirmCodPayment); break;
+                case "fail": adminData.FailOrder(orderCode); break;
+                case "cancel": adminData.CancelPendingOrder(orderCode); break;
+                case "restock": adminData.RestockFailedOrder(orderCode); break;
+                default: throw new ArgumentException("Thao tác đơn hàng không hợp lệ.");
+            }
+            var (from, to, details) = operation switch
+            {
+                "approve" => ("Chờ duyệt", "Đã duyệt", $"Thanh toán: {bankReference ?? "COD"}"),
+                "ship" => ("Đã duyệt", "Đang giao", "Đã trừ tồn kho"),
+                "complete" => ("Đang giao", "Hoàn thành", confirmCodPayment ? "Đã xác nhận thu COD" : "Đã hoàn tất giao hàng"),
+                "fail" => ("Đang giao", "Giao thất bại", "Chờ xác nhận hàng nhận lại"),
+                "cancel" => ("Chờ duyệt", "Đã hủy", "Đơn được giữ trong lịch sử"),
+                "restock" => ("Giao thất bại", "Đã nhận lại hàng", "Đã cộng lại tồn kho"),
+                _ => ("", "", "")
+            };
+            var actionName = operation switch { "approve" => "Duyệt đơn", "ship" => "Bắt đầu giao", "complete" => "Hoàn tất đơn", "fail" => "Giao thất bại", "cancel" => "Hủy đơn", "restock" => "Nhận lại hàng", _ => operation };
+            LogAction("Đơn hàng", orderCode, actionName, from, to, details);
+            TempData["AdminNotice"] = $"Đã cập nhật đơn {orderCode}.";
+        }
+        catch (Microsoft.Data.SqlClient.SqlException exception) { TempData["AdminError"] = exception.Number == 51021 ? "Tồn kho không đủ để giao đơn này." : "Thao tác không phù hợp với trạng thái đơn hiện tại."; }
+        return RedirectToAction(nameof(Orders));
+    }
+
+    [HttpPost("Inventory/Adjust")]
+    [ValidateAntiForgeryToken]
+    public IActionResult AdjustInventory(Guid requestKey, string productCode, int countedQuantity, int stockBefore, string reason, string expectedVersion)
+    {
+        if (countedQuantity < 0 || string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > 300)
+        {
+            TempData["AdminError"] = "Số kiểm kê phải không âm và lý do cần có tối đa 300 ký tự.";
+            return RedirectToAction(nameof(Inventory));
+        }
+        try
+        {
+            var success = adminData.AdjustStock(requestKey, productCode.Trim(), countedQuantity, reason.Trim(), Convert.FromBase64String(expectedVersion));
+            if (success) LogAction("Tồn kho", productCode, "Điều chỉnh kiểm kê", stockBefore.ToString(), countedQuantity.ToString(), reason.Trim());
+            TempData[success ? "AdminNotice" : "AdminError"] = success
+                ? "Đã điều chỉnh tồn kho theo số kiểm kê."
+                : "Số kiểm kê trùng với tồn hiện tại; không phát sinh điều chỉnh.";
+        }
+        catch (Microsoft.Data.SqlClient.SqlException exception) when (exception.Number == 50013)
+        {
+            TempData["AdminError"] = "Tồn kho đã thay đổi trong lúc kiểm kê. Hãy tải lại số tồn rồi kiểm tra lại.";
+        }
+        catch (Exception exception) when (exception is FormatException or Microsoft.Data.SqlClient.SqlException)
+        {
+            TempData["AdminError"] = "Không thể điều chỉnh tồn kho. Hãy tải lại dữ liệu và thử lại.";
+        }
+        return RedirectToAction(nameof(Inventory));
+    }
 
     [HttpGet("Revenue")]
     public IActionResult Revenue(DateOnly? from, DateOnly? to)
@@ -113,4 +249,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
 
     private static string Period(DateOnly from, DateOnly to) => $"{from:dd/MM/yyyy} – {to:dd/MM/yyyy}";
     private static string Currency(decimal amount) => $"{amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))} ₫";
+
+    private void LogAction(string entityType, string entityCode, string action, string fromState, string toState, string? details) =>
+        adminData.LogAdminAction(User.Identity?.Name ?? "Admin", entityType, entityCode, action, fromState, toState, details);
 }

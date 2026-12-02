@@ -8,6 +8,20 @@ namespace SmartShop.Data;
 
 public sealed class SqlAccountRepository(string connectionString) : IAccountRepository
 {
+    public bool IsAccountActive(int accountId)
+    {
+        const string sql = """
+            SELECT CONVERT(BIT, CASE WHEN ua.IsActive = 1 AND (ua.CustomerId IS NULL OR c.Status = N'Hoạt động') THEN 1 ELSE 0 END)
+            FROM dbo.UserAccounts ua LEFT JOIN dbo.Customers c ON c.CustomerId = ua.CustomerId
+            WHERE ua.UserAccountId = @Id;
+            """;
+        using var connection = new SqlConnection(connectionString);
+        using var command = new SqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@Id", accountId);
+        connection.Open();
+        return command.ExecuteScalar() is true;
+    }
+
     public Account? FindByEmail(string email)
     {
         const string sql = """

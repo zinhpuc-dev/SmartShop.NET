@@ -1,26 +1,95 @@
 @model AdminSectionViewModel
-@{ ViewData["Title"] = Model.Title; ViewData["Page"] = Model.Title; }
+@{ ViewData["Title"] = Model.Title; ViewData["Page"] = Model.Title; var action = ViewContext.RouteData.Values["action"]?.ToString(); }
 <section class="admin-section-page">
-    <div class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / @Model.Title.ToUpperInvariant()</div><h1>@Model.Title</h1><p>@Model.Description</p></div></div>
-    @if (Model.Metrics.Length > 0)
+    <header class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / @Model.Title.ToUpperInvariant()</div><h1>@Model.Title</h1><p>@Model.Description</p></div></header>
+    @if (TempData["AdminNotice"] is string notice) { <p class="admin-alert success">@notice</p> }
+    @if (TempData["AdminError"] is string error) { <p class="admin-alert error">@error</p> }
+    @if (action == "Receipts")
     {
-        <section class="stats-grid section-stats">@foreach (var metric in Model.Metrics) { <article class="stat-card"><div class="stat-label">@metric.Label</div><b class="stat-value">@metric.Value</b><div class="stat-foot">@metric.Note</div></article> }</section>
+        <section class="admin-panel receipt-create"><h2>Tạo phiếu nhập</h2><p>Phiếu mới ở trạng thái Chờ duyệt. Tồn kho chỉ tăng sau khi Admin duyệt.</p>
+            <form method="post" action="/Admin/Receipts" class="admin-form-grid">
+                @Html.AntiForgeryToken()<input type="hidden" name="requestKey" value="@ViewBag.RequestKey" />
+                <label>Nhà cung cấp<select name="supplierCode" required>@foreach (var s in (IReadOnlyList<string[]>)ViewBag.Suppliers) { <option value="@s[0]">@s[0] — @s[1]</option> }</select></label>
+                <label>Sản phẩm<select name="productCode" required>@foreach (var p in (IReadOnlyList<string[]>)ViewBag.Products) { <option value="@p[0]">@p[0] — @p[1]</option> }</select></label>
+                <label>Số lượng<input type="number" name="quantity" min="1" required /></label>
+                <label>Đơn giá nhập (₫)<input type="text" data-thousands-input inputmode="numeric" pattern="[0-9.]*" placeholder="20.000.000" autocomplete="off" required /><input type="hidden" name="unitCost" value="" /></label>
+                <label>Ngày nhập<input type="datetime-local" name="receivedAt" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required /></label><button class="button button-dark" type="submit">Tạo phiếu chờ duyệt</button>
+            </form>
+        </section>
     }
-    @if (ViewContext.RouteData.Values["action"]?.ToString() is "Revenue" or "PurchaseCosts" or "Difference")
-    {
-        <form class="admin-filter-bar" method="get"><label>Từ ngày <input type="date" name="from" value="@Model.From" /></label><label>Đến ngày <input type="date" name="to" value="@Model.To" /></label><button class="button button-dark" type="submit">Xem báo cáo</button></form>
-    }
-    <section class="admin-panel section-table-panel">
-        <div class="panel-heading"><div><h2>@Model.Title</h2><p>@Model.Rows.Length dòng dữ liệu</p></div>
-            @if (ViewContext.RouteData.Values["action"]?.ToString() == "Orders") { <div class="admin-filter-tabs"><a class="selected" href="/Admin/Orders">Tất cả</a><a href="/Admin/Orders?status=pending">Chờ duyệt</a><a href="/Admin/Orders?status=cancel">Chờ hủy</a></div> }
-        </div>
-        <div class="inventory-table admin-generic-table">
-            <div class="inventory-head" style="--column-count:@Model.Columns.Length">@foreach (var column in Model.Columns) { <span>@column.ToUpperInvariant()</span> }</div>
-            @foreach (var row in Model.Rows)
+    @if (Model.Metrics.Length > 0) { <section class="stats-grid section-stats">@foreach (var m in Model.Metrics) { <article class="stat-card"><div class="stat-label">@m.Label</div><b class="stat-value">@m.Value</b><div class="stat-foot">@m.Note</div></article> }</section> }
+    @if (action is "Revenue" or "PurchaseCosts" or "Difference") { <form class="admin-filter-bar" method="get"><label>Từ ngày<input type="date" name="from" value="@Model.From" /></label><label>Đến ngày<input type="date" name="to" value="@Model.To" /></label><button class="button button-dark" type="submit">Xem báo cáo</button></form> }
+    <section class="admin-panel section-table-panel"><div class="panel-heading"><div><h2>@Model.Title</h2><p>@Model.Rows.Length dòng dữ liệu</p></div></div>
+        <div class="admin-table-scroll"><table class="admin-data-table"><thead><tr>@foreach (var c in Model.Columns) { <th>@c</th> }@if (action == "Orders") { <th>Thanh toán / hàng hoàn</th> }@if (action is "Receipts" or "Orders") { <th>Thao tác tiếp theo</th> }</tr></thead><tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr>
+            @for (var i = 0; i < row.Length; i++) { <td>@if (action == "Orders" && i == 3) { <span class="order-state">@row[i]</span> } else { @row[i] }</td> }
+            @if (action == "Receipts")
             {
-                <div class="inventory-row" style="--column-count:@Model.Columns.Length">@foreach (var cell in row) { <span>@cell</span> }</div>
+                <td>
+                    @if (row[4] == "Chờ duyệt")
+                    {
+                        <div class="row-actions"><form method="post" action="/Admin/Receipts/Review">@Html.AntiForgeryToken()<input type="hidden" name="receiptCode" value="@row[0]"/><input type="hidden" name="approve" value="true"/><button class="button button-dark" type="submit">Duyệt · cộng tồn</button></form><form method="post" action="/Admin/Receipts/Review">@Html.AntiForgeryToken()<input type="hidden" name="receiptCode" value="@row[0]"/><input type="hidden" name="approve" value="false"/><button class="button button-subtle" type="submit">Từ chối</button></form></div>
+                    }
+                    else if (row[4] == "Từ chối") { <span class="action-rejected">Đã từ chối · vẫn lưu lịch sử</span> }
+                    else if (row[4] == "Đã hủy") { <span class="action-rejected">Đã hủy · phiếu vẫn được lưu</span> }
+                    else { <span class="action-complete">Đã duyệt · tồn kho đã cộng</span> }
+                </td>
             }
-        </div>
-        <p class="admin-data-note">@Model.Notice</p>
+            @if (action == "Orders")
+            {
+                <td><div class="order-next-step">
+                @if (row[3] == "Chờ duyệt")
+                {
+                    <p class="action-hint">Kiểm tra đơn và thông tin thanh toán trước khi duyệt.</p>
+                    <div class="row-actions"><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="approve"/>@if (row[2] == "Chuyển khoản") { <input name="bankReference" maxlength="80" placeholder="Mã giao dịch" required /> }<button class="button button-dark" type="submit">Duyệt đơn</button></form><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="cancel"/><button class="button button-subtle" type="submit">Hủy đơn</button></form></div>
+                }
+                else if (row[3] == "Đã duyệt")
+                {
+                    <p class="action-hint">Bước tiếp theo trừ tồn kho và chuyển đơn sang giao hàng.</p><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="ship"/><button class="button button-dark" type="submit">Bắt đầu giao · trừ tồn</button></form>
+                }
+                else if (row[3] == "Đang giao")
+                {
+                    <p class="action-hint">Chỉ xác nhận hoàn tất sau khi giao hàng thành công.</p><div class="row-actions"><form class="order-complete-form" method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="complete"/>@if (row[2] == "COD") { <label class="check-confirm"><input type="checkbox" name="confirmCodPayment" value="true" required/> Đã thu COD</label> }<button class="button button-dark" type="submit">Xác nhận hoàn tất</button></form><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="fail"/><button class="button button-subtle" type="submit">Báo giao thất bại</button></form></div>
+                }
+                else if (row[3] == "Giao thất bại" && row[5] != "Đã nhận lại")
+                {
+                    <p class="action-hint">Chỉ nhận lại hàng còn bán được; xác nhận sẽ cộng lại tồn.</p><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="restock"/><button class="button button-subtle" type="submit">Xác nhận nhận lại hàng</button></form>
+                }
+                else if (row[3] == "Giao thất bại") { <span class="action-complete">Đã nhận lại hàng · tồn kho đã cập nhật</span> }
+                else if (row[3] == "Hoàn thành") { <span class="action-complete">Đơn đã hoàn thành · @row[5]</span> }
+                else { <span class="action-complete">Đơn đã hủy</span> }
+                </div></td>
+            }
+            </tr>
+        }
+        </tbody></table></div><p class="admin-data-note">@Model.Notice</p>
     </section>
 </section>
+@if (action == "Receipts")
+{
+    <script>
+    (() => {
+        const form = document.querySelector('.receipt-create form');
+        const display = form?.querySelector('[data-thousands-input]');
+        const value = form?.querySelector('[name="unitCost"]');
+        if (!display || !value) return;
+        const format = () => {
+            const caret = display.selectionStart ?? display.value.length;
+            const digitsBeforeCaret = display.value.slice(0, caret).replace(/\D/g, '').length;
+            const digits = display.value.replace(/\D/g, '');
+            display.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            value.value = digits;
+            let position = 0, seen = 0;
+            while (position < display.value.length && seen < digitsBeforeCaret) {
+                if (/\d/.test(display.value[position])) seen++;
+                position++;
+            }
+            display.setSelectionRange(position, position);
+        };
+        display.addEventListener('input', format);
+        form.addEventListener('submit', format);
+    })();
+    </script>
+}

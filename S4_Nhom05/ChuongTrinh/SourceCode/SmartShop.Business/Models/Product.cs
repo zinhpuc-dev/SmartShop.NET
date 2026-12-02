@@ -10,4 +10,7 @@ public sealed record Product(
     string Badge,
     string Tone,
     int Stock,
-    string Description);
+    string Description)
+{
+    public decimal? ListPrice { get; init; }
+}

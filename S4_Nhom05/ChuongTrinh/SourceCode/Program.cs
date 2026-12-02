@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
 using SmartShop.Business.Contracts;
 using SmartShop.Business.Services;
 using SmartShop.Data;
@@ -15,7 +17,7 @@ var connectionString = builder.Configuration.GetConnectionString("SmartShop")
 builder.Services.AddSingleton<IAccountRepository>(_ => new SqlAccountRepository(connectionString));
 builder.Services.AddSingleton<IProductRepository>(_ => new SqlProductRepository(connectionString));
 builder.Services.AddSingleton<IAdminRepository>(_ => new SqlAdminRepository(connectionString));
-builder.Services.AddSingleton<AuthenticationService>();
+builder.Services.AddSingleton<SmartShop.Business.Services.AuthenticationService>();
 builder.Services.AddSingleton<CatalogService>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -24,6 +26,15 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.Events = new CookieAuthenticationEvents
         {
+            OnValidatePrincipal = async context =>
+            {
+                var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(id, out var accountId) || !context.HttpContext.RequestServices.GetRequiredService<IAccountRepository>().IsAccountActive(accountId))
+                {
+                    context.RejectPrincipal();
+                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
+            },
             OnRedirectToLogin = context =>
             {
                 var loginPath = context.Request.Path.StartsWithSegments("/Admin") ? "/Admin/Login" : "/Account/Login";
@@ -40,6 +51,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+app.Services.GetRequiredService<IAdminRepository>().EnsureWorkflowSchema();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

@@ -1,0 +1,20 @@
+@model IReadOnlyList<string[]>
+@{ ViewData["Title"] = "Tài khoản khách hàng"; ViewData["Page"] = "Tài khoản khách hàng"; }
+<section class="admin-section-page">
+    <div class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / KHÁCH HÀNG</div><h1>Tài khoản khách hàng</h1><p>Tra cứu tài khoản và khóa hoặc mở khóa quyền đăng nhập.</p></div></div>
+    @if (TempData["AdminNotice"] is string notice) { <p class="admin-alert success">@notice</p> }
+    @if (TempData["AdminError"] is string error) { <p class="admin-alert error">@error</p> }
+    <section class="admin-panel section-table-panel"><div class="panel-heading"><div><h2>Danh sách khách hàng</h2><p>@Model.Count tài khoản</p></div></div>
+        <div class="inventory-table admin-generic-table">
+            <div class="inventory-head" style="--column-count:5"><span>MÃ KHÁCH</span><span>HỌ TÊN</span><span>EMAIL</span><span>TRẠNG THÁI</span><span>THAO TÁC</span></div>
+            @foreach (var row in Model)
+            {
+                var locked = string.Equals(row[3], "Đang khóa", StringComparison.OrdinalIgnoreCase);
+                <div class="inventory-row customer-admin-row" style="--column-count:5"><span>@row[0]</span><span>@row[1]</span><span>@row[2]</span><span><span class="customer-state @(locked ? "locked" : "active")">@(locked ? "Đang khóa" : "Đang hoạt động")</span></span>
+                    <span><form method="post" action="/Admin/Customers/Lock">@Html.AntiForgeryToken()<input type="hidden" name="customerCode" value="@row[0]" /><button class="button @(locked ? "button-subtle" : "button-dark")" type="submit" name="locked" value="@(locked ? "false" : "true")">@(locked ? "Mở khóa tài khoản" : "Khóa tài khoản")</button></form></span>
+                </div>
+            }
+        </div>
+        <p class="admin-data-note">Khóa tài khoản sẽ thu hồi quyền sử dụng phiên đăng nhập hiện tại.</p>
+    </section>
+</section>

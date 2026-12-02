@@ -70,6 +70,7 @@ IF OBJECT_ID(N'dbo.Products', N'U') IS NULL CREATE TABLE dbo.Products (
     CategoryId INT NOT NULL,
     ProductName NVARCHAR(160) NOT NULL,
     Description NVARCHAR(1000) NULL,
+    ListPrice DECIMAL(18,2) NOT NULL CONSTRAINT DF_Products_ListPrice DEFAULT 0,
     SalePrice DECIMAL(18,2) NOT NULL,
     CostPrice DECIMAL(18,2) NOT NULL CONSTRAINT DF_Products_CostPrice DEFAULT 0,
     StockQuantity INT NOT NULL CONSTRAINT DF_Products_StockQuantity DEFAULT 0,
@@ -83,6 +84,9 @@ IF OBJECT_ID(N'dbo.Products', N'U') IS NULL CREATE TABLE dbo.Products (
     CONSTRAINT CK_Products_CostPrice CHECK (CostPrice >= 0),
     CONSTRAINT CK_Products_StockQuantity CHECK (StockQuantity >= 0)
 );
+GO
+IF COL_LENGTH(N'dbo.Products', N'ListPrice') IS NULL EXEC(N'ALTER TABLE dbo.Products ADD ListPrice DECIMAL(18,2) NOT NULL CONSTRAINT DF_Products_ListPrice DEFAULT(0) WITH VALUES');
+EXEC(N'UPDATE dbo.Products SET ListPrice=SalePrice WHERE ListPrice=0 AND SalePrice>0');
 GO
 IF COL_LENGTH(N'dbo.Products', N'StockVersion') IS NULL
     ALTER TABLE dbo.Products ADD StockVersion ROWVERSION NOT NULL;
@@ -110,13 +114,25 @@ IF OBJECT_ID(N'dbo.Orders', N'U') IS NULL CREATE TABLE dbo.Orders (
     AddressId INT NULL,
     Status NVARCHAR(30) NOT NULL CONSTRAINT DF_Orders_Status DEFAULT N'Chờ duyệt',
     PaymentMethod NVARCHAR(30) NOT NULL,
+    PaymentStatus NVARCHAR(20) NOT NULL CONSTRAINT DF_Orders_PaymentStatus DEFAULT N'Chưa thu',
+    BankTransactionCode VARCHAR(80) NULL,
+    StockReturnedAt DATETIME2(0) NULL,
     OrderDate DATETIME2(0) NOT NULL CONSTRAINT DF_Orders_OrderDate DEFAULT SYSUTCDATETIME(),
     Note NVARCHAR(500) NULL,
     CONSTRAINT FK_Orders_Customers FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId),
     CONSTRAINT FK_Orders_Addresses FOREIGN KEY (AddressId) REFERENCES dbo.Addresses(AddressId),
-    CONSTRAINT CK_Orders_Status CHECK (Status IN (N'Chờ duyệt', N'Đang giao', N'Hoàn thành', N'Đã hủy', N'Giao thất bại')),
+    CONSTRAINT CK_Orders_Status CHECK (Status IN (N'Chờ duyệt', N'Đã duyệt', N'Đang giao', N'Hoàn thành', N'Đã hủy', N'Giao thất bại')),
+    CONSTRAINT CK_Orders_PaymentStatus CHECK (PaymentStatus IN (N'Chưa thu', N'Đã thu')),
     CONSTRAINT CK_Orders_PaymentMethod CHECK (PaymentMethod IN (N'COD', N'Chuyển khoản'))
 );
+GO
+IF COL_LENGTH(N'dbo.Orders', N'PaymentStatus') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD PaymentStatus NVARCHAR(20) NOT NULL CONSTRAINT DF_Orders_PaymentStatus DEFAULT N''Chưa thu'' WITH VALUES');
+IF COL_LENGTH(N'dbo.Orders', N'BankTransactionCode') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD BankTransactionCode VARCHAR(80) NULL');
+IF COL_LENGTH(N'dbo.Orders', N'StockReturnedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReturnedAt DATETIME2(0) NULL');
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Orders_Status' AND parent_object_id=OBJECT_ID(N'dbo.Orders')) EXEC(N'ALTER TABLE dbo.Orders DROP CONSTRAINT CK_Orders_Status');
+EXEC(N'ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_Status CHECK (Status IN (N''Chờ duyệt'', N''Đã duyệt'', N''Đang giao'', N''Hoàn thành'', N''Đã hủy'', N''Giao thất bại''))');
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Orders_PaymentStatus' AND parent_object_id=OBJECT_ID(N'dbo.Orders'))
+    EXEC(N'ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_PaymentStatus CHECK (PaymentStatus IN (N''Chưa thu'', N''Đã thu''))');
 GO
 IF OBJECT_ID(N'dbo.OrderDetails', N'U') IS NULL CREATE TABLE dbo.OrderDetails (
     OrderDetailId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_OrderDetails PRIMARY KEY,
@@ -142,7 +158,22 @@ IF OBJECT_ID(N'dbo.Receipts', N'U') IS NULL CREATE TABLE dbo.Receipts (
     CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_Receipts_CreatedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT UQ_Receipts_RequestKey UNIQUE (RequestKey),
     CONSTRAINT FK_Receipts_Suppliers FOREIGN KEY (SupplierId) REFERENCES dbo.Suppliers(SupplierId),
-    CONSTRAINT CK_Receipts_Status CHECK (Status IN (N'Chờ duyệt', N'Hoàn thành', N'Đã hủy'))
+    CONSTRAINT CK_Receipts_Status CHECK (Status IN (N'Chờ duyệt', N'Hoàn thành', N'Đã hủy', N'Từ chối'))
+);
+GO
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Receipts_Status' AND parent_object_id=OBJECT_ID(N'dbo.Receipts')) EXEC(N'ALTER TABLE dbo.Receipts DROP CONSTRAINT CK_Receipts_Status');
+EXEC(N'ALTER TABLE dbo.Receipts ADD CONSTRAINT CK_Receipts_Status CHECK (Status IN (N''Chờ duyệt'', N''Hoàn thành'', N''Đã hủy'', N''Từ chối''))');
+GO
+IF OBJECT_ID(N'dbo.AdminAuditLogs', N'U') IS NULL CREATE TABLE dbo.AdminAuditLogs (
+    AdminAuditLogId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_AdminAuditLogs PRIMARY KEY,
+    OccurredAt DATETIME2(0) NOT NULL CONSTRAINT DF_AdminAuditLogs_OccurredAt DEFAULT SYSUTCDATETIME(),
+    Actor NVARCHAR(120) NOT NULL,
+    EntityType NVARCHAR(40) NOT NULL,
+    EntityCode NVARCHAR(40) NOT NULL,
+    Action NVARCHAR(80) NOT NULL,
+    FromState NVARCHAR(100) NOT NULL,
+    ToState NVARCHAR(100) NOT NULL,
+    Details NVARCHAR(500) NULL
 );
 GO
 IF OBJECT_ID(N'dbo.ReceiptDetails', N'U') IS NULL CREATE TABLE dbo.ReceiptDetails (
@@ -268,8 +299,8 @@ END;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Products)
-INSERT dbo.Products (ProductCode, CategoryId, ProductName, Description, SalePrice, CostPrice, StockQuantity, ImageUrl)
-SELECT v.ProductCode, c.CategoryId, v.ProductName, NULL, v.SalePrice, v.CostPrice, v.StockQuantity, NULL
+INSERT dbo.Products (ProductCode, CategoryId, ProductName, Description, ListPrice, SalePrice, CostPrice, StockQuantity, ImageUrl)
+SELECT v.ProductCode, c.CategoryId, v.ProductName, NULL, v.SalePrice, v.SalePrice, v.CostPrice, v.StockQuantity, NULL
 FROM (VALUES
 ('SP001',N'Âm thanh',N'Tai nghe Sony WH-1000XM5',8490000,6112800,18),('SP002',N'Điện thoại',N'Apple iPhone 16',21990000,15832800,12),('SP003',N'Laptop',N'Laptop ASUS Zenbook',28990000,20872800,7),('SP004',N'Phụ kiện',N'Chuột Logitech MX Master 3S',2390000,1720800,32),('SP005',N'Tablet',N'Samsung Galaxy Tab S9',16990000,12232800,9),('SP006',N'Âm thanh',N'Loa JBL Charge 5',3490000,2512800,25),
 ('SP007',N'Laptop',N'Apple MacBook Air M3',27990000,20152800,11),('SP008',N'Laptop',N'Dell Inspiron 14',18990000,13672800,14),('SP009',N'Laptop',N'Lenovo ThinkPad E14',21900000,15768000,8),('SP010',N'Laptop',N'ASUS Vivobook 15 OLED',16990000,12232800,16),

@@ -7,7 +7,7 @@ namespace SmartShop.Data;
 public sealed class SqlProductRepository(string connectionString) : IProductRepository
 {
     private const string ProductSql = """
-        SELECT p.ProductCode, p.ProductName, c.CategoryName, p.SalePrice, p.StockQuantity,
+        SELECT p.ProductCode, p.ProductName, c.CategoryName, p.ListPrice, p.SalePrice, p.StockQuantity,
                p.ImageUrl, p.Description
         FROM dbo.Products AS p
         INNER JOIN dbo.Categories AS c ON c.CategoryId = p.CategoryId
@@ -26,18 +26,19 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
         while (reader.Read())
         {
             var category = reader.GetString(2);
-            var stock = reader.GetInt32(4);
+            var stock = reader.GetInt32(5);
             products.Add(new Product(
                 reader.GetString(0).Trim(),
                 reader.GetString(1),
                 category,
-                reader.GetDecimal(3),
-                null,
-                reader.IsDBNull(5) ? ImageFor(category) : reader.GetString(5),
+                reader.GetDecimal(4),
+                reader.GetDecimal(3) > reader.GetDecimal(4) ? reader.GetDecimal(3) : null,
+                reader.IsDBNull(6) ? ImageFor(category) : reader.GetString(6),
                 stock <= 5 ? "SẮP HẾT" : "SMARTSHOP",
                 ToneFor(category),
                 stock,
-                reader.IsDBNull(6) ? "" : reader.GetString(6)));
+                reader.IsDBNull(7) ? "" : reader.GetString(7))
+            { ListPrice = reader.GetDecimal(3) });
         }
 
         return products;
