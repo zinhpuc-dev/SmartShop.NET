@@ -111,7 +111,7 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                     stock.Parameters.AddWithValue("@Quantity", line.Quantity);
                     stock.Parameters.AddWithValue("@Warehouse", warehouseCode);
                     stock.Parameters.AddWithValue("@Product", line.Product);
-                    if (stock.ExecuteNonQuery() != 1) throw new InvalidOperationException($"Kho {selectedWarehouse} không đủ tồn cho sản phẩm {line.Product}.");
+                    if (stock.ExecuteNonQuery() != 1) throw new InvalidOperationException($"Kho {warehouseCode} không đủ tồn cho sản phẩm {line.Product}.");
                 }
             }
             using (MySqlCommand update = new("UPDATE DON_HANG SET TrangThai=@Status WHERE MaDH=@Code", connection, transaction))
