@@ -1,0 +1,23 @@
+@model IReadOnlyList<Product>
+@{ ViewData["Title"] = "Tổng quan"; ViewData["Page"] = "Tổng quan"; }
+<div class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> KHU VỰC ADMIN / TỔNG QUAN</div><h1>Tổng quan <em>cửa hàng.</em></h1><p>Truy cập các nghiệp vụ sản phẩm, khách hàng, đơn hàng, kho và thống kê theo báo cáo.</p></div><span class="admin-demo-tag">Kết nối SQL Server · dữ liệu SmartShop</span></div>
+<section class="stats-grid">
+    <article class="stat-card"><div class="stat-label">SẢN PHẨM</div><b class="stat-value">@Model.Count</b><div class="stat-foot">Đọc từ SQL Server</div></article>
+    <article class="stat-card"><div class="stat-label">ĐƠN CHỜ DUYỆT</div><b class="stat-value">@ViewBag.PendingOrderCount</b><div class="stat-foot">Đọc từ SQL Server</div></article>
+    <article class="stat-card"><div class="stat-label">TÀI KHOẢN KHÁCH</div><b class="stat-value">@ViewBag.CustomerCount</b><div class="stat-foot">Đọc từ SQL Server</div></article>
+    <article class="stat-card"><div class="stat-label">SẢN PHẨM TỒN THẤP</div><b class="stat-value">@Model.Count(p => p.Stock < 10)</b><div class="stat-foot">Tồn dưới 10 sản phẩm</div></article>
+</section>
+<section class="admin-panels admin-feature-panels">
+    <article class="admin-panel"><div class="panel-heading"><div><h2>Nghiệp vụ cửa hàng</h2><p>Các nhóm chức năng dành cho Admin</p></div></div>
+        <div class="admin-feature-links"><a asp-action="Products"><b>Sản phẩm</b><span>Xem, tạo và sửa thông tin sản phẩm →</span></a><a asp-action="Customers"><b>Tài khoản khách hàng</b><span>Tra cứu, khóa hoặc mở khóa →</span></a><a asp-action="Orders"><b>Đơn hàng</b><span>Duyệt, từ chối và cập nhật trạng thái →</span></a><a asp-action="Inventory"><b>Tồn kho</b><span>Kiểm tra tồn theo sản phẩm →</span></a><a asp-action="Receipts"><b>Phiếu nhập hàng</b><span>Ghi nhận nguồn hàng và chi phí nhập →</span></a><a asp-action="Adjustments"><b>Điều chỉnh tồn</b><span>Điều chỉnh theo số kiểm kê thực tế →</span></a></div>
+    </article>
+    <article class="admin-panel"><div class="panel-heading"><div><h2>Thống kê tài chính</h2><p>Theo cùng kỳ báo cáo</p></div></div>
+        <div class="admin-report-links"><a asp-action="Revenue">Doanh thu <span>→</span></a><a asp-action="PurchaseCosts">Chi phí nhập hàng <span>→</span></a><a asp-action="Difference">Chênh lệch thu–nhập <span>→</span></a></div>
+        <p class="admin-data-note">Chênh lệch thu–nhập không phải lợi nhuận; chưa tính giá vốn và chi phí vận hành.</p>
+    </article>
+</section>
+<section class="admin-panel inventory-panel"><div class="panel-heading"><div><h2>Tồn kho theo sản phẩm</h2><p>Số liệu mẫu từ danh sách sản phẩm</p></div><a class="text-link" asp-action="Inventory">Mở quản lý tồn kho →</a></div>
+    <div class="inventory-table"><div class="inventory-head"><span>SẢN PHẨM</span><span>MÃ SẢN PHẨM</span><span>TỒN KHO</span><span>TÌNH TRẠNG</span><span></span></div>
+    @foreach (var product in Model.Take(4)) { <div class="inventory-row"><div class="inventory-product"><div class="inventory-thumb @product.Tone"><img src="@product.Image" alt="@product.Name"/></div><b>@product.Name</b></div><span>@product.Code</span><span class="inventory-qty @(product.Stock < 10 ? "low" : "")">@product.Stock <small>sản phẩm</small></span><span class="status-pill @(product.Stock < 10 ? "low-stock" : "in-stock")">@(product.Stock < 10 ? "Sắp hết" : "Còn hàng")</span><span></span></div> }
+    </div>
+</section>

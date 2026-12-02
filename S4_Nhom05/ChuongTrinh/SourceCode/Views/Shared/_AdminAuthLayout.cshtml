@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080c12" />
+    <title>@ViewData["Title"] · SmartShop Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/csharp-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+</head>
+<body class="auth-page admin-auth-page">
+    <header class="auth-header"><span class="brand"><span class="brand-icon">S</span>Smart<span>Shop</span><small>ADMIN PORTAL</small></span><span class="admin-role-pill">CỔNG QUẢN TRỊ</span></header>
+    <main class="auth-main">@RenderBody()</main>
+</body>
+</html>

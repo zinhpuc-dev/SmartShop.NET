@@ -1,0 +1,26 @@
+@model AdminSectionViewModel
+@{ ViewData["Title"] = Model.Title; ViewData["Page"] = Model.Title; }
+<section class="admin-section-page">
+    <div class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / @Model.Title.ToUpperInvariant()</div><h1>@Model.Title</h1><p>@Model.Description</p></div></div>
+    @if (Model.Metrics.Length > 0)
+    {
+        <section class="stats-grid section-stats">@foreach (var metric in Model.Metrics) { <article class="stat-card"><div class="stat-label">@metric.Label</div><b class="stat-value">@metric.Value</b><div class="stat-foot">@metric.Note</div></article> }</section>
+    }
+    @if (ViewContext.RouteData.Values["action"]?.ToString() is "Revenue" or "PurchaseCosts" or "Difference")
+    {
+        <form class="admin-filter-bar" method="get"><label>Từ ngày <input type="date" name="from" value="@Model.From" /></label><label>Đến ngày <input type="date" name="to" value="@Model.To" /></label><button class="button button-dark" type="submit">Xem báo cáo</button></form>
+    }
+    <section class="admin-panel section-table-panel">
+        <div class="panel-heading"><div><h2>@Model.Title</h2><p>@Model.Rows.Length dòng dữ liệu</p></div>
+            @if (ViewContext.RouteData.Values["action"]?.ToString() == "Orders") { <div class="admin-filter-tabs"><a class="selected" href="/Admin/Orders">Tất cả</a><a href="/Admin/Orders?status=pending">Chờ duyệt</a><a href="/Admin/Orders?status=cancel">Chờ hủy</a></div> }
+        </div>
+        <div class="inventory-table admin-generic-table">
+            <div class="inventory-head" style="--column-count:@Model.Columns.Length">@foreach (var column in Model.Columns) { <span>@column.ToUpperInvariant()</span> }</div>
+            @foreach (var row in Model.Rows)
+            {
+                <div class="inventory-row" style="--column-count:@Model.Columns.Length">@foreach (var cell in row) { <span>@cell</span> }</div>
+            }
+        </div>
+        <p class="admin-data-note">@Model.Notice</p>
+    </section>
+</section>

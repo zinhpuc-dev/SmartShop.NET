@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080c12" />
+    <title>@ViewData["Title"] — SmartShop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/csharp-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="announcement">Thanh toán COD hoặc chuyển khoản thủ công <span>•</span> Khu vực Customer và Admin riêng biệt</div>
+    <header class="site-header">
+        <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-icon">S</span>Smart<span>Shop</span><small>TECHNOLOGY STORE</small></a>
+        <form class="search-box" asp-controller="Home" asp-action="Products" method="get"><span>⌕</span><input name="q" placeholder="Bạn đang tìm sản phẩm gì?" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></form>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="account-menu">
+                <span class="account-name">♙ @User.Identity.Name<small>@(User.IsInRole(AccountRoles.Admin) ? "Admin" : "Khách hàng")</small></span>
+                @if (User.IsInRole(AccountRoles.Admin)) { <a class="header-link" asp-controller="Admin" asp-action="Index">Quản trị</a> }
+                <form asp-controller="Account" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button class="header-link" type="submit">Đăng xuất</button></form>
+            </div>
+        }
+        else
+        {
+            <a class="header-link" asp-controller="Account" asp-action="Login">Đăng nhập khách hàng</a>
+            <a class="admin-entry-link" href="/Admin/Login">Cổng Admin ↗</a>
+        }
+        @if (User.IsInRole(AccountRoles.Customer))
+        {
+            <a class="cart-button" asp-controller="Home" asp-action="Cart">♧ <span>Giỏ hàng</span></a>
+        }
+        <button class="theme-toggle" type="button" aria-label="Giao diện tối">☾</button>
+    </header>
+    <div class="shell customer-shell">
+        <aside class="customer-sidebar">
+            <div class="nav-caption">KHU VỰC KHÁCH HÀNG</div>
+            <a class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index"><span>⌂</span>Trang chủ</a>
+            <a class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Products" ? "active" : "")" asp-controller="Home" asp-action="Products"><span>▦</span>Sản phẩm</a>
+            @if (User.IsInRole(AccountRoles.Customer))
+            {
+                <a class="nav-item" asp-controller="Home" asp-action="Orders"><span>▤</span>Đơn hàng của tôi</a>
+                <a class="nav-item" asp-controller="Home" asp-action="Cart"><span>♧</span>Giỏ hàng</a>
+            }
+            else if (User.IsInRole(AccountRoles.Admin))
+            {
+                <a class="nav-item" asp-controller="Admin" asp-action="Index"><span>◫</span>Khu vực Admin</a>
+            }
+            else
+            {
+                <a class="nav-item" asp-controller="Account" asp-action="Login"><span>♙</span>Đăng nhập</a>
+                <a class="nav-item" asp-controller="Account" asp-action="Register"><span>＋</span>Tạo tài khoản</a>
+            }
+            <div class="nav-caption category-caption">DANH MỤC SẢN PHẨM</div>
+            <a class="nav-item" href="/Home/Products?category=Âm%20thanh"><span>♫</span>Âm thanh</a>
+            <a class="nav-item" href="/Home/Products?category=Máy%20ảnh"><span>▣</span>Máy ảnh</a>
+            <a class="nav-item" href="/Home/Products?category=Phụ%20kiện"><span>⌘</span>Phụ kiện</a>
+            <a class="nav-item" href="/Home/Products?category=Máy%20tính%20bảng"><span>▯</span>Máy tính bảng</a>
+            <div class="sidebar-bottom"><div class="help-card"><span>✧</span><strong>Cần tư vấn thêm?</strong><p>Mình luôn sẵn sàng hỗ trợ bạn.</p><a href="mailto:zinhpuc@gmail.com">Trung tâm hỗ trợ ↗</a></div><small>© 2026 SmartShop · Khu vực khách hàng</small></div>
+        </aside>
+        <main>
+            <div class="breadcrumbs">SmartShop <span>/</span> @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "Trang chủ" : ViewData["Title"])</div>
+            @RenderBody()
+            <footer><span class="brand-small">S <b>SmartShop</b></span><span>Công nghệ trong tầm tay.</span><small>Giao diện Razor theo báo cáo nhóm 05</small></footer>
+        </main>
+    </div>
+    <nav class="mobile-nav" aria-label="Điều hướng khách hàng">
+        <a asp-controller="Home" asp-action="Index">⌂<span>Trang chủ</span></a>
+        <a asp-controller="Home" asp-action="Products">▦<span>Sản phẩm</span></a>
+        @if (User.IsInRole(AccountRoles.Customer)) { <a asp-controller="Home" asp-action="Cart">♧<span>Giỏ hàng</span></a> }
+        @if (User.IsInRole(AccountRoles.Admin)) { <a asp-controller="Admin" asp-action="Index">◫<span>Admin</span></a> }
+        else if (User.IsInRole(AccountRoles.Customer)) { <a asp-controller="Home" asp-action="Orders">▤<span>Đơn hàng</span></a> }
+        else { <a asp-controller="Account" asp-action="Login">♙<span>Đăng nhập</span></a> }
+    </nav>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

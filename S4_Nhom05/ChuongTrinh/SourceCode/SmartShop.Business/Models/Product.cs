@@ -1,0 +1,13 @@
+namespace SmartShop.Business.Models;
+
+public sealed record Product(
+    string Code,
+    string Name,
+    string Category,
+    decimal Price,
+    decimal? OriginalPrice,
+    string Image,
+    string Badge,
+    string Tone,
+    int Stock,
+    string Description);

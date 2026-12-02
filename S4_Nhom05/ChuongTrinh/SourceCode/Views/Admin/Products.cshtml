@@ -1,0 +1,13 @@
+@model IReadOnlyList<Product>
+@{ ViewData["Title"] = "Sản phẩm"; ViewData["Page"] = "Sản phẩm"; }
+<div class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / SẢN PHẨM</div><h1>Quản lý <em>sản phẩm.</em></h1><p>Xem danh sách và thông tin sản phẩm. Sản phẩm mới khởi tạo tồn kho bằng 0 theo báo cáo.</p></div><button class="button button-dark admin-export" type="button" disabled>＋ <span>Thêm sản phẩm</span></button></div>
+<section class="admin-panel product-management">
+    <div class="product-toolbar"><form class="catalog-search" method="get"><span>⌕</span><input name="q" value="@ViewBag.Query" placeholder="Tìm theo tên hoặc mã sản phẩm"/><button type="submit">Tìm</button></form></div>
+    <div class="inventory-table"><div class="inventory-head product-admin-head"><span>SẢN PHẨM</span><span>MÃ SẢN PHẨM</span><span>GIÁ BÁN</span><span>TỒN KHO</span><span>TRẠNG THÁI</span><span></span></div>
+    @foreach (var product in Model)
+    {
+        <div class="inventory-row product-admin-row"><div class="inventory-product"><div class="inventory-thumb @product.Tone"><img src="@product.Image" alt="@product.Name"/></div><div><b>@product.Name</b><small>@product.Category</small></div></div><span>@product.Code</span><b>@ShopData.Vnd(product.Price)</b><span class="inventory-qty @(product.Stock < 10 ? "low" : "")">@product.Stock <small>sản phẩm</small></span><span class="status-pill in-stock">Đang bán</span><button type="button" class="admin-row-action" disabled aria-label="Sửa @product.Name">•••</button></div>
+    }
+    </div>
+    <p class="admin-data-note">Hiển thị @Model.Count sản phẩm đang lấy từ database SmartShop.</p>
+</section>

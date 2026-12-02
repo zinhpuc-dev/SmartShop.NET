@@ -1,0 +1,22 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Đăng nhập khách hàng"; }
+<div class="auth-layout">
+    <section class="auth-story">
+        <div class="auth-story-copy"><span class="eyebrow"><i></i> SMARTSHOP · KHU VỰC KHÁCH HÀNG</span><h1>Công nghệ<br />trong tầm tay.</h1><p>Đăng nhập để quản lý giỏ hàng, thông tin giao nhận và theo dõi đơn mua.</p></div>
+        <div class="auth-visual"><div class="auth-glow"></div><span class="auth-orbit orbit-a"></span><span class="auth-orbit orbit-b"></span><img src="https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=700&q=85" alt="Tai nghe SmartShop"/><b>S</b></div>
+        <div class="auth-story-foot"><span>✓ Tìm kiếm sản phẩm</span><span>✓ Theo dõi đơn hàng</span></div>
+    </section>
+    <section class="auth-form-area"><div class="auth-card">
+        <div class="auth-role-icon">C</div><span class="eyebrow"><i></i> ĐĂNG NHẬP KHÁCH HÀNG</span><h2>Chào mừng trở lại.</h2><p class="auth-subtitle">Tài khoản khách hàng dùng cho mua sắm và theo dõi đơn.</p>
+        @if (TempData["AccountNotice"] is string notice) { <div class="auth-notice">@notice</div> }
+        <form asp-action="Login" method="post" class="auth-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="auth-validation"></div>
+            <label asp-for="Email">Email</label><input asp-for="Email" autocomplete="username" placeholder="ten@email.com"/><span asp-validation-for="Email" class="field-error"></span>
+            <label asp-for="Password">Mật khẩu</label><input asp-for="Password" autocomplete="current-password" placeholder="Nhập mật khẩu"/><span asp-validation-for="Password" class="field-error"></span>
+            <div class="auth-form-row"><label class="remember"><input asp-for="RememberMe"/> Ghi nhớ đăng nhập</label><a asp-action="ForgotPassword">Quên mật khẩu?</a></div>
+            <button class="auth-submit" type="submit">Đăng nhập khách hàng <span>→</span></button>
+        </form>
+        <div class="auth-switch">Chưa có tài khoản? <a asp-action="Register">Đăng ký khách hàng</a></div>
+    </div></section>
+</div>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · SmartShop Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/csharp-theme.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <aside class="admin-sidebar">
+        <a class="brand" asp-controller="Admin" asp-action="Index"><span class="brand-mark">S</span><span>Smart<span>Shop</span><small>ADMINISTRATION</small></span></a>
+        <span class="sidebar-label">QUẢN TRỊ CỬA HÀNG</span>
+        <nav class="admin-nav">
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "selected" : "")" asp-controller="Admin" asp-action="Index"><span>◫</span> Tổng quan</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Products" ? "selected" : "")" asp-controller="Admin" asp-action="Products"><span>▦</span> Sản phẩm</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Customers" ? "selected" : "")" asp-controller="Admin" asp-action="Customers"><span>♙</span> Tài khoản khách hàng</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Orders" ? "selected" : "")" asp-controller="Admin" asp-action="Orders"><span>▤</span> Đơn hàng</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Inventory" ? "selected" : "")" asp-controller="Admin" asp-action="Inventory"><span>▧</span> Tồn kho</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Receipts" ? "selected" : "")" asp-controller="Admin" asp-action="Receipts"><span>＋</span> Phiếu nhập hàng</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Adjustments" ? "selected" : "")" asp-controller="Admin" asp-action="Adjustments"><span>↕</span> Điều chỉnh tồn</a>
+        </nav>
+        <span class="sidebar-label report-label">THỐNG KÊ</span>
+        <nav class="admin-nav">
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Revenue" ? "selected" : "")" asp-controller="Admin" asp-action="Revenue"><span>↗</span> Doanh thu</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "PurchaseCosts" ? "selected" : "")" asp-controller="Admin" asp-action="PurchaseCosts"><span>₫</span> Chi phí nhập hàng</a>
+            <a class="@(ViewContext.RouteData.Values["action"]?.ToString() == "Difference" ? "selected" : "")" asp-controller="Admin" asp-action="Difference"><span>∑</span> Chênh lệch thu–nhập</a>
+        </nav>
+        <div class="sidebar-help"><span>✳</span><b>SmartShop Admin</b><small>Quản trị cửa hàng theo các use case trong báo cáo.</small></div>
+        <div class="admin-user"><div class="admin-avatar">AD</div><span><b>@User.Identity?.Name</b><small>@User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value</small></span></div>
+    </aside>
+    <div class="admin-content">
+        <header class="admin-topbar">
+            <div><span class="admin-breadcrumb">SmartShop Admin</span><span class="admin-crumb-sep">/</span><b>@ViewData["Page"]</b></div>
+            <div class="admin-top-actions"><span class="admin-role-pill">ADMIN</span><form asp-controller="Account" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button class="admin-logout" type="submit">Đăng xuất</button></form></div>
+        </header>
+        <main class="admin-main">@RenderBody()</main>
+    </div>
+</body>
+</html>

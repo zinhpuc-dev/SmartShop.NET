@@ -237,6 +237,36 @@ SELECT CustomerId, FullName, Phone, N'12 Nguyễn Văn Bảo', N'Phường 4', N
 FROM dbo.Customers WHERE CustomerCode = 'KH001';
 GO
 
+/* Seed one address for each of the 30 demo customers. */
+INSERT dbo.Addresses (CustomerId, RecipientName, Phone, AddressLine, Ward, District, City, IsDefault)
+SELECT c.CustomerId, c.FullName, c.Phone,
+       CONCAT((c.CustomerId % 200) + 1, N' Nguyễn Văn Bảo'),
+       CASE c.CustomerId % 4 WHEN 0 THEN N'Phường 4' WHEN 1 THEN N'Phường 5' WHEN 2 THEN N'Phường 6' ELSE N'Phường 7' END,
+       CASE c.CustomerId % 3 WHEN 0 THEN N'Gò Vấp' WHEN 1 THEN N'Bình Thạnh' ELSE N'Tân Bình' END,
+       N'TP. Hồ Chí Minh', 1
+FROM dbo.Customers c
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Addresses a WHERE a.CustomerId = c.CustomerId);
+GO
+
+/* Thirty demo accounts: one Admin and 29 Customer accounts. The remaining
+   customer record can represent a guest checkout. All demo logins use
+   Admin123! and an ASP.NET Core Identity V3 PBKDF2 password hash. */
+IF NOT EXISTS (SELECT 1 FROM dbo.UserAccounts)
+BEGIN
+    DECLARE @demoPasswordHash NVARCHAR(500) = N'AQAAAAEAAdTAAAAAEBAhMkNUZXaHmKm6y9zt/g+CoEq6q9OJxykIJtJ3pLrv241K2nrSgsJuD9/Ny0QGiQ==';
+    DECLARE @adminRoleId INT = (SELECT RoleId FROM dbo.Roles WHERE RoleName = 'Admin');
+    DECLARE @customerRoleId INT = (SELECT RoleId FROM dbo.Roles WHERE RoleName = 'Customer');
+
+    INSERT dbo.UserAccounts (RoleId, CustomerId, Email, PasswordHash, IsActive)
+    VALUES (@adminRoleId, NULL, N'admin@smartshop.local', @demoPasswordHash, 1);
+
+    INSERT dbo.UserAccounts (RoleId, CustomerId, Email, PasswordHash, IsActive)
+    SELECT TOP (29) @customerRoleId, c.CustomerId, c.Email, @demoPasswordHash, 1
+    FROM dbo.Customers c
+    ORDER BY c.CustomerId;
+END;
+GO
+
 IF NOT EXISTS (SELECT 1 FROM dbo.Products)
 INSERT dbo.Products (ProductCode, CategoryId, ProductName, Description, SalePrice, CostPrice, StockQuantity, ImageUrl)
 SELECT v.ProductCode, c.CategoryId, v.ProductName, NULL, v.SalePrice, v.CostPrice, v.StockQuantity, NULL
@@ -342,10 +372,19 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_InventoryMovements_Or
     CREATE UNIQUE INDEX UX_InventoryMovements_OrderDetail ON dbo.InventoryMovements(OrderDetailId) WHERE OrderDetailId IS NOT NULL;
 GO
 
-/* Quick check: expected seed counts are 30 products/customers/orders/receipts/adjustments. */
-SELECT N'Products' AS Entity, COUNT_BIG(*) AS RecordCount FROM dbo.Products
+/* Quick count of all tables. Roles/categories/suppliers are fixed reference data;
+   transaction ledger rows are derived from completed receipts and adjustments. */
+SELECT N'Roles' AS Entity, COUNT_BIG(*) AS RecordCount FROM dbo.Roles
 UNION ALL SELECT N'Customers', COUNT_BIG(*) FROM dbo.Customers
+UNION ALL SELECT N'Categories', COUNT_BIG(*) FROM dbo.Categories
+UNION ALL SELECT N'Suppliers', COUNT_BIG(*) FROM dbo.Suppliers
+UNION ALL SELECT N'Addresses', COUNT_BIG(*) FROM dbo.Addresses
+UNION ALL SELECT N'Products', COUNT_BIG(*) FROM dbo.Products
+UNION ALL SELECT N'UserAccounts', COUNT_BIG(*) FROM dbo.UserAccounts
 UNION ALL SELECT N'Orders', COUNT_BIG(*) FROM dbo.Orders
+UNION ALL SELECT N'OrderDetails', COUNT_BIG(*) FROM dbo.OrderDetails
 UNION ALL SELECT N'Receipts', COUNT_BIG(*) FROM dbo.Receipts
-UNION ALL SELECT N'StockAdjustments', COUNT_BIG(*) FROM dbo.StockAdjustments;
+UNION ALL SELECT N'ReceiptDetails', COUNT_BIG(*) FROM dbo.ReceiptDetails
+UNION ALL SELECT N'StockAdjustments', COUNT_BIG(*) FROM dbo.StockAdjustments
+UNION ALL SELECT N'InventoryMovements', COUNT_BIG(*) FROM dbo.InventoryMovements;
 GO

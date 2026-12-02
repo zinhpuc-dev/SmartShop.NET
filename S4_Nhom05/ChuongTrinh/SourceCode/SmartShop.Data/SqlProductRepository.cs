@@ -1,0 +1,65 @@
+using Microsoft.Data.SqlClient;
+using SmartShop.Business.Contracts;
+using SmartShop.Business.Models;
+
+namespace SmartShop.Data;
+
+public sealed class SqlProductRepository(string connectionString) : IProductRepository
+{
+    private const string ProductSql = """
+        SELECT p.ProductCode, p.ProductName, c.CategoryName, p.SalePrice, p.StockQuantity,
+               p.ImageUrl, p.Description
+        FROM dbo.Products AS p
+        INNER JOIN dbo.Categories AS c ON c.CategoryId = p.CategoryId
+        WHERE p.IsActive = 1 AND c.IsActive = 1
+        ORDER BY p.ProductId DESC;
+        """;
+
+    public IReadOnlyList<Product> GetAll()
+    {
+        using var connection = new SqlConnection(connectionString);
+        using var command = new SqlCommand(ProductSql, connection);
+        connection.Open();
+
+        using var reader = command.ExecuteReader();
+        var products = new List<Product>();
+        while (reader.Read())
+        {
+            var category = reader.GetString(2);
+            var stock = reader.GetInt32(4);
+            products.Add(new Product(
+                reader.GetString(0).Trim(),
+                reader.GetString(1),
+                category,
+                reader.GetDecimal(3),
+                null,
+                reader.IsDBNull(5) ? ImageFor(category) : reader.GetString(5),
+                stock <= 5 ? "SẮP HẾT" : "SMARTSHOP",
+                ToneFor(category),
+                stock,
+                reader.IsDBNull(6) ? "" : reader.GetString(6)));
+        }
+
+        return products;
+    }
+
+    private static string ToneFor(string category) => category switch
+    {
+        "Âm thanh" => "lavender",
+        "Điện thoại" => "coral",
+        "Laptop" => "blue",
+        "Phụ kiện" => "cream",
+        "Tablet" => "sky",
+        _ => "sand"
+    };
+
+    private static string ImageFor(string category) => category switch
+    {
+        "Âm thanh" => "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=900&q=85",
+        "Điện thoại" => "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=85",
+        "Laptop" => "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=900&q=85",
+        "Phụ kiện" => "https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=900&q=85",
+        "Tablet" => "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=900&q=85",
+        _ => "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=900&q=85"
+    };
+}
