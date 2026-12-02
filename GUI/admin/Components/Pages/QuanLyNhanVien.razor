@@ -22,7 +22,7 @@
 <section class="panel">
     @if (loading)
     {
-        <p role="status">Đang tải nhân viên...</p>
+        <p class="loading-status" role="status">Đang tải nhân viên...</p>
     }
     else if (!string.IsNullOrEmpty(loadError))
     {

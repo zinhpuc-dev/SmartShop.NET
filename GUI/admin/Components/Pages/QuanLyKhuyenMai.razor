@@ -8,7 +8,7 @@
 <PageTitle>Khuyến mại và voucher — SmartShop</PageTitle>
 <div class="section-heading customer-heading"><div><div class="eyebrow red">SMARTSHOP / KHUYẾN MẠI</div><h1>Khuyến mại và voucher</h1><p class="subtitle">Quản lý chương trình khuyến mại và mã voucher.</p></div></div>
 @if (!string.IsNullOrEmpty(message)){<div class="customer-feedback @(failed ? "error" : "")" role="status">@message</div>}
-@if (loading) { <p role="status">Đang tải chương trình khuyến mại và voucher...</p> }
+@if (loading) { <p class="loading-status" role="status">Đang tải chương trình khuyến mại và voucher...</p> }
 else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError <button type="button" @onclick="TaiDuLieu">Thử lại</button></div> }
 <section class="panel">
     <h2>@(editingPromotion ? "Sửa chương trình" : "Tạo chương trình")</h2>

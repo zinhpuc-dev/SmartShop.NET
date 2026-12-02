@@ -141,7 +141,7 @@ header.admin-header{background:linear-gradient(110deg,#0b1018,#10131c 64%,#17101
 .admin-shell .status{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #285f4c;border-radius:999px;background:#10271f;color:#7ee0b5;font-size:10px;white-space:nowrap}
 .admin-shell .status.warning{border-color:#725a2d;background:#2d2414;color:#f1c876}
 .admin-shell [role=status]:not(.customer-feedback){display:flex;align-items:center;gap:12px;min-height:92px;margin:8px 0;padding:20px;border:1px solid #2c3544;border-radius:10px;background:linear-gradient(110deg,#111923,#0e141e);color:#aebbd0;font-size:12px}
-.admin-shell [role=status]:not(.customer-feedback)::before{content:"";width:18px;height:18px;flex:0 0 18px;border:2px solid #512335;border-top-color:#ff3858;border-radius:50%;animation:admin-spin .8s linear infinite}
+.admin-shell [role=status].loading-status::before{content:"";width:18px;height:18px;flex:0 0 18px;border:2px solid #512335;border-top-color:#ff3858;border-radius:50%;animation:admin-spin .8s linear infinite}
 .admin-shell .customer-feedback.error{background:linear-gradient(110deg,#321722,#1a131b);border-color:#713044;color:#ffc0cb}
 .admin-shell .customer-feedback.error button{margin-left:8px;padding:8px 12px;border:1px solid #8d3b52;border-radius:6px;background:#4a1d2b;color:#fff}
 .admin-shell .statistics-workspace{border-color:#3a2633;background:radial-gradient(ellipse at 90% 0%,#42162538,transparent 44%),linear-gradient(145deg,#121922,#0e141d)}
@@ -263,7 +263,7 @@ html[data-theme="light"] .admin-shell .status{color:#176344;border-color:#a8dfc7
 html[data-theme="light"] .admin-shell .status.warning{color:#80540b;border-color:#ecd49a;background:#fff7e3}
 html[data-theme="light"] .admin-shell .customer-feedback.error{color:#8a2438;background:#fff1f3;border-color:#f0c2cc}
 html[data-theme="light"] .admin-shell [role="status"]:not(.customer-feedback){color:#465267;background:#f8f9fc;border-color:#dce2eb}
-html[data-theme="light"] .admin-shell [role="status"]:not(.customer-feedback)::before{border-color:#f0c2cc;border-top-color:#e72b4b}
+html[data-theme="light"] .admin-shell [role="status"].loading-status::before{border-color:#f0c2cc;border-top-color:#e72b4b}
 html[data-theme="light"] .admin-shell .eyebrow.red,
 html[data-theme="light"] .admin-shell .red{color:#c51d3e}
 html[data-theme="light"] .admin-shell .primary,

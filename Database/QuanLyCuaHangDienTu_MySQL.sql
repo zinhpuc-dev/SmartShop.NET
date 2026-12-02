@@ -289,10 +289,7 @@ INSERT INTO `HOA_DON` (`MaHoaDon`, `MaDH`, `MaNV`, `NgayLapHoaDon`, `TongSoTienT
 ('HD000004', 'DH000004', 'NV000004', '2026-06-18 12:00:00', 15990000, 'Chuyển khoản', 'Đã thanh toán'),
 ('HD000005', 'DH000005', 'NV000005', '2026-08-11 12:00:00', 16990000, 'Tiền mặt', 'Đã thanh toán'),
 ('HD000006', 'DH000006', 'NV000006', '2026-10-06 12:00:00', 7990000, 'Chuyển khoản', 'Đã thanh toán'),
-('HD000007', 'DH000007', 'NV000007', '2026-11-20 12:00:00', 2490000, 'Tiền mặt', 'Đã thanh toán'),
-('HD000008', 'DH000008', 'NV000008', '2026-10-08 12:00:00', 2190000, 'Chuyển khoản', 'Đã thanh toán'),
-('HD000009', 'DH000009', 'NV000009', '2026-10-09 12:00:00', 5290000, 'Tiền mặt', 'Đã thanh toán'),
-('HD000010', 'DH000010', 'NV000010', '2026-10-10 12:00:00', 2190000, 'Chuyển khoản', 'Đã thanh toán');
+('HD000007', 'DH000007', 'NV000007', '2026-11-20 12:00:00', 2490000, 'Tiền mặt', 'Đã thanh toán');
 
 INSERT INTO `HOA_DON_KHUYEN_MAI` (`MaHoaDon`, `MaKM`, `MaVoucher`, `SoTienGiam`) VALUES
 ('HD000001', 'KM000001', 'VC000001', 0),
@@ -301,10 +298,7 @@ INSERT INTO `HOA_DON_KHUYEN_MAI` (`MaHoaDon`, `MaKM`, `MaVoucher`, `SoTienGiam`)
 ('HD000004', 'KM000004', 'VC000004', 0),
 ('HD000005', 'KM000005', 'VC000005', 0),
 ('HD000006', 'KM000006', 'VC000006', 0),
-('HD000007', 'KM000007', 'VC000007', 0),
-('HD000008', 'KM000008', 'VC000008', 0),
-('HD000009', 'KM000009', 'VC000009', 0),
-('HD000010', 'KM000010', 'VC000010', 0);
+('HD000007', 'KM000007', 'VC000007', 0);
 
 -- 36 bo don hang, hoa don va phieu nhap mau: moi thang tu 2023 den 2025.
 START TRANSACTION;
@@ -378,8 +372,22 @@ SELECT s.* FROM _DEMO_MONTHLY_TRANSACTIONS s
 WHERE NOT EXISTS (SELECT 1 FROM PHIEU_NHAP p WHERE p.MaPN=s.ReceiptCode);
 
 INSERT INTO DON_HANG (MaDH, MaKH, NgayLap, TrangThai, DiaChiGiaoHang, TongTien)
-SELECT OrderCode, CustomerCode, OrderDate, 'Đã giao', 'Địa chỉ giao hàng mẫu', UnitPrice * QuantitySold
+SELECT OrderCode, CustomerCode, OrderDate,
+    CASE MOD(MONTH(OrderDate)-1, 3)
+        WHEN 0 THEN 'Đã giao'
+        WHEN 1 THEN 'Hoàn thành'
+        ELSE 'Đang xử lý'
+    END,
+    'Địa chỉ giao hàng mẫu', UnitPrice * QuantitySold
 FROM _DEMO_NEW_ORDERS;
+
+UPDATE DON_HANG d
+JOIN _DEMO_MONTHLY_TRANSACTIONS s ON s.OrderCode=d.MaDH
+SET d.TrangThai = CASE MOD(MONTH(s.OrderDate)-1, 3)
+    WHEN 0 THEN 'Đã giao'
+    WHEN 1 THEN 'Hoàn thành'
+    ELSE 'Đang xử lý'
+END;
 
 INSERT INTO CHI_TIET_DON_HANG (MaDH, MaSP, SoLuongDat, DonGia, TyLeGiamGia, DonGiaThucTe, ThanhTien)
 SELECT s.OrderCode, s.ProductCode, s.QuantitySold, s.UnitPrice, 0, s.UnitPrice, s.UnitPrice * s.QuantitySold
@@ -390,7 +398,8 @@ WHERE NOT EXISTS (SELECT 1 FROM CHI_TIET_DON_HANG ct WHERE ct.MaDH=s.OrderCode A
 INSERT INTO HOA_DON (MaHoaDon, MaDH, MaNV, NgayLapHoaDon, TongSoTienThanhToan, PhuongThucThanhToan, TrangThai)
 SELECT s.InvoiceCode, s.OrderCode, s.EmployeeCode, s.InvoiceDate, s.UnitPrice * s.QuantitySold, s.PaymentMethod, 'Đã thanh toán'
 FROM _DEMO_MONTHLY_TRANSACTIONS s
-WHERE NOT EXISTS (SELECT 1 FROM HOA_DON h WHERE h.MaHoaDon=s.InvoiceCode OR h.MaDH=s.OrderCode);
+WHERE MOD(MONTH(s.OrderDate)-1, 3) <> 2
+  AND NOT EXISTS (SELECT 1 FROM HOA_DON h WHERE h.MaHoaDon=s.InvoiceCode OR h.MaDH=s.OrderCode);
 
 INSERT INTO PHIEU_NHAP (MaPN, MaNCC, MaKho, NgayNhap)
 SELECT s.ReceiptCode, CONCAT('N', LPAD(MOD(CAST(SUBSTRING(s.ProductCode, 3) AS UNSIGNED)-1, 10)+1, 5, '0')), 'K00001', s.ReceiptDate
@@ -406,7 +415,10 @@ CREATE TEMPORARY TABLE _DEMO_STOCK_DELTA AS
 SELECT ProductCode, SUM(Delta) AS Delta FROM (
     SELECT ProductCode, SUM(QuantityReceived) AS Delta FROM _DEMO_NEW_RECEIPTS GROUP BY ProductCode
     UNION ALL
-    SELECT ProductCode, -SUM(QuantitySold) AS Delta FROM _DEMO_NEW_ORDERS GROUP BY ProductCode
+    SELECT ProductCode, -SUM(QuantitySold) AS Delta
+    FROM _DEMO_NEW_ORDERS
+    WHERE MOD(MONTH(OrderDate)-1, 3) <> 2
+    GROUP BY ProductCode
 ) movements
 GROUP BY ProductCode;
 
@@ -421,15 +433,20 @@ DROP TEMPORARY TABLE _DEMO_MONTHLY_TRANSACTIONS;
 
 COMMIT;
 
-SELECT YEAR(NgayLap) AS Nam, QUARTER(NgayLap) AS Quy, COUNT(*) AS SoDonHoanThanh, SUM(TongTien) AS DoanhThu
+SELECT YEAR(NgayLap) AS Nam, QUARTER(NgayLap) AS Quy, COUNT(*) AS TongSoDon,
+       SUM(TrangThai IN ('Đã giao', 'Hoàn thành')) AS SoDonHoanThanh,
+       SUM(TrangThai='Đang xử lý') AS SoDonDangXuLy,
+       SUM(CASE WHEN TrangThai IN ('Đã giao', 'Hoàn thành') THEN TongTien ELSE 0 END) AS DoanhThu
 FROM DON_HANG
-WHERE TrangThai IN ('Đã giao', 'Hoàn thành') AND NgayLap >= '2023-01-01' AND NgayLap < '2026-01-01'
+WHERE NgayLap >= '2023-01-01' AND NgayLap < '2026-01-01'
 GROUP BY YEAR(NgayLap), QUARTER(NgayLap)
 ORDER BY Nam, Quy;
 
-SELECT YEAR(NgayLap) AS Nam, MONTH(NgayLap) AS Thang, COUNT(*) AS SoDon
+SELECT YEAR(NgayLap) AS Nam, MONTH(NgayLap) AS Thang, COUNT(*) AS TongSoDon,
+       SUM(TrangThai IN ('Đã giao', 'Hoàn thành')) AS SoDonHoanThanh,
+       SUM(TrangThai='Đang xử lý') AS SoDonDangXuLy
 FROM DON_HANG
-WHERE TrangThai IN ('Đã giao', 'Hoàn thành') AND NgayLap >= '2023-01-01' AND NgayLap < '2026-01-01'
+WHERE NgayLap >= '2023-01-01' AND NgayLap < '2026-01-01'
 GROUP BY YEAR(NgayLap), MONTH(NgayLap)
 ORDER BY Nam, Thang;
 

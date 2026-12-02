@@ -1,0 +1,132 @@
+@inject HoaDonBUS InvoiceService
+@inject INhanVienBUS NhanVienBUS
+@inject IJSRuntime JavaScript
+@inject ILogger<QuanLyHoaDon> Logger
+
+@if (!string.IsNullOrEmpty(successMessage)) { <div class="customer-feedback" role="status">@successMessage</div> }
+@if (!string.IsNullOrEmpty(actionError)) { <div class="customer-feedback error" role="alert">@actionError</div> }
+
+<section class="panel">
+    <h2>Hóa đơn</h2>
+    <h3>Lập hóa đơn</h3>
+    <div class="form-grid">
+        <label>Đơn đã giao
+            <select @bind="orderCode" disabled="@(!OrdersLoaded)">
+                <option value="">Chọn đơn hàng</option>
+                @foreach (var order in EligibleOrders)
+                {
+                    <option value="@order.Code">@order.Code — @order.CustomerName · @DinhDangTienTe.DinhDang(order.Total)</option>
+                }
+            </select>
+        </label>
+        <OChonNhanVien @bind-Value="employee" Disabled="@(!employeesLoaded)" />
+        <label>Phương thức thanh toán
+            <select @bind="paymentMethod"><option>Tiền mặt</option><option>Chuyển khoản</option><option>COD</option></select>
+        </label>
+        <button type="button" class="primary" @onclick="LapHoaDon" disabled="@(!CanIssueInvoice)">Lập hóa đơn</button>
+    </div>
+    @if (OrdersLoading) { <p class="loading-status" role="status">Đang tải đơn đủ điều kiện...</p> }
+    else if (OrdersLoaded && !EligibleOrders.Any())
+    {
+        <p class="customer-help">Chưa có đơn giao thành công nào chưa lập hóa đơn. Các đơn có mã hóa đơn đã được lập, hệ thống không tạo trùng.</p>
+    }
+    @if (!employeesLoaded) { <p class="customer-feedback error" role="alert">Chưa tải được nhân viên lập hóa đơn. <button type="button" @onclick="TaiNhanVien">Thử lại</button></p> }
+</section>
+
+<section class="panel">
+    <h2>Danh sách hóa đơn</h2>
+    @if (invoicesLoading) { <p class="loading-status" role="status">Đang tải hóa đơn...</p> }
+    else if (!invoicesLoaded) { <div class="customer-feedback error" role="alert">@invoiceError <button type="button" @onclick="TaiDuLieu">Thử lại</button></div> }
+    else
+    {
+        <BangDuLieu TItem="HoaDonDTO" Items="invoices" Label="Danh sách hóa đơn" ColumnCount="7" EmptyText="Chưa có hóa đơn.">
+            <Header><th scope="col">Hóa đơn</th><th scope="col">Đơn hàng</th><th scope="col">Nhân viên</th><th scope="col">Ngày lập</th><th scope="col">Sản phẩm</th><th scope="col">Tổng tiền</th><th scope="col">Thanh toán</th></Header>
+            <RowTemplate Context="invoice">
+                <td><strong>@invoice.Code</strong></td>
+                <td>@invoice.OrderCode</td>
+                <td>@invoice.EmployeeName <small>@invoice.EmployeeCode</small></td>
+                <td>@invoice.Created.ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@foreach (var line in invoice.Lines) { <small>@line.ProductName × @line.Quantity</small> }</td>
+                <td>@DinhDangTienTe.DinhDang(invoice.Total)</td>
+                <td><span class="status @(invoice.Status == "Đã thanh toán" ? "" : "warning")">@invoice.Status</span>
+                    <button type="button" class="text-button" @onclick="() => XuatHoaDonPdf(invoice)">Xuất PDF</button>
+                    @if (invoice.Status == "Chờ thanh toán") { <button type="button" @onclick="() => ThuTien(invoice)">Xác nhận đã thu</button> }
+                </td>
+            </RowTemplate>
+        </BangDuLieu>
+    }
+</section>
+
+@code {
+    [Parameter] public IReadOnlyList<DonHangQuanTriDTO> Orders { get; set; } = [];
+    [Parameter] public bool OrdersLoading { get; set; }
+    [Parameter] public bool OrdersLoaded { get; set; }
+    [Parameter] public EventCallback ReloadOrders { get; set; }
+
+    private IReadOnlyList<HoaDonDTO> invoices = [];
+    private NhanVienDTO? employee;
+    private string orderCode = "", paymentMethod = "Tiền mặt", actionError = "", successMessage = "";
+    private string loadError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại.";
+    private string invoiceError = "Không thể tải danh sách hóa đơn. Vui lòng thử lại.";
+    private bool invoicesLoading = true, invoicesLoaded, employeesLoaded;
+
+    private IEnumerable<DonHangQuanTriDTO> EligibleOrders => Orders.Where(order =>
+        string.IsNullOrWhiteSpace(order.InvoiceCode) &&
+        (order.Status.Trim() == "Đã giao" || order.Status.Trim() == "Hoàn thành"));
+    private DonHangQuanTriDTO? SelectedOrder => EligibleOrders.FirstOrDefault(order => order.Code == orderCode);
+    private bool CanIssueInvoice => OrdersLoaded && employeesLoaded && SelectedOrder is { Lines.Count: > 0, Total: > 0 };
+
+    protected override void OnInitialized()
+    {
+        TaiDuLieu();
+        TaiNhanVien();
+    }
+
+    private void TaiDuLieu()
+    {
+        invoicesLoading = true;
+        invoicesLoaded = false;
+        try { invoices = InvoiceService.DocHoaDon(); invoicesLoaded = true; invoiceError = ""; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load invoices."); invoices = []; invoiceError = loadError; }
+        finally { invoicesLoading = false; }
+    }
+
+    private void TaiNhanVien()
+    {
+        try { employee = NhanVienBUS.TimKiem().FirstOrDefault(); employeesLoaded = true; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to load invoice employees."); employee = null; employeesLoaded = false; }
+    }
+
+    private async Task LapHoaDon()
+    {
+        actionError = "";
+        try
+        {
+            if (SelectedOrder is not { Lines.Count: > 0, Total: > 0 } selectedOrder)
+                throw new ArgumentException("Hãy chọn đơn đã giao hoặc hoàn thành có sản phẩm và tổng tiền hợp lệ.");
+            if (employee is null) throw new ArgumentException("Hãy chọn nhân viên lập hóa đơn.");
+            InvoiceService.LapHoaDon(selectedOrder.Code, employee.Code, paymentMethod);
+            orderCode = "";
+            TaiDuLieu();
+            await ReloadOrders.InvokeAsync();
+            successMessage = "Đã lập hóa đơn chờ thanh toán.";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { actionError = ex.Message; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to issue invoice."); actionError = "Không thể lập hóa đơn. Vui lòng thử lại."; }
+    }
+
+    private async Task XuatHoaDonPdf(HoaDonDTO invoice)
+    {
+        try { await JavaScript.InvokeVoidAsync("smartShopExports.printInvoice", invoice); }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to print invoice {InvoiceCode}.", invoice.Code); actionError = "Không thể mở hóa đơn để xuất PDF."; }
+    }
+
+    private async Task ThuTien(HoaDonDTO invoice)
+    {
+        if (!await JavaScript.InvokeAsync<bool>("confirm", $"Xác nhận đã thu {DinhDangTienTe.DinhDang(invoice.Total)} cho hóa đơn {invoice.Code}?")) return;
+        actionError = "";
+        try { InvoiceService.DanhDauDaThanhToan(invoice.Code); TaiDuLieu(); successMessage = "Đã xác nhận thanh toán hóa đơn."; }
+        catch (InvalidOperationException ex) { actionError = ex.Message; }
+        catch (Exception ex) { Logger.LogError(ex, "Failed to mark invoice paid."); actionError = "Không thể xác nhận thanh toán. Vui lòng thử lại."; }
+    }
+}
