@@ -32,6 +32,35 @@ public sealed class KhachHangDAO : IKhachHangDAO
         return reader.Read() ? DocKhachHang(reader) : null;
     }
 
+    public List<DonHangKhachHangDTO> DocDonHang(string maKhachHang)
+    {
+        List<DonHangKhachHangDTO> orders = [];
+        using MySqlConnection connection = ketNoi.MoKetNoi();
+        using MySqlCommand command = new("SELECT MaDH,NgayLap,TrangThai,DiaChiGiaoHang,TongTien FROM DON_HANG WHERE MaKH=@Customer ORDER BY NgayLap DESC,MaDH DESC", connection);
+        command.Parameters.AddWithValue("@Customer", maKhachHang);
+        using MySqlDataReader reader = command.ExecuteReader();
+        while (reader.Read()) orders.Add(new(reader.GetString("MaDH").Trim(), reader.GetDateTime("NgayLap"),
+            reader.GetString("TrangThai").Trim(), reader.GetString("DiaChiGiaoHang"), reader.GetDecimal("TongTien")));
+        return orders;
+    }
+
+    public List<ChiTietDonHangAdminDTO> DocChiTietDonHang(string maKhachHang, string maDonHang)
+    {
+        List<ChiTietDonHangAdminDTO> lines = [];
+        using MySqlConnection connection = ketNoi.MoKetNoi();
+        // Ràng buộc cả mã khách và mã đơn để không đọc nhầm đơn của khách khác.
+        const string query = "SELECT ct.MaSP,p.TenSP,ct.SoLuongDat,ct.DonGia,ct.DonGiaThucTe,ct.ThanhTien " +
+            "FROM CHI_TIET_DON_HANG ct JOIN DON_HANG d ON d.MaDH=ct.MaDH JOIN SAN_PHAM p ON p.MaSP=ct.MaSP " +
+            "WHERE d.MaKH=@Customer AND d.MaDH=@Order ORDER BY ct.MaSP";
+        using MySqlCommand command = new(query, connection);
+        command.Parameters.AddWithValue("@Customer", maKhachHang);
+        command.Parameters.AddWithValue("@Order", maDonHang);
+        using MySqlDataReader reader = command.ExecuteReader();
+        while (reader.Read()) lines.Add(new(reader.GetString("MaSP").Trim(), reader.GetString("TenSP"), reader.GetInt32("SoLuongDat"),
+            reader.GetDecimal("DonGia"), reader.GetDecimal("DonGiaThucTe"), reader.GetDecimal("ThanhTien")));
+        return lines;
+    }
+
     public KhachHangDTO Them(KhachHangDTO customer)
     {
         using MySqlConnection connection = ketNoi.MoKetNoi();

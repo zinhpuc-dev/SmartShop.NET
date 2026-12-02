@@ -5,6 +5,7 @@
     <dt>Email</dt><dd>@(string.IsNullOrEmpty(Value.Email) ? "Chưa cung cấp" : Value.Email)</dd>
     <dt>Địa chỉ</dt><dd>@Value.Address</dd>
 </dl>
+<LichSuMuaHang MaKhachHang="@Value.Code" @key="Value.Code" />
 
 @code {
     [Parameter, EditorRequired] public KhachHangDTO Value { get; set; } = default!;

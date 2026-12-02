@@ -1,0 +1,100 @@
+@inject KhachHangBUS KhachHangBUS
+@inject ILogger<LichSuMuaHang> Logger
+
+<section class="purchase-history" aria-label="Lịch sử mua hàng">
+    <div class="history-heading">
+        <h3>Lịch sử mua hàng</h3>
+        <button type="button" class="text-button" @onclick="TaiLichSu">Tải lại lịch sử</button>
+    </div>
+    @if (history is null)
+    {
+        <div class="customer-feedback error" role="alert">@historyError <button type="button" @onclick="TaiLichSu">Thử lại</button></div>
+    }
+    else
+    {
+        <div class="history-summary">
+            <div><span>Tổng số đơn</span><strong>@history.DonHang.Count</strong></div>
+            <div><span>Giao thành công</span><strong>@history.SoDonThanhCong</strong></div>
+            <div><span>Giá trị đã mua</span><strong>@DinhDangTienTe.DinhDang(history.TongTienDaMua)</strong></div>
+        </div>
+        <p class="customer-help">Giá trị đã mua chỉ tính đơn Đã giao hoặc Hoàn thành. Chọn mã đơn để xem chi tiết.</p>
+        <BangDuLieu TItem="DonHangKhachHangDTO" Items="history.DonHang" Label="Đơn hàng của khách hàng" ColumnCount="4" EmptyText="Khách hàng chưa có đơn hàng.">
+            <Header><th scope="col">Mã đơn</th><th scope="col">Ngày đặt</th><th scope="col">Trạng thái</th><th scope="col">Tổng tiền</th></Header>
+            <RowTemplate Context="order">
+                <td><button type="button" class="text-button order-choice @(selectedOrder?.MaDon == order.MaDon ? "selected" : "")"
+                    aria-label="Xem đơn @order.MaDon" aria-pressed="@(selectedOrder?.MaDon == order.MaDon ? "true" : "false")" @onclick="() => ChonDonHang(order)">@order.MaDon</button></td>
+                <td>@order.NgayLap.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@order.TrangThai</td>
+                <td>@DinhDangTienTe.DinhDang(order.TongTien)</td>
+            </RowTemplate>
+        </BangDuLieu>
+        @if (selectedOrder is not null)
+        {
+            <section class="order-detail" aria-label="Chi tiết đơn hàng đã chọn">
+                <h3>Chi tiết đơn @selectedOrder.MaDon</h3>
+                <p class="customer-help">Địa chỉ nhận hàng: @selectedOrder.DiaChiGiaoHang</p>
+                @if (!string.IsNullOrEmpty(detailError))
+                {
+                    <div class="customer-feedback error" role="alert">@detailError <button type="button" @onclick="() => ChonDonHang(selectedOrder)">Thử lại</button></div>
+                }
+                else
+                {
+                    <BangDuLieu TItem="ChiTietDonHangAdminDTO" Items="lines" Label="Sản phẩm trong đơn hàng đã chọn" ColumnCount="5" EmptyText="Đơn hàng chưa có chi tiết sản phẩm.">
+                        <Header><th scope="col">Mã sản phẩm</th><th scope="col">Sản phẩm</th><th scope="col">Số lượng</th><th scope="col">Đơn giá sau giảm</th><th scope="col">Thành tiền</th></Header>
+                        <RowTemplate Context="line"><td>@line.ProductCode</td><td>@line.ProductName</td><td>@line.Quantity</td><td>@DinhDangTienTe.DinhDang(line.ActualUnitPrice)</td><td>@DinhDangTienTe.DinhDang(line.LineTotal)</td></RowTemplate>
+                    </BangDuLieu>
+                    <p class="order-total">Tổng đơn: <strong>@DinhDangTienTe.DinhDang(selectedOrder.TongTien)</strong></p>
+                }
+            </section>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string MaKhachHang { get; set; } = "";
+    private string loadedCustomer = "", historyError = "", detailError = "";
+    private LichSuMuaHangDTO? history;
+    private DonHangKhachHangDTO? selectedOrder;
+    private List<ChiTietDonHangAdminDTO> lines = [];
+
+    protected override void OnParametersSet()
+    {
+        if (loadedCustomer == MaKhachHang) return;
+        loadedCustomer = MaKhachHang;
+        TaiLichSu();
+    }
+
+    private void TaiLichSu()
+    {
+        history = null;
+        selectedOrder = null;
+        lines = [];
+        detailError = "";
+        try
+        {
+            history = KhachHangBUS.DocLichSuMuaHang(MaKhachHang);
+            historyError = "";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Không thể tải lịch sử mua hàng của {CustomerCode}.", MaKhachHang);
+            historyError = "Không thể tải lịch sử mua hàng. Vui lòng thử lại.";
+        }
+    }
+
+    private void ChonDonHang(DonHangKhachHangDTO order)
+    {
+        selectedOrder = order;
+        lines = [];
+        try
+        {
+            lines = KhachHangBUS.DocChiTietDonHang(MaKhachHang, order.MaDon);
+            detailError = "";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Không thể tải chi tiết đơn {OrderCode} của {CustomerCode}.", order.MaDon, MaKhachHang);
+            detailError = "Không thể tải chi tiết đơn hàng. Vui lòng thử lại.";
+        }
+    }
+}
