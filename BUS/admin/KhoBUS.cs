@@ -5,6 +5,9 @@ namespace SmartShop.BUS;
 
 public sealed class KhoBUS(IKhoDAO dao, INhaCungCapDAO suppliers, ISanPhamDAO products)
 {
+    public const string MaKhoChung = KhoDTO.MaKhoChung;
+    public const string TenKhoChung = KhoDTO.TenKhoChung;
+
     public IReadOnlyList<KhoDTO> DocDanhSach() => dao.DocDanhSach();
     public IReadOnlyList<PhieuNhapDTO> DocPhieuNhap() => dao.DocPhieuNhap();
     public IReadOnlyList<ChiTietPhieuNhapDTO> DocChiTietPhieuNhap(string code) => dao.DocChiTietPhieuNhap(ChuanHoa(code, 8, "Mã phiếu nhập"));
@@ -37,7 +40,7 @@ public sealed class KhoBUS(IKhoDAO dao, INhaCungCapDAO suppliers, ISanPhamDAO pr
         ArgumentNullException.ThrowIfNull(draft);
         draft.Code = ChuanHoa(draft.Code, 8, "Mã phiếu nhập");
         draft.SupplierCode = ChuanHoa(draft.SupplierCode, 6, "Mã nhà cung cấp");
-        draft.WarehouseCode = ChuanHoa(draft.WarehouseCode, 6, "Mã kho");
+        draft.WarehouseCode = MaKhoChung;
         if (dao.DocTheoMa(draft.WarehouseCode) is null) throw new InvalidOperationException("Không tìm thấy kho.");
         if (draft.Lines.Count == 0) throw new ArgumentException("Phiếu nhập cần ít nhất một sản phẩm.");
         if (draft.Lines.Select(x => x.ProductCode.Trim().ToUpperInvariant()).Distinct(StringComparer.Ordinal).Count() != draft.Lines.Count)
@@ -62,6 +65,7 @@ public sealed class KhoBUS(IKhoDAO dao, INhaCungCapDAO suppliers, ISanPhamDAO pr
                 if (newProduct.TenSP.Length is 0 or > 200 || newProduct.DonViTinh.Length is 0 or > 30 || newProduct.MoTa.Length > 65535)
                     throw new ArgumentException("Tên, đơn vị tính hoặc mô tả sản phẩm không hợp lệ.");
                 if (newProduct.GiaNiemYet < 0 || newProduct.GiaBan < 0 ||
+                    newProduct.PhanTramTang is < 0 or > 100 ||
                     newProduct.GiaNiemYet > 9999999999999999.99m || newProduct.GiaBan > 9999999999999999.99m ||
                     decimal.Round(newProduct.GiaNiemYet, 2) != newProduct.GiaNiemYet || decimal.Round(newProduct.GiaBan, 2) != newProduct.GiaBan)
                     throw new ArgumentException("Giá sản phẩm phải không âm và có tối đa hai chữ số thập phân.");

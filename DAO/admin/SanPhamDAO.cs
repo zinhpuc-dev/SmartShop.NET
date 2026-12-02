@@ -155,9 +155,11 @@ namespace SmartShop.DAO
             List<TonKhoSanPhamDTO> stock = [];
             using MySqlConnection connection = TaoKetNoi();
             connection.Open();
-            const string query = "SELECT k.MaKho, k.TenKho, COALESCE(t.SoLuongTon, 0) AS SoLuongTon FROM KHO k " +
-                "LEFT JOIN TON_KHO t ON t.MaKho=k.MaKho AND t.MaSP=@MaSP ORDER BY k.MaKho";
+            const string query = "SELECT @Warehouse AS MaKho, @Name AS TenKho, CAST(COALESCE(SUM(t.SoLuongTon), 0) AS SIGNED) AS SoLuongTon " +
+                "FROM TON_KHO t WHERE t.MaSP=@MaSP";
             using MySqlCommand command = new(query, connection);
+            command.Parameters.AddWithValue("@Warehouse", KhoDTO.MaKhoChung);
+            command.Parameters.AddWithValue("@Name", KhoDTO.TenKhoChung);
             command.Parameters.AddWithValue("@MaSP", maSP);
             using MySqlDataReader reader = command.ExecuteReader();
             while (reader.Read()) stock.Add(new TonKhoSanPhamDTO(reader.GetString("MaKho"), reader.GetString("TenKho"), reader.GetInt32("SoLuongTon")));

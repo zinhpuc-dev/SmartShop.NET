@@ -9,7 +9,7 @@
 
 <PageTitle>Kho và nhập hàng — SmartShop</PageTitle>
 <div class="section-heading customer-heading">
-    <div><div class="eyebrow red">SMARTSHOP / KHO & NHẬP HÀNG</div><h1>Kho và phiếu nhập</h1><p class="subtitle">Lưu phiếu nhập, chi tiết và cập nhật tồn kho cùng lúc.</p></div>
+    <div><div class="eyebrow red">SMARTSHOP / KHO & NHẬP HÀNG</div><h1>Kho và phiếu nhập</h1><p class="subtitle">Quản lý tồn, nhập hàng và xuất đơn tập trung tại kho chung.</p></div>
 </div>
 @if (!string.IsNullOrEmpty(message))
 {
@@ -24,67 +24,68 @@ else if (!loaded)
     <div class="customer-feedback error" role="alert">@loadError <button type="button" @onclick="TaiDuLieu">Thử lại</button></div>
 }
 <section class="panel">
-    <h2>Danh sách kho</h2>
-    <div class="form-grid">
-        <label>Mã kho<input @bind="warehouseDraft.Code" maxlength="6" disabled="@editingWarehouse" /></label>
-        <label>Tên kho<input @bind="warehouseDraft.Name" maxlength="150" /></label>
-        <button type="button" @onclick="LuuKho" disabled="@(!loaded)">@(editingWarehouse ? "Cập nhật kho" : "Thêm kho")</button>
-        @if (editingWarehouse) { <button type="button" @onclick="DatLaiKho" disabled="@(!loaded)">Hủy</button> }
-    </div>
-    @if (loaded) { <BangDuLieu TItem="KhoDTO" Items="warehouses" Label="Danh sách kho" ColumnCount="3" EmptyText="Chưa có kho.">
-        <Header><th scope="col">Mã kho</th><th scope="col">Tên kho</th><th scope="col">Thao tác</th></Header>
-        <RowTemplate Context="warehouse"><td>@warehouse.Code</td><td>@warehouse.Name</td><td><button type="button" @onclick="() => SuaKho(warehouse)">Sửa</button><button type="button" @onclick="() => XacNhanXoaKho(warehouse)">Xóa</button></td></RowTemplate>
-    </BangDuLieu> }
-</section>
-
-@if (warehouseToDelete is not null)
-{
-    <HopThoai Label="Xác nhận xóa kho" CssClass="narrow" CloseOnBackdrop="false" OnClose="DongXacNhanXoaKho">
-        <h2>Xóa kho?</h2>
-        <p>Bạn đang xóa kho <strong>@warehouseToDelete.Code — @warehouseToDelete.Name</strong>. Kho có tồn kho, phiếu nhập hoặc đơn hàng liên kết sẽ không thể xóa.</p>
-        <div class="customer-actions"><button type="button" @onclick="DongXacNhanXoaKho">Hủy</button><button type="button" class="primary" @onclick="XoaKho">Xác nhận xóa</button></div>
-    </HopThoai>
-}
-
-<section class="panel">
     <h2>Tồn kho</h2>
-    <label>Lọc kho<select @bind="stockFilter"><option value="">Tất cả kho</option>@foreach (var warehouse in warehouses){<option value="@warehouse.Code">@warehouse.Name</option>}</select></label>
     @if (loaded) {
-        <BangDuLieu TItem="TonKhoDTO" Items="FilteredStock.ToList()" Label="Tồn kho" ColumnCount="3" EmptyText="Chưa có tồn kho.">
-            <Header><th>Kho</th><th>Sản phẩm</th><th>Số lượng</th></Header>
-            <RowTemplate Context="stock"><td>@stock.WarehouseName</td><td>@stock.ProductCode — @stock.ProductName</td><td>@stock.Quantity</td></RowTemplate>
+        <BangDuLieu TItem="TonKhoDTO" Items="stockRows" Label="Tồn kho kho chung" ColumnCount="2" EmptyText="Chưa có tồn kho.">
+            <Header><th>Sản phẩm</th><th>Số lượng</th></Header>
+            <RowTemplate Context="stock"><td>@stock.ProductCode — @stock.ProductName</td><td>@stock.Quantity</td></RowTemplate>
         </BangDuLieu>
     }
     <h2>Tạo phiếu nhập</h2>
+    <section class="receipt-main" aria-labelledby="receipt-main-title">
+    <h3 id="receipt-main-title">Thông tin phiếu nhập</h3>
     <div class="form-grid">
         <label>Mã phiếu<input @bind="receiving.Code" maxlength="8" /></label>
         <OChonNhaCungCap Value="nhaCungCapDaChon" ValueChanged="ChonNhaCungCap" Disabled="@(!loaded)" />
-        <label>Kho<select @bind="receiving.WarehouseCode"><option value="">Chọn kho</option>@foreach (var warehouse in warehouses){<option value="@warehouse.Code">@warehouse.Code — @warehouse.Name</option>}</select></label>
+        <label>Kho nhập<input value="@($"{KhoBUS.TenKhoChung} ({KhoBUS.MaKhoChung})")" readonly /></label>
     </div>
-    @foreach (var line in receiving.Lines)
-    {
-        var newProduct = line.SanPhamMoi;
-        <div class="form-grid">
-            @if (newProduct is null)
-            {
-                <label>Sản phẩm<select @bind="line.ProductCode"><option value="">Chọn sản phẩm</option>@foreach (var product in products){<option value="@product.MaSP">@product.MaSP — @product.TenSP</option>}</select></label>
-            }
-            else
-            {
-                <label>Mã sản phẩm<input @bind="line.ProductCode" maxlength="8" placeholder="Ví dụ: SP000123" /></label>
-                <label>Loại sản phẩm<select @bind="newProduct.MaLoai"><option value="">Chọn loại</option>@foreach (var category in categories){<option value="@category.MaLoai">@category.TenLoai</option>}</select></label>
-                <label>Tên sản phẩm<input @bind="newProduct.TenSP" maxlength="200" /></label>
-                <label>Đơn vị tính<input @bind="newProduct.DonViTinh" maxlength="30" /></label>
-                <label>Giá niêm yết<input type="number" min="0" step="0.01" @bind="newProduct.GiaNiemYet" @bind:event="oninput" @bind:after="() => DongBoGiaBan(newProduct)" /></label>
-                <label>Giá bán<input type="number" min="0" step="0.01" @bind="newProduct.GiaBan" /></label>
-                <label class="customer-span-all">Mô tả<textarea @bind="newProduct.MoTa" maxlength="65535"></textarea></label>
-            }
-            <label>Số lượng<input type="number" min="1" @bind="line.Quantity" /></label>
-            <label>Đơn giá nhập<input type="number" min="0.01" step="0.01" @bind="line.UnitCost" /></label>
-            <button type="button" class="secondary" @onclick="() => DoiCheDoSanPham(line)">@(newProduct is null ? "+ Sản phẩm mới" : "Chọn sản phẩm có sẵn")</button>
-            <button type="button" @onclick="() => XoaDong(line)">Bỏ dòng</button>
+    </section>
+    <section class="receipt-sub" aria-labelledby="receipt-sub-title">
+        <div class="receipt-sub-heading"><div><h3 id="receipt-sub-title">Chi tiết phiếu nhập</h3><p>Thêm từng sản phẩm vào phiếu; số lượng và đơn giá được lưu theo từng dòng.</p></div><span>@receiving.Lines.Count dòng</span></div>
+        <div class="table-scroll">
+            <table class="receipt-lines" aria-label="Các sản phẩm trong phiếu nhập">
+                <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Số lượng</th><th scope="col">Đơn giá nhập</th><th scope="col">Thành tiền</th><th scope="col">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var line in receiving.Lines)
+                    {
+                        var newProduct = line.SanPhamMoi;
+                        <tr @key="line">
+                            <td>
+                                @if (newProduct is null)
+                                {
+                                    <select aria-label="Sản phẩm" @bind="line.ProductCode"><option value="">Chọn sản phẩm</option>@foreach (var product in products){<option value="@product.MaSP">@product.MaSP — @product.TenSP</option>}</select>
+                                }
+                                else
+                                {
+                                    <label class="line-new-code">Mã sản phẩm<input aria-label="Mã sản phẩm" @bind="line.ProductCode" maxlength="8" placeholder="Ví dụ: SP000123" /></label>
+                                }
+                            </td>
+                            <td><input aria-label="Số lượng" type="number" min="1" @bind="line.Quantity" /></td>
+                            <td><NhapTienTe AriaLabel="Đơn giá nhập" @bind-Value="line.UnitCost" /></td>
+                            <td class="receipt-line-total">@DinhDangTienTe.DinhDang(TinhThanhTienDong(line))</td>
+                            <td class="receipt-line-actions">
+                                <button type="button" class="secondary" @onclick="() => DoiCheDoSanPham(line)">@(newProduct is null ? "+ Sản phẩm mới" : "Sản phẩm có sẵn")</button>
+                                <button type="button" class="text-button customer-danger" @onclick="() => XoaDong(line)" disabled="@(receiving.Lines.Count <= 1)">Bỏ dòng</button>
+                            </td>
+                        </tr>
+                        @if (newProduct is not null)
+                        {
+                            <tr class="receipt-new-product-row"><td colspan="5"><div class="form-grid">
+                                <label>Loại sản phẩm<select @bind="newProduct.MaLoai"><option value="">Chọn loại</option>@foreach (var category in categories){<option value="@category.MaLoai">@category.TenLoai</option>}</select></label>
+                                <label>Tên sản phẩm<input @bind="newProduct.TenSP" maxlength="200" /></label>
+                                <label>Đơn vị tính<input @bind="newProduct.DonViTinh" maxlength="30" /></label>
+                                <label>Giá niêm yết<NhapTienTe AriaLabel="Giá niêm yết" @bind-Value="newProduct.GiaNiemYet" @bind-Value:after="() => DongBoGiaBan(newProduct)" /></label>
+                                <label>% tăng thêm<input type="number" min="0" max="100" step="0.01" @bind="newProduct.PhanTramTang" @bind:event="oninput" @bind:after="() => DongBoGiaBan(newProduct)" /><small>Nhập 0 đến 100%</small></label>
+                                <label>Giá bán (tự tính)<NhapTienTe AriaLabel="Giá bán tự tính" Value="@newProduct.GiaBan" ReadOnly="true" /></label>
+                                <p class="receipt-price-help">Giá bán = giá niêm yết × (1 + phần trăm tăng thêm / 100). Giá được cập nhật ngay khi nhập.</p>
+                                <label class="customer-span-all">Mô tả<textarea @bind="newProduct.MoTa" maxlength="65535"></textarea></label>
+                            </div></td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
         </div>
-    }
+    </section>
     <div class="customer-actions"><button type="button" class="secondary add-line-button" @onclick="ThemDong" disabled="@(!loaded)"><span aria-hidden="true">+</span>Thêm dòng</button><button type="button" class="primary" @onclick="LapPhieuNhap" disabled="@(!loaded)">Lưu phiếu và cộng tồn</button></div>
     @if (!string.IsNullOrEmpty(lineMessage))
     {
@@ -108,19 +109,15 @@ else if (!loaded)
 }
 
 @code {
-    private List<KhoDTO> warehouses = [];
     private NhaCungCapDTO? nhaCungCapDaChon;
     private List<SanPhamQuanTriDTO> products = [];
     private List<LoaiSanPhamDTO> categories = [];
     private IReadOnlyList<PhieuNhapDTO> receivings = [];
     private IReadOnlyList<ChiTietPhieuNhapDTO> receiptDetails = [];
     private IReadOnlyList<TonKhoDTO> stockRows = [];
-    private string selectedReceipt = "", stockFilter = "";
-    private IEnumerable<TonKhoDTO> FilteredStock => stockRows.Where(r => string.IsNullOrEmpty(stockFilter) || r.WarehouseCode == stockFilter);
-    private KhoDTO warehouseDraft = new();
-    private KhoDTO? warehouseToDelete;
-    private DuLieuPhieuNhap receiving = new() { Lines = [new DuLieuDongNhap()] };
-    private bool editingWarehouse, failed, loading = true, loaded;
+    private string selectedReceipt = "";
+    private DuLieuPhieuNhap receiving = new() { WarehouseCode = KhoBUS.MaKhoChung, Lines = [new DuLieuDongNhap()] };
+    private bool failed, loading = true, loaded;
     private string message = "", loadError = "";
     private string lineMessage = "";
     private bool lineMessageIsError;
@@ -133,15 +130,16 @@ else if (!loaded)
         loaded = false;
         try
         {
-            warehouses = KhoBUS.DocDanhSach().ToList();
             var suppliers = NhaCungCapBUS.TimKiem();
+            if (KhoBUS.DocDanhSach().Count == 0)
+                throw new InvalidOperationException("Chưa có kho chung K00001. Hãy áp dụng migration gộp kho.");
+            receiving.WarehouseCode = KhoBUS.MaKhoChung;
             if (nhaCungCapDaChon is null || nhaCungCapDaChon.Code != receiving.SupplierCode)
                 ChonNhaCungCap(suppliers.SingleOrDefault(supplier => supplier.Code == receiving.SupplierCode));
             products = ProductService.DocDanhSach();
             categories = ProductService.DocLoaiSanPham().Where(category => category.TrangThai).ToList();
             receivings = KhoBUS.DocPhieuNhap();
             stockRows = KhoBUS.DocTonKho();
-            if (string.IsNullOrWhiteSpace(warehouseDraft.Code)) warehouseDraft.Code = KhoBUS.GoiYMa();
             if (string.IsNullOrWhiteSpace(receiving.Code)) receiving.Code = GoiYMaPhieuNhap();
             loadError = "";
             loaded = true;
@@ -150,46 +148,11 @@ else if (!loaded)
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load Admin warehouse and receiving data.");
-            warehouses = [];
             products = [];
             receivings = [];
-            loadError = "Không thể tải dữ liệu kho và phiếu nhập. Vui lòng thử lại.";
+            loadError = ex is InvalidOperationException ? ex.Message : "Không thể tải dữ liệu kho và phiếu nhập. Vui lòng thử lại.";
         }
         finally { loading = false; }
-    }
-
-    private void LuuKho()
-    {
-        var editing = editingWarehouse;
-        try { KhoBUS.Luu(warehouseDraft, editing); DatLaiKho(); ThongBao(editing ? "Đã cập nhật kho." : "Đã thêm kho."); TaiDuLieu(); }
-        catch (ArgumentException ex) { ThongBao(ex.Message, true); }
-        catch (InvalidOperationException ex) { ThongBao(ex.Message, true); }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to save Admin warehouse."); ThongBao("Không thể lưu kho. Vui lòng thử lại.", true); }
-    }
-
-    private void SuaKho(KhoDTO value)
-    {
-        warehouseDraft = new KhoDTO { Code = value.Code, Name = value.Name };
-        editingWarehouse = true;
-    }
-
-    private void DatLaiKho()
-    {
-        warehouseDraft = new KhoDTO { Code = KhoBUS.GoiYMa() };
-        editingWarehouse = false;
-    }
-
-    private void XacNhanXoaKho(KhoDTO value) => warehouseToDelete = value;
-    private void DongXacNhanXoaKho() => warehouseToDelete = null;
-
-    private void XoaKho()
-    {
-        if (warehouseToDelete is null) return;
-        string code = warehouseToDelete.Code;
-        try { KhoBUS.Xoa(code); warehouseToDelete = null; ThongBao("Đã xóa kho."); TaiDuLieu(); }
-        catch (ArgumentException ex) { ThongBao(ex.Message, true); }
-        catch (InvalidOperationException ex) { warehouseToDelete = null; ThongBao(ex.Message, true); }
-        catch (Exception ex) { Logger.LogError(ex, "Failed to delete Admin warehouse."); ThongBao("Không thể xóa kho. Vui lòng thử lại.", true); }
     }
 
     private void XemPhieuNhap(string code)
@@ -204,6 +167,12 @@ else if (!loaded)
         lineMessage = "Đã thêm dòng sản phẩm vào phiếu nhập.";
         lineMessageIsError = false;
         Ui.HienThongBao(lineMessage);
+    }
+
+    private static decimal TinhThanhTienDong(DuLieuDongNhap line)
+    {
+        try { return checked(line.UnitCost * line.Quantity); }
+        catch (OverflowException) { return 0; }
     }
 
     private void DoiCheDoSanPham(DuLieuDongNhap line)
@@ -231,7 +200,12 @@ else if (!loaded)
         Ui.HienThongBao(lineMessage);
     }
 
-    private static void DongBoGiaBan(DuLieuSanPhamNhapMoi product) => product.GiaBan = product.GiaNiemYet;
+    private static void DongBoGiaBan(DuLieuSanPhamNhapMoi product)
+    {
+        decimal phanTramTang = Math.Clamp(product.PhanTramTang, 0m, 100m);
+        product.PhanTramTang = phanTramTang;
+        product.GiaBan = decimal.Round(product.GiaNiemYet * (100m + phanTramTang) / 100m, 2, MidpointRounding.AwayFromZero);
+    }
 
     private void XoaDong(DuLieuDongNhap line)
     {
@@ -261,7 +235,7 @@ else if (!loaded)
         {
             KhoBUS.LapPhieuNhap(receiving);
             ThongBao("Đã tạo phiếu nhập và cập nhật tồn kho.");
-            receiving = new DuLieuPhieuNhap { Code = GoiYMaPhieuNhap(), Lines = [new DuLieuDongNhap()] };
+            receiving = new DuLieuPhieuNhap { Code = GoiYMaPhieuNhap(), WarehouseCode = KhoBUS.MaKhoChung, Lines = [new DuLieuDongNhap()] };
             TaiDuLieu();
             if (loaded) receiving.Code = GoiYMaPhieuNhap();
         }

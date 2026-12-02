@@ -1,0 +1,32 @@
+<input type="text" inputmode="decimal" class="money-input" value="@giaTriHienThi" @onchange="CapNhatGiaTri"
+       aria-label="@AriaLabel" readonly="@ReadOnly" disabled="@Disabled" />
+
+@code {
+    private static readonly System.Globalization.CultureInfo Vietnamese = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    private string giaTriHienThi = "0";
+
+    [Parameter] public decimal Value { get; set; }
+    [Parameter] public EventCallback<decimal> ValueChanged { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = "Số tiền";
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        giaTriHienThi = DinhDang(Value);
+    }
+
+    private static string DinhDang(decimal value) => value == decimal.Truncate(value)
+        ? value.ToString("N0", Vietnamese)
+        : value.ToString("N2", Vietnamese);
+
+    private async Task CapNhatGiaTri(ChangeEventArgs args)
+    {
+        string text = (args.Value?.ToString() ?? "").Replace(".", "");
+        if (decimal.TryParse(text, System.Globalization.NumberStyles.Number, Vietnamese, out decimal value))
+        {
+            giaTriHienThi = DinhDang(value);
+            await ValueChanged.InvokeAsync(value);
+        }
+    }
+}

@@ -19,7 +19,8 @@ public sealed class KhoDAO : IKhoDAO
         List<KhoDTO> rows = [];
         using MySqlConnection connection = new(connectionString);
         connection.Open();
-        using MySqlCommand command = new("SELECT MaKho, TenKho FROM KHO ORDER BY MaKho", connection);
+        using MySqlCommand command = new("SELECT MaKho, TenKho FROM KHO WHERE MaKho=@Code", connection);
+        command.Parameters.AddWithValue("@Code", KhoDTO.MaKhoChung);
         using MySqlDataReader reader = command.ExecuteReader();
         while (reader.Read()) rows.Add(new KhoDTO { Code = reader.GetString("MaKho").Trim(), Name = reader.GetString("TenKho") });
         return rows;
@@ -159,7 +160,9 @@ public sealed class KhoDAO : IKhoDAO
         List<TonKhoDTO> rows = [];
         using MySqlConnection connection = new(connectionString);
         connection.Open();
-        using MySqlCommand command = new("SELECT t.MaKho,k.TenKho,t.MaSP,p.TenSP,t.SoLuongTon FROM TON_KHO t JOIN KHO k ON k.MaKho=t.MaKho JOIN SAN_PHAM p ON p.MaSP=t.MaSP ORDER BY t.MaKho,t.MaSP", connection);
+        using MySqlCommand command = new("SELECT @Warehouse AS MaKho,@Name AS TenKho,t.MaSP,p.TenSP,CAST(SUM(t.SoLuongTon) AS SIGNED) AS SoLuongTon FROM TON_KHO t JOIN SAN_PHAM p ON p.MaSP=t.MaSP GROUP BY t.MaSP,p.TenSP ORDER BY t.MaSP", connection);
+        command.Parameters.AddWithValue("@Warehouse", KhoDTO.MaKhoChung);
+        command.Parameters.AddWithValue("@Name", KhoDTO.TenKhoChung);
         using MySqlDataReader reader = command.ExecuteReader();
         while (reader.Read()) rows.Add(new TonKhoDTO(reader.GetString(0).Trim(), reader.GetString(1), reader.GetString(2).Trim(), reader.GetString(3), reader.GetInt32(4)));
         return rows;

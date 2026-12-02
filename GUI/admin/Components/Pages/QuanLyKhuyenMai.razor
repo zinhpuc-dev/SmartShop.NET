@@ -17,8 +17,8 @@ else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError
         <label>Tên<input @bind="promotion.Name" maxlength="200" /></label>
         <label>Loại<input @bind="promotion.Type" maxlength="20" /></label>
         <label>Hình thức giảm<select @bind="promotion.DiscountForm"><option>Phần trăm</option><option>Số tiền</option></select></label>
-        <label>Giá trị giảm<input type="number" min="0.01" step="0.01" @bind="promotion.DiscountValue" @bind:culture="InvariantCulture" /></label>
-        <label>Đơn tối thiểu<input type="number" min="0" step="0.01" @bind="promotion.MinimumOrderValue" @bind:culture="InvariantCulture" /></label>
+        <label>Giá trị giảm<NhapTienTe AriaLabel="Giá trị giảm" @bind-Value="promotion.DiscountValue" /></label>
+        <label>Đơn tối thiểu<NhapTienTe AriaLabel="Đơn tối thiểu" @bind-Value="promotion.MinimumOrderValue" /></label>
         <label>Bắt đầu<input type="datetime-local" @bind="promotion.StartsAt" /></label>
         <label>Kết thúc<input type="datetime-local" @bind="promotion.EndsAt" /></label>
         <label>Trạng thái<select @bind="promotion.IsActive"><option value="true">Hoạt động</option><option value="false">Tạm dừng</option></select></label>
@@ -38,8 +38,8 @@ else if (!loaded) { <div class="customer-feedback error" role="alert">@loadError
         <label>Chương trình<select @bind="voucher.PromotionCode"><option value="">Chọn chương trình</option>@foreach(var row in promotions){<option value="@row.Code">@row.Code — @row.Name</option>}</select></label>
         <label>Mã áp dụng<input @bind="voucher.VoucherCode" maxlength="50" /></label>
         <label>Giảm %<input type="number" min="0" max="100" step="0.01" @bind="voucher.PercentOff" @bind:culture="InvariantCulture" /></label>
-        <label>Giảm tiền<input type="number" min="0" step="0.01" @bind="voucher.AmountOff" @bind:culture="InvariantCulture" /></label>
-        <label>Đơn tối thiểu<input type="number" min="0" step="0.01" @bind="voucher.MinimumOrderValue" @bind:culture="InvariantCulture" /></label>
+        <label>Giảm tiền<NhapTienTe AriaLabel="Giảm tiền" @bind-Value="voucher.AmountOff" /></label>
+        <label>Đơn tối thiểu<NhapTienTe AriaLabel="Đơn tối thiểu" @bind-Value="voucher.MinimumOrderValue" /></label>
         <label>Số lượng<input type="number" min="1" @bind="voucher.Quantity" /></label>
         <label>Bắt đầu<input type="datetime-local" @bind="voucher.StartsAt" /></label>
         <label>Kết thúc<input type="datetime-local" @bind="voucher.EndsAt" /></label>

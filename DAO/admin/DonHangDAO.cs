@@ -11,7 +11,8 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
         List<KhoDTO> warehouses = [];
         using MySqlConnection connection = new(connectionString);
         connection.Open();
-        using MySqlCommand command = new("SELECT MaKho, TenKho FROM KHO ORDER BY MaKho", connection);
+        using MySqlCommand command = new("SELECT MaKho, TenKho FROM KHO WHERE MaKho=@Code", connection);
+        command.Parameters.AddWithValue("@Code", KhoDTO.MaKhoChung);
         using MySqlDataReader reader = command.ExecuteReader();
         while (reader.Read()) warehouses.Add(new KhoDTO { Code = reader.GetString("MaKho").Trim(), Name = reader.GetString("TenKho") });
         return warehouses;
@@ -56,44 +57,23 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
         return orders;
     }
 
-    public void CapNhatTrangThai(string orderCode, string status, string warehouseCode)
+    public void CapNhatTrangThai(string orderCode, string status)
     {
         using MySqlConnection connection = new(connectionString);
         connection.Open();
         using MySqlTransaction transaction = connection.BeginTransaction();
         try
         {
-            bool hasWarehouseColumn;
-            using (MySqlCommand schema = new("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DON_HANG' AND COLUMN_NAME='MaKho'", connection, transaction))
-                hasWarehouseColumn = Convert.ToInt32(schema.ExecuteScalar()) == 1;
-            if (!hasWarehouseColumn)
-                throw new InvalidOperationException("Cần áp dụng migration bổ sung DON_HANG.MaKho trước khi lưu kho xuất đơn hàng.");
-            string selectSql = hasWarehouseColumn ? "SELECT TrangThai,MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE" : "SELECT TrangThai,NULL AS MaKho FROM DON_HANG WHERE MaDH=@Code FOR UPDATE";
             string oldStatus;
-            string? oldWarehouse;
-            using (MySqlCommand select = new(selectSql, connection, transaction))
+            using (MySqlCommand select = new("SELECT TrangThai FROM DON_HANG WHERE MaDH=@Code FOR UPDATE", connection, transaction))
             {
                 select.Parameters.AddWithValue("@Code", orderCode);
                 using MySqlDataReader reader = select.ExecuteReader();
                 if (!reader.Read()) throw new InvalidOperationException("Không tìm thấy đơn hàng.");
                 oldStatus = reader.GetString("TrangThai").Trim();
-                oldWarehouse = reader.IsDBNull(reader.GetOrdinal("MaKho")) ? null : reader.GetString("MaKho").Trim();
             }
-            string? requestedWarehouse = string.IsNullOrWhiteSpace(warehouseCode) ? null : warehouseCode.Trim();
-            bool chuaXuatGiao = oldStatus is "Chờ duyệt" or "Đang xử lý" or "Chờ xác nhận" or "Đã duyệt" or "Đã xác nhận";
-            if (oldWarehouse is not null && requestedWarehouse is not null && requestedWarehouse != oldWarehouse && !chuaXuatGiao)
-                throw new InvalidOperationException($"Đơn hàng đã xuất từ kho {oldWarehouse}; không thể đổi kho sau khi xuất.");
-            string? selectedWarehouse = chuaXuatGiao ? requestedWarehouse ?? oldWarehouse : oldWarehouse ?? requestedWarehouse;
             if (oldStatus == status)
             {
-                // Lưu lựa chọn kho độc lập với trạng thái; không làm thay đổi số lượng tồn.
-                if (selectedWarehouse != oldWarehouse)
-                {
-                    using MySqlCommand warehouse = new("UPDATE DON_HANG SET MaKho=@Warehouse WHERE MaDH=@Code", connection, transaction);
-                    warehouse.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
-                    warehouse.Parameters.AddWithValue("@Code", orderCode);
-                    warehouse.ExecuteNonQuery();
-                }
                 transaction.Commit();
                 return;
             }
@@ -112,7 +92,7 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
             if (!valid) throw new InvalidOperationException("Không thể chuyển sang trạng thái đã chọn từ trạng thái hiện tại.");
             if (dispatch || returning)
             {
-                if (selectedWarehouse is null) throw new InvalidOperationException("Cần chọn kho để ghi nhận xuất giao hoặc hàng hoàn về.");
+                string warehouseCode = KhoDTO.MaKhoChung;
                 List<(string Product, int Quantity)> lines = [];
                 using (MySqlCommand detail = new("SELECT MaSP,SoLuongDat FROM CHI_TIET_DON_HANG WHERE MaDH=@Code ORDER BY MaSP FOR UPDATE", connection, transaction))
                 {
@@ -129,18 +109,14 @@ public sealed class DonHangDAO(string connectionString) : IDonHangDAO
                         : "INSERT INTO TON_KHO (MaKho,MaSP,SoLuongTon) VALUES (@Warehouse,@Product,@Quantity) ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon)";
                     using MySqlCommand stock = new(stockSql, connection, transaction);
                     stock.Parameters.AddWithValue("@Quantity", line.Quantity);
-                    stock.Parameters.AddWithValue("@Warehouse", selectedWarehouse);
+                    stock.Parameters.AddWithValue("@Warehouse", warehouseCode);
                     stock.Parameters.AddWithValue("@Product", line.Product);
                     if (stock.ExecuteNonQuery() != 1) throw new InvalidOperationException($"Kho {selectedWarehouse} không đủ tồn cho sản phẩm {line.Product}.");
                 }
             }
-            string updateSql = hasWarehouseColumn
-                ? "UPDATE DON_HANG SET TrangThai=@Status,MaKho=@Warehouse WHERE MaDH=@Code"
-                : "UPDATE DON_HANG SET TrangThai=@Status WHERE MaDH=@Code";
-            using (MySqlCommand update = new(updateSql, connection, transaction))
+            using (MySqlCommand update = new("UPDATE DON_HANG SET TrangThai=@Status WHERE MaDH=@Code", connection, transaction))
             {
                 update.Parameters.AddWithValue("@Status", status);
-                update.Parameters.AddWithValue("@Warehouse", (object?)selectedWarehouse ?? DBNull.Value);
                 update.Parameters.AddWithValue("@Code", orderCode);
                 update.ExecuteNonQuery();
             }

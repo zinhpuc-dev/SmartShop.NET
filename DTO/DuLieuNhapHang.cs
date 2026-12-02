@@ -34,6 +34,8 @@ public sealed class DuLieuSanPhamNhapMoi
     public string DonViTinh { get; set; } = "Cái";
     [Range(typeof(decimal), "0", "9999999999999999.99")]
     public decimal GiaNiemYet { get; set; }
+    [Range(typeof(decimal), "0", "100")]
+    public decimal PhanTramTang { get; set; }
     [Range(typeof(decimal), "0", "9999999999999999.99")]
     public decimal GiaBan { get; set; }
     [StringLength(65535)]
