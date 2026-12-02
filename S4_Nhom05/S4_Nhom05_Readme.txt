@@ -1,4 +1,4 @@
-﻿NHÓM: Nhóm 05
+NHÓM: Nhóm 05
 ĐỀ TÀI: SmartShop - Hệ thống quản lý cửa hàng điện tử
 THÀNH VIÊN:
 - Đặng Vinh Phúc_3124411235_zinhpuc@gmail.com

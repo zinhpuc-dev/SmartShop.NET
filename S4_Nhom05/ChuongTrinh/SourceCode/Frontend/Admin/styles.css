@@ -1,5 +1,0 @@
-.shell-admin { --violet: #4269c8; --violet2: #86a3ef; --bg: #f3f5fa; --line: #e5e9f2; }
-.shell-admin .sidebar { background: linear-gradient(180deg, #1c2d50, #15223c); }
-.shell-admin .brandmark { background: linear-gradient(135deg, #7194eb, #4163bf); }
-.shell-admin .navitem.active { background: linear-gradient(90deg, #4771d2, #3658ad); box-shadow: 0 8px 18px #273f8040; }
-.shell-admin .staticon { background: #edf1fc; color: #4269c8; }
