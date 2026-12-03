@@ -6,3 +6,5 @@ info: Microsoft.Hosting.Lifetime[0]
       Hosting environment: Production
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: C:\Study Code\.vscode\.vscode\SmartShop.NET\S4_Nhom05\ChuongTrinh\SourceCode
+warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3]
+      Failed to determine the https port for redirect.
