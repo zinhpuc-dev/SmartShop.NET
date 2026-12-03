@@ -8,15 +8,16 @@
         <div class="auth-story-foot"><span>✓ Sản phẩm và tài khoản khách</span><span>✓ Đơn hàng, kho và báo cáo</span></div>
     </section>
     <section class="auth-form-area"><div class="auth-card admin-auth-card">
-        <div class="auth-role-icon">A</div><span class="eyebrow"><i></i> ĐĂNG NHẬP ADMIN</span><h2>Cổng quản trị.</h2><p class="auth-subtitle">Thông tin tại đây chỉ dùng cho tài khoản Admin.</p>
+        <div class="auth-role-icon" aria-hidden="true">A</div><span class="eyebrow"><i></i> ĐĂNG NHẬP ADMIN</span><h2>Cổng quản trị.</h2><p class="auth-subtitle">Thông tin tại đây chỉ dùng cho tài khoản Admin.</p>
         <form asp-action="AdminLogin" asp-controller="Account" method="post" class="auth-form">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="auth-validation"></div>
             <label asp-for="Email">Email Admin</label><input asp-for="Email" autocomplete="username" placeholder="admin@smartshop.local"/><span asp-validation-for="Email" class="field-error"></span>
             <label asp-for="Password">Mật khẩu</label><input asp-for="Password" autocomplete="current-password" placeholder="Nhập mật khẩu Admin"/><span asp-validation-for="Password" class="field-error"></span>
             <div class="auth-form-row"><label class="remember"><input asp-for="RememberMe"/> Ghi nhớ đăng nhập</label></div>
-            <button class="auth-submit" type="submit">Vào khu vực Admin <span>→</span></button>
+            <button class="auth-submit" type="submit">Vào khu vực Admin <span aria-hidden="true">→</span></button>
         </form>
+        <div class="auth-switch auth-role-switch">Bạn là khách hàng? <a href="/Account/Login">Đăng nhập khách hàng</a></div>
         @if (Environment.IsDevelopment()) { <div class="demo-login"><b>Tài khoản Admin demo</b><span>admin@smartshop.local</span><span>Mật khẩu: Admin123!</span><small>Chỉ dùng trong môi trường Development.</small></div> }
     </div></section>
 </div>

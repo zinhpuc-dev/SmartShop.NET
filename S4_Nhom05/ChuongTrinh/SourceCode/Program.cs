@@ -16,6 +16,7 @@ var connectionString = builder.Configuration.GetConnectionString("SmartShop")
     ?? throw new InvalidOperationException("Missing ConnectionStrings:SmartShop configuration.");
 builder.Services.AddSingleton<IAccountRepository>(_ => new SqlAccountRepository(connectionString));
 builder.Services.AddSingleton<IProductRepository>(_ => new SqlProductRepository(connectionString));
+builder.Services.AddSingleton<ICustomerCommerceRepository>(_ => new SqlCustomerCommerceRepository(connectionString));
 builder.Services.AddSingleton<IAdminRepository>(_ => new SqlAdminRepository(connectionString));
 builder.Services.AddSingleton<SmartShop.Business.Services.AuthenticationService>();
 builder.Services.AddSingleton<CatalogService>();
@@ -52,6 +53,7 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 app.Services.GetRequiredService<IAdminRepository>().EnsureWorkflowSchema();
+app.Services.GetRequiredService<ICustomerCommerceRepository>().EnsureSchema();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

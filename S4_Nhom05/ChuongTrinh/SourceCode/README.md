@@ -30,4 +30,4 @@ Mở `http://localhost:5200`.
 
 ## Phạm vi kết nối
 
-Đọc và đăng ký tài khoản, catalog và các bảng Admin kể trên dùng dữ liệu SQL Server. Giỏ hàng và lịch sử đơn phía Customer hiện vẫn là giao diện mẫu; các nút quản trị tạo/sửa/khóa/duyệt chưa ghi thay đổi vào database.
+Đọc và đăng ký tài khoản, catalog, giỏ hàng, địa chỉ giao hàng, tạo đơn và lịch sử đơn khách hàng dùng SQL Server. Đặt hàng giữ tồn kho trong cùng giao dịch; hủy đơn chờ duyệt hoàn tồn kho. Admin tiếp tục duyệt và cập nhật trạng thái đơn trong database. Khôi phục mật khẩu qua email chưa được cấu hình.

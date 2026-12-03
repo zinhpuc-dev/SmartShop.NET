@@ -94,6 +94,18 @@ GO
 IF OBJECT_ID(N'dbo.ProductCodeSequence', N'SO') IS NULL
     CREATE SEQUENCE dbo.ProductCodeSequence AS INT START WITH 31 INCREMENT BY 1 MINVALUE 1 MAXVALUE 999999 NO CYCLE;
 GO
+IF OBJECT_ID(N'dbo.CustomerCartItems', N'U') IS NULL CREATE TABLE dbo.CustomerCartItems (
+    CustomerCartItemId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CustomerCartItems PRIMARY KEY,
+    CustomerId INT NOT NULL,
+    ProductId INT NOT NULL,
+    Quantity INT NOT NULL,
+    UpdatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_CustomerCartItems_UpdatedAt DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT FK_CustomerCartItems_Customers FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId),
+    CONSTRAINT FK_CustomerCartItems_Products FOREIGN KEY (ProductId) REFERENCES dbo.Products(ProductId),
+    CONSTRAINT CK_CustomerCartItems_Quantity CHECK (Quantity BETWEEN 1 AND 99),
+    CONSTRAINT UQ_CustomerCartItems_Customer_Product UNIQUE (CustomerId, ProductId)
+);
+GO
 IF OBJECT_ID(N'dbo.UserAccounts', N'U') IS NULL CREATE TABLE dbo.UserAccounts (
     UserAccountId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_UserAccounts PRIMARY KEY,
     RoleId INT NOT NULL,
@@ -116,6 +128,7 @@ IF OBJECT_ID(N'dbo.Orders', N'U') IS NULL CREATE TABLE dbo.Orders (
     PaymentMethod NVARCHAR(30) NOT NULL,
     PaymentStatus NVARCHAR(20) NOT NULL CONSTRAINT DF_Orders_PaymentStatus DEFAULT N'Chưa thu',
     BankTransactionCode VARCHAR(80) NULL,
+    StockReservedAt DATETIME2(0) NULL,
     StockReturnedAt DATETIME2(0) NULL,
     OrderDate DATETIME2(0) NOT NULL CONSTRAINT DF_Orders_OrderDate DEFAULT SYSUTCDATETIME(),
     Note NVARCHAR(500) NULL,
@@ -128,6 +141,7 @@ IF OBJECT_ID(N'dbo.Orders', N'U') IS NULL CREATE TABLE dbo.Orders (
 GO
 IF COL_LENGTH(N'dbo.Orders', N'PaymentStatus') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD PaymentStatus NVARCHAR(20) NOT NULL CONSTRAINT DF_Orders_PaymentStatus DEFAULT N''Chưa thu'' WITH VALUES');
 IF COL_LENGTH(N'dbo.Orders', N'BankTransactionCode') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD BankTransactionCode VARCHAR(80) NULL');
+IF COL_LENGTH(N'dbo.Orders', N'StockReservedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReservedAt DATETIME2(0) NULL');
 IF COL_LENGTH(N'dbo.Orders', N'StockReturnedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReturnedAt DATETIME2(0) NULL');
 IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Orders_Status' AND parent_object_id=OBJECT_ID(N'dbo.Orders')) EXEC(N'ALTER TABLE dbo.Orders DROP CONSTRAINT CK_Orders_Status');
 EXEC(N'ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_Status CHECK (Status IN (N''Chờ duyệt'', N''Đã duyệt'', N''Đang giao'', N''Hoàn thành'', N''Đã hủy'', N''Giao thất bại''))');
@@ -411,6 +425,7 @@ UNION ALL SELECT N'Categories', COUNT_BIG(*) FROM dbo.Categories
 UNION ALL SELECT N'Suppliers', COUNT_BIG(*) FROM dbo.Suppliers
 UNION ALL SELECT N'Addresses', COUNT_BIG(*) FROM dbo.Addresses
 UNION ALL SELECT N'Products', COUNT_BIG(*) FROM dbo.Products
+UNION ALL SELECT N'CustomerCartItems', COUNT_BIG(*) FROM dbo.CustomerCartItems
 UNION ALL SELECT N'UserAccounts', COUNT_BIG(*) FROM dbo.UserAccounts
 UNION ALL SELECT N'Orders', COUNT_BIG(*) FROM dbo.Orders
 UNION ALL SELECT N'OrderDetails', COUNT_BIG(*) FROM dbo.OrderDetails

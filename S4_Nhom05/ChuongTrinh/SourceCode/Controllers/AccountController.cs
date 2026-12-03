@@ -16,7 +16,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     public IActionResult Login(string? email = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return User.IsInRole(AccountRoles.Customer) ? RedirectForCurrentRole() : Forbid();
+            return RedirectForCurrentRole();
         return View(new LoginViewModel { Email = email ?? string.Empty });
     }
 
@@ -44,7 +44,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     public IActionResult Register()
     {
         if (User.Identity?.IsAuthenticated == true)
-            return User.IsInRole(AccountRoles.Customer) ? RedirectForCurrentRole() : Forbid();
+            return RedirectForCurrentRole();
         return View(new RegisterViewModel());
     }
 
@@ -95,7 +95,9 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     private async Task<IActionResult> SignInForRole(LoginViewModel model, string requiredRole)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return User.IsInRole(requiredRole) ? RedirectForCurrentRole() : Forbid();
+            return User.IsInRole(requiredRole) || User.IsInRole(AccountRoles.Admin)
+                ? RedirectForCurrentRole()
+                : Forbid();
 
         if (!ModelState.IsValid)
             return View(requiredRole == AccountRoles.Admin ? "AdminLogin" : "Login", model);

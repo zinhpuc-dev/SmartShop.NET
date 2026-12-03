@@ -1,3 +1,28 @@
 @model IReadOnlyList<Product>
 @{ ViewData["Title"] = "Sản phẩm"; }
-<section class="catalog-page"><div class="catalog-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> CỬA HÀNG SMARTSHOP</div><h1>Món đồ công nghệ<br /><em>hợp với bạn.</em></h1><p>Chọn điều bạn thích, chúng mình tìm điều phù hợp.</p></div><div class="catalog-count"><b>@Model.Count</b><span>sản phẩm<br />đang có</span></div></div><div class="catalog-toolbar"><form action="/Home/Products" method="get" class="catalog-search"><span>⌕</span><input name="q" value="@ViewBag.Query" placeholder="Bạn đang tìm gì?"/><button type="submit">Tìm kiếm</button></form><div class="filter-chips"><a class="@(ViewBag.Category == null ? "selected" : "")" href="/Home/Products">Tất cả</a>@foreach (var category in Model.Select(p => p.Category).Distinct()) { <a class="@(ViewBag.Category as string == category ? "selected" : "")" href="/Home/Products?category=@Uri.EscapeDataString(category)">@category</a> }</div><span class="sort-select">Sắp xếp: <b>Mới nhất⌄</b></span></div><div class="product-grid catalog-grid">@foreach (var product in Model) { <article class="product-card"><a asp-action="Detail" asp-route-id="@product.Code" class="product-image @product.Tone"><span class="product-badge">@product.Badge</span><img src="@product.Image" alt="@product.Name" loading="lazy"/><button class="quick-add" type="button" aria-label="Thêm nhanh">+</button></a><div class="product-info"><span class="product-category">@product.Category</span><a class="product-name" asp-action="Detail" asp-route-id="@product.Code">@product.Name</a><div class="product-price">@ShopData.Vnd(product.Price) @if (product.OriginalPrice is not null) { <del>@ShopData.Vnd(product.OriginalPrice.Value)</del> }</div><div class="product-rating"><span>★★★★★</span><small>(@((product.Stock % 8) + 12) đánh giá)</small></div></div></article> }</div>@if (Model.Count == 0) { <div class="empty-state"><span>⌕</span><h2>Chưa tìm thấy món phù hợp</h2><p>Thử từ khóa khác nhé, cửa hàng vẫn còn nhiều món hay.</p><a class="button button-dark" asp-action="Products">Xem tất cả sản phẩm</a></div> }</section>
+<section class="catalog-page">
+    <div class="catalog-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> CỬA HÀNG SMARTSHOP</div><h1>Món đồ công nghệ<br /><em>hợp với bạn.</em></h1><p>Chọn điều bạn thích, chúng mình tìm điều phù hợp.</p></div><div class="catalog-count"><b>@Model.Count</b><span>sản phẩm<br />đang có</span></div></div>
+    @if (TempData["CustomerNotice"] is string notice) { <div class="auth-notice">@notice</div> }
+    @if (TempData["CustomerError"] is string error) { <div class="auth-error">@error</div> }
+    <div class="catalog-toolbar"><form action="/Home/Products" method="get" class="catalog-search"><span>⌕</span><input name="q" value="@ViewBag.Query" placeholder="Bạn đang tìm gì?"/><button type="submit">Tìm kiếm</button></form><div class="filter-chips"><a class="@(ViewBag.Category == null ? "selected" : "")" href="/Home/Products">Tất cả</a>@foreach (var category in Model.Select(p => p.Category).Distinct()) { <a class="@(ViewBag.Category as string == category ? "selected" : "")" href="/Home/Products?category=@Uri.EscapeDataString(category)">@category</a> }</div><span class="sort-select">Sắp xếp: <b>Mới nhất⌄</b></span></div>
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state"><span>⌕</span><h2>Chưa tìm thấy món phù hợp</h2><p>Thử từ khóa khác nhé, cửa hàng vẫn còn nhiều món hay.</p><a class="button button-dark" asp-action="Products">Xem tất cả sản phẩm</a></div>
+    }
+    else
+    {
+        <div class="product-grid catalog-grid">
+            @foreach (var product in Model)
+            {
+                <article class="product-card">
+                    <a asp-action="Detail" asp-route-id="@product.Code" class="product-image @product.Tone"><span class="product-badge">@product.Badge</span><img src="@product.Image" alt="@product.Name" loading="lazy" /></a>
+                    <div class="product-info"><span class="product-category">@product.Category</span><a class="product-name" asp-action="Detail" asp-route-id="@product.Code">@product.Name</a><div class="product-price">@ShopData.Vnd(product.Price) @if (product.OriginalPrice is not null) { <del>@ShopData.Vnd(product.OriginalPrice.Value)</del> }</div><div class="product-rating"><span>★★★★★</span><small>(@((product.Stock % 8) + 12) &#273;&#225;nh gi&#225;)</small></div></div>
+                    @if (product.Stock > 0)
+                    {
+                        <form asp-action="AddToCart" method="post" class="product-add-form"><input type="hidden" name="productCode" value="@product.Code" /><input type="hidden" name="quantity" value="1" /><button class="quick-add" type="submit" aria-label="Thêm @product.Name vào giỏ">+ Thêm vào giỏ</button></form>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>

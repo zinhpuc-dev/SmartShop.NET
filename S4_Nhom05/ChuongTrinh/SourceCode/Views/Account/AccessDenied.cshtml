@@ -1,5 +1,5 @@
 @{ ViewData["Title"] = "Không có quyền truy cập"; }
-<section class="auth-denied"><div class="auth-role-icon">!</div><span class="eyebrow"><i></i> PHÂN QUYỀN SMARTSHOP</span><h1>Tài khoản này không có quyền vào khu vực yêu cầu.</h1><p>Khu vực Admin chỉ dành cho tài khoản có vai trò Admin. Bạn vẫn ở trong luồng của tài khoản hiện tại.</p>
-    @if (User.IsInRole(AccountRoles.Admin)) { <a class="auth-submit" href="/Admin">Về tổng quan Admin <span>→</span></a> }
-    else { <a class="auth-submit" href="/Home/Orders">Về đơn hàng của tôi <span>→</span></a> }
+<section class="auth-denied"><div class="auth-role-icon" aria-hidden="true">!</div><span class="eyebrow"><i></i> PHÂN QUYỀN SMARTSHOP</span><h1>Tài khoản này không có quyền vào khu vực yêu cầu.</h1><p>Khu vực Admin chỉ dành cho tài khoản có vai trò Admin. Bạn vẫn ở trong luồng của tài khoản hiện tại.</p>
+    @if (User.IsInRole(AccountRoles.Admin)) { <a class="auth-submit" href="/Admin">Về tổng quan Admin <span aria-hidden="true">→</span></a> }
+    else { <a class="auth-submit" href="/Home/Orders">Về đơn hàng của tôi <span aria-hidden="true">→</span></a> }
 </section>

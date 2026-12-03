@@ -23,9 +23,9 @@ public sealed class RegisterViewModel
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng x�c nhận mật khẩu.")]
-    [Compare(nameof(Password), ErrorMessage = "Mật khẩu x�c nhận không khớp.")]
+    [Required(ErrorMessage = "Vui lòng xác nhận mật khẩu.")]
+    [Compare(nameof(Password), ErrorMessage = "Mật khẩu xác nhận không khớp.")]
     [DataType(DataType.Password)]
-    [Display(Name = "X�c nhận mật khẩu")]
+    [Display(Name = "Xác nhận mật khẩu")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }

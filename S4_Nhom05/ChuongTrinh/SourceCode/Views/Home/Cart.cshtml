@@ -1,2 +1,123 @@
+@model CartPageViewModel
 @{ ViewData["Title"] = "Giỏ hàng"; }
-<section class="cart-page"><div class="eyebrow"><span class="eyebrow-line"></span> GẦN XONG RỒI ĐÓ</div><h1>Giỏ hàng <em>của bạn.</em></h1><div class="cart-layout"><div class="cart-items"><div class="cart-table-head"><span>SẢN PH?M</span><span>GI�</span><span>S? LƯỢNG</span><span>TẠM TÍNH</span></div><div class="cart-row"><div class="cart-product"><div class="cart-thumb lavender"><img src="https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=300&q=80" alt="Tai nghe Sony"/></div><div><span class="product-category">�m thanh</span><b>Tai nghe Sony WH-1000XM5</b><a href="#">Xóa</a></div></div><span class="cart-cell">7.490.000₫</span><div class="cart-qty"><button type="button">−</button><span>1</span><button type="button">+</button></div><b class="cart-cell">7.490.000₫</b></div><div class="cart-row"><div class="cart-product"><div class="cart-thumb cream"><img src="https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=300&q=80" alt="Bàn phím Keychron"/></div><div><span class="product-category">Phụ kiện</span><b>Bàn phím cơ Keychron K2</b><a href="#">Xóa</a></div></div><span class="cart-cell">2.190.000₫</span><div class="cart-qty"><button type="button">−</button><span>1</span><button type="button">+</button></div><b class="cart-cell">2.190.000₫</b></div><a class="text-link continue-shopping" asp-action="Products">← Tiếp tục mua sắm</a></div><aside class="order-summary"><h2>Tóm tắt đơn hàng</h2><div><span>Tạm tính</span><b>9.680.000₫</b></div><div><span>Giao hàng</span><b class="free-ship">Miễn phí</b></div><div class="voucher-input"><input placeholder="M� voucher"/><button type="button">�p dụng</button></div><div class="summary-total"><span>Tổng c?ng</span><b>9.680.000?</b></div><p>�� bao gồm thuế VAT (nếu có)</p><a class="button button-dark checkout-button" href="#checkout">Tiến hành đặt hàng <span>↗</span></a><div class="payment-note">♧ <span>Thanh to�n COD hoặc chuyển khoản<br/> An toàn, minh bạch và tiện lợi</span></div></aside></div></section>
+<section class="cart-page">
+    <div class="eyebrow"><span class="eyebrow-line"></span> GIỎ HÀNG CỦA BẠN</div>
+    <h1>Giỏ hàng <em>của bạn.</em></h1>
+    @if (TempData["CustomerNotice"] is string notice) { <div class="auth-notice">@notice</div> }
+    @if (TempData["CustomerError"] is string error) { <div class="auth-error">@error</div> }
+    @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="auth-error"></div> }
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><span>⌕</span><h2>Giỏ hàng đang trống</h2><p>Hãy chọn sản phẩm bạn muốn mua. Giỏ hàng được lưu theo tài khoản của bạn.</p><a class="button button-dark" asp-action="Products">Tiếp tục mua sắm</a></div>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <div class="cart-items">
+                <div class="cart-table-head"><span>SẢN PHẨM</span><span>GIÁ</span><span>SỐ LƯỢNG</span><span>TẠM TÍNH</span></div>
+                @foreach (var item in Model.Items)
+                {
+                    <div class="cart-row">
+                        <div class="cart-product">
+                            <div class="cart-thumb"><img src="@item.Image" alt="@item.ProductName" /></div>
+                            <div><span class="product-category">@item.Category</span><b>@item.ProductName</b><small>@(item.IsAvailable ? $"Còn {item.StockQuantity} sản phẩm" : "Sản phẩm không còn bán hoặc không đủ tồn kho")</small>
+                                <form asp-action="RemoveFromCart" method="post"><input type="hidden" name="productCode" value="@item.ProductCode" /><button class="cart-remove" type="submit">Xóa</button></form>
+                            </div>
+                        </div>
+                        <span class="cart-cell">@ShopData.Vnd(item.UnitPrice)</span>
+                        @if (item.IsAvailable)
+                        {
+                            <form class="cart-qty" asp-action="UpdateCartQuantity" method="post" data-max-quantity="@Math.Min(item.StockQuantity, 99)">
+                                <input type="hidden" name="productCode" value="@item.ProductCode" />
+                                <button class="cart-qty-step" type="submit" name="quantity" value="@(item.Quantity - 1)" aria-label="Giảm số lượng" disabled="@(item.Quantity <= 1)">−</button>
+                                <span class="cart-qty-value" aria-live="polite">@item.Quantity</span>
+                                <button class="cart-qty-step" type="submit" name="quantity" value="@(item.Quantity + 1)" aria-label="Tăng số lượng" disabled="@(item.Quantity >= Math.Min(item.StockQuantity, 99))">+</button>
+                            </form>
+                        }
+                        else { <span class="cart-qty">@item.Quantity <span>Không khả dụng</span></span> }
+                        <b class="cart-cell">@ShopData.Vnd(item.LineTotal)</b>
+                    </div>
+                }
+                <a class="text-link continue-shopping" asp-action="Products">← Tiếp tục mua sắm</a>
+            </div>
+
+            <aside class="order-summary checkout-summary">
+                <form asp-action="Checkout" method="post" class="checkout-form">
+                    <h2>Thông tin nhận hàng</h2>
+                    <label asp-for="RecipientName">Người nhận</label><input asp-for="RecipientName" autocomplete="name" />
+                    <span asp-validation-for="RecipientName" class="field-error"></span>
+                    <label asp-for="Phone">Số điện thoại</label><input asp-for="Phone" autocomplete="tel" />
+                    <span asp-validation-for="Phone" class="field-error"></span>
+                    <label asp-for="AddressLine">Địa chỉ</label><input asp-for="AddressLine" autocomplete="street-address" placeholder="Số nhà, tên đường" />
+                    <span asp-validation-for="AddressLine" class="field-error"></span>
+                    <label asp-for="Ward">Phường / xã</label><input asp-for="Ward" />
+                    <label asp-for="District">Quận / huyện</label><input asp-for="District" />
+                    <span asp-validation-for="District" class="field-error"></span>
+                    <label asp-for="City">Tỉnh / thành phố</label><input asp-for="City" />
+                    <span asp-validation-for="City" class="field-error"></span>
+                    <label asp-for="PaymentMethod">Phương thức thanh toán</label>
+                    <select asp-for="PaymentMethod"><option value="COD">Thanh toán khi nhận hàng (COD)</option><option value="Chuyển khoản">Chuyển khoản ngân hàng</option></select>
+                    <label asp-for="Note">Ghi chú</label><textarea asp-for="Note" rows="2" placeholder="Lời nhắn cho cửa hàng (nếu có)"></textarea>
+                    <div class="summary-total"><span>Tổng cộng</span><b>@ShopData.Vnd(Model.Subtotal)</b></div>
+                    <p>Phí giao hàng sẽ được cửa hàng xác nhận.</p>
+                    <button class="button button-dark checkout-button" type="submit">Đặt hàng <span>↗</span></button>
+                </form>
+            </aside>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.cart-qty').forEach(form => {
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (form.dataset.busy === 'true') return;
+
+                const submitter = event.submitter;
+                if (!submitter || submitter.disabled) return;
+                const data = new FormData(form);
+                data.set(submitter.name, submitter.value);
+                form.dataset.busy = 'true';
+                form.classList.add('is-updating');
+                form.querySelectorAll('button').forEach(button => button.disabled = true);
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: data,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) return;
+
+                    const result = await response.json();
+                    const row = form.closest('.cart-row');
+                    const quantity = form.querySelector('.cart-qty-value');
+                    const minus = form.querySelector('button:first-of-type');
+                    const plus = form.querySelector('button:last-of-type');
+                    quantity.textContent = result.quantity;
+                    form.dataset.maxQuantity = result.maxQuantity;
+                    minus.value = Math.max(1, result.quantity - 1);
+                    minus.disabled = result.quantity <= 1;
+                    plus.value = result.quantity + 1;
+                    plus.disabled = result.quantity >= result.maxQuantity;
+                    row.querySelector('b.cart-cell').textContent = result.lineTotal;
+                    const subtotal = document.querySelector('.checkout-form .summary-total b');
+                    if (subtotal) subtotal.textContent = result.subtotal;
+                } catch {
+                    // Keep quantity controls quiet if the request cannot complete.
+                } finally {
+                    const currentQuantity = Number(form.querySelector('.cart-qty-value').textContent);
+                    const minusButton = form.querySelector('button:first-of-type');
+                    const plusButton = form.querySelector('button:last-of-type');
+                    minusButton.disabled = currentQuantity <= 1;
+                    plusButton.disabled = currentQuantity >= Number(form.dataset.maxQuantity);
+                    form.dataset.busy = 'false';
+                    form.classList.remove('is-updating');
+                }
+            });
+        });
+    </script>
+}

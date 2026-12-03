@@ -94,6 +94,7 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
             IF COL_LENGTH('dbo.Orders','PaymentStatus') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD PaymentStatus NVARCHAR(20) NOT NULL CONSTRAINT DF_Orders_PaymentStatus DEFAULT N''Chưa thu'' WITH VALUES');
             IF COL_LENGTH('dbo.Orders','BankTransactionCode') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD BankTransactionCode VARCHAR(80) NULL');
             IF COL_LENGTH('dbo.Orders','StockReturnedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReturnedAt DATETIME2(0) NULL');
+            IF COL_LENGTH('dbo.Orders','StockReservedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReservedAt DATETIME2(0) NULL');
             IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Orders_Status') EXEC(N'ALTER TABLE dbo.Orders DROP CONSTRAINT CK_Orders_Status');
             EXEC(N'ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_Status CHECK (Status IN (N''Chờ duyệt'',N''Đã duyệt'',N''Đang giao'',N''Hoàn thành'',N''Đã hủy'',N''Giao thất bại''))');
             IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_Orders_PaymentStatus')
@@ -197,12 +198,15 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
 
     public void StartShipping(string orderCode) => RunOrderCommand(orderCode, """
         IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status=N'Đã duyệt') THROW 51020, 'Order is not approved.', 1;
-        IF EXISTS (SELECT 1 FROM dbo.OrderDetails d JOIN dbo.Products p ON p.ProductId=d.ProductId JOIN dbo.Orders o ON o.OrderId=d.OrderId
-                   WHERE o.OrderId=@id AND p.StockQuantity < d.Quantity) THROW 51021, 'Insufficient stock.', 1;
-        UPDATE p SET StockQuantity=p.StockQuantity-d.Quantity, UpdatedAt=SYSUTCDATETIME()
-        FROM dbo.Products p JOIN dbo.OrderDetails d ON d.ProductId=p.ProductId WHERE d.OrderId=@id;
-        INSERT dbo.InventoryMovements(ProductId, OrderDetailId, MovementType, QuantityChange)
-        SELECT ProductId, OrderDetailId, 'XUAT', -Quantity FROM dbo.OrderDetails WHERE OrderId=@id;
+        IF EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND StockReservedAt IS NULL)
+        BEGIN
+            IF EXISTS (SELECT 1 FROM dbo.OrderDetails d JOIN dbo.Products p ON p.ProductId=d.ProductId
+                       WHERE d.OrderId=@id AND p.StockQuantity < d.Quantity) THROW 51021, 'Insufficient stock.', 1;
+            UPDATE p SET StockQuantity=p.StockQuantity-d.Quantity, UpdatedAt=SYSUTCDATETIME()
+            FROM dbo.Products p JOIN dbo.OrderDetails d ON d.ProductId=p.ProductId WHERE d.OrderId=@id;
+            INSERT dbo.InventoryMovements(ProductId, OrderDetailId, MovementType, QuantityChange)
+            SELECT ProductId, OrderDetailId, 'XUAT', -Quantity FROM dbo.OrderDetails WHERE OrderId=@id;
+        END;
         UPDATE dbo.Orders SET Status=N'Đang giao' WHERE OrderId=@id;
         """);
 
@@ -213,7 +217,25 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
         """, confirmCodPayment);
 
     public void FailOrder(string orderCode) => RunOrderCommand(orderCode, "UPDATE dbo.Orders SET Status=N'Giao thất bại' WHERE OrderId=@id AND Status=N'Đang giao'; IF @@ROWCOUNT=0 THROW 51020, 'Order is not shipping.', 1;");
-    public void CancelPendingOrder(string orderCode) => RunOrderCommand(orderCode, "UPDATE dbo.Orders SET Status=N'Đã hủy' WHERE OrderId=@id AND Status=N'Chờ duyệt'; IF @@ROWCOUNT=0 THROW 51020, 'Order is not pending.', 1;");
+    public void CancelPendingOrder(string orderCode) => RunOrderCommand(orderCode, """
+        IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status=N'Chờ duyệt') THROW 51020, 'Order is not pending.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND StockReservedAt IS NOT NULL AND StockReturnedAt IS NULL)
+        BEGIN
+            UPDATE p SET StockQuantity=p.StockQuantity+d.Quantity, UpdatedAt=SYSUTCDATETIME()
+            FROM dbo.Products p JOIN dbo.OrderDetails d ON d.ProductId=p.ProductId WHERE d.OrderId=@id;
+            DECLARE @returned TABLE (StockAdjustmentId INT, ProductId INT, QuantityChange INT);
+            INSERT dbo.StockAdjustments(ProductId, RequestKey, StockBefore, CountedQuantity, QuantityChange, Reason)
+            OUTPUT inserted.StockAdjustmentId, inserted.ProductId, inserted.QuantityChange INTO @returned
+            SELECT p.ProductId, NEWID(), p.StockQuantity-d.Quantity, p.StockQuantity, d.Quantity,
+                   CONCAT(N'Hoàn kho do hủy đơn ', o.OrderCode)
+            FROM dbo.OrderDetails d JOIN dbo.Products p ON p.ProductId=d.ProductId JOIN dbo.Orders o ON o.OrderId=d.OrderId
+            WHERE d.OrderId=@id;
+            INSERT dbo.InventoryMovements(ProductId, StockAdjustmentId, MovementType, QuantityChange)
+            SELECT ProductId, StockAdjustmentId, 'NHAN_LAI', QuantityChange FROM @returned;
+            UPDATE dbo.Orders SET StockReturnedAt=SYSUTCDATETIME() WHERE OrderId=@id;
+        END;
+        UPDATE dbo.Orders SET Status=N'Đã hủy' WHERE OrderId=@id;
+        """);
 
     public void RestockFailedOrder(string orderCode) => RunOrderCommand(orderCode, """
         IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status=N'Giao thất bại') THROW 51020, 'Order is not failed.', 1;

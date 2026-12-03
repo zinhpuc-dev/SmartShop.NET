@@ -7,7 +7,7 @@
         <div class="auth-story-foot"><span>✓ Tìm kiếm sản phẩm</span><span>✓ Theo dõi đơn hàng</span></div>
     </section>
     <section class="auth-form-area"><div class="auth-card">
-        <div class="auth-role-icon">C</div><span class="eyebrow"><i></i> ĐĂNG NHẬP KHÁCH HÀNG</span><h2>Chào mừng trở lại.</h2><p class="auth-subtitle">Tài khoản khách hàng dùng cho mua sắm và theo dõi đơn.</p>
+        <div class="auth-role-icon auth-role-customer" aria-hidden="true">KH</div><span class="eyebrow"><i></i> ĐĂNG NHẬP KHÁCH HÀNG</span><h2>Chào mừng trở lại.</h2><p class="auth-subtitle">Tài khoản khách hàng dùng cho mua sắm và theo dõi đơn.</p>
         @if (TempData["AccountNotice"] is string notice) { <div class="auth-notice">@notice</div> }
         <form asp-action="Login" method="post" class="auth-form">
             @Html.AntiForgeryToken()
@@ -15,8 +15,9 @@
             <label asp-for="Email">Email</label><input asp-for="Email" autocomplete="username" placeholder="ten@email.com"/><span asp-validation-for="Email" class="field-error"></span>
             <label asp-for="Password">Mật khẩu</label><input asp-for="Password" autocomplete="current-password" placeholder="Nhập mật khẩu"/><span asp-validation-for="Password" class="field-error"></span>
             <div class="auth-form-row"><label class="remember"><input asp-for="RememberMe"/> Ghi nhớ đăng nhập</label><a asp-action="ForgotPassword">Quên mật khẩu?</a></div>
-            <button class="auth-submit" type="submit">Đăng nhập khách hàng <span>→</span></button>
+            <button class="auth-submit" type="submit">Đăng nhập khách hàng <span aria-hidden="true">→</span></button>
         </form>
         <div class="auth-switch">Chưa có tài khoản? <a asp-action="Register">Đăng ký khách hàng</a></div>
+        <div class="auth-switch auth-role-switch">Bạn là quản trị viên? <a href="/Admin/Login">Đăng nhập Admin</a></div>
     </div></section>
 </div>

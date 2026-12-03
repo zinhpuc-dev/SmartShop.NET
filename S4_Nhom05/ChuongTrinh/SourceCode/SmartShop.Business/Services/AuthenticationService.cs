@@ -44,7 +44,7 @@ public sealed class AuthenticationService(IAccountRepository accounts)
         }
         if (accounts.FindByEmail(email) is not null)
         {
-            error = "Email này d� được đăng ký.";
+            error = "Email này đã được đăng ký.";
             return false;
         }
 
@@ -52,7 +52,7 @@ public sealed class AuthenticationService(IAccountRepository accounts)
         var account = new Account(0, fullName, email, AccountRoles.Customer, salt, hash, phone);
         if (!accounts.TryAdd(account))
         {
-            error = "Email này d� được đăng ký.";
+            error = "Email này đã được đăng ký.";
             return false;
         }
 

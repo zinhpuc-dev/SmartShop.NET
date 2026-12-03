@@ -1,2 +1,56 @@
+@model CustomerOrdersPageViewModel
 @{ ViewData["Title"] = "Đơn hàng của tôi"; }
-<section class="catalog-page"><div class="eyebrow"><span class="eyebrow-line"></span> THEO DÕI ĐƠN HÀNG</div><h1>Đơn hàng <em>của tôi.</em></h1><div class="order-tabs"><a class="selected" href="#">Tất cả đơn</a><a href="#">Chờ duyệt <span>1</span></a><a href="#">Đang giao</a><a href="#">Hoàn thành</a></div><div class="customer-order"><div class="customer-order-head"><span>M� ĐƠN <b>DH000128</b></span><span>NGÀY ĐẶT <b>02/12/2026</b></span><span>THANH TO�N <b>COD · Chưa thu</b></span><span class="status-pill waiting">● Chờ duyệt</span></div><div class="customer-order-body"><div class="cart-thumb lavender"><img src="https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=300&q=80" alt="Tai nghe Sony"/></div><div class="customer-order-name"><b>Tai nghe Sony WH-1000XM5</b><span>1 sản phẩm</span></div><div class="customer-order-price">7.490.000₫</div><div class="customer-order-actions"><button class="button button-outline" type="button">Chi tiết đơn</button><button class="text-link" type="button">Yêu cầu hủy</button></div></div><div class="order-status-note"><span>01</span> Đơn hàng đang chờ cửa hàng duyệt. Bạn có thể yêu cầu hủy khi đơn ở trạng th�i này.</div></div></section>
+<section class="catalog-page customer-orders-page">
+    <div class="eyebrow"><span class="eyebrow-line"></span> THEO DÕI ĐƠN HÀNG</div>
+    <h1>Đơn hàng <em>của tôi.</em></h1>
+    @if (TempData["CustomerNotice"] is string notice) { <div class="auth-notice">@notice</div> }
+    @if (TempData["CustomerError"] is string error) { <div class="auth-error">@error</div> }
+
+    <nav class="order-tabs" aria-label="Lọc đơn hàng">
+        <a class="@(Model.StatusFilter is null ? "selected" : "")" asp-action="Orders">Tất cả đơn <span>@Model.AllOrders.Count</span></a>
+        <a class="@(Model.StatusFilter == "Chờ duyệt" ? "selected" : "")" asp-action="Orders" asp-route-status="Chờ duyệt">Chờ duyệt <span>@Model.CountFor("Chờ duyệt")</span></a>
+        <a class="@(Model.StatusFilter == "Đang giao" ? "selected" : "")" asp-action="Orders" asp-route-status="Đang giao">Đang giao <span>@Model.CountFor("Đang giao")</span></a>
+        <a class="@(Model.StatusFilter == "Hoàn thành" ? "selected" : "")" asp-action="Orders" asp-route-status="Hoàn thành">Hoàn thành <span>@Model.CountFor("Hoàn thành")</span></a>
+        <a class="@(Model.StatusFilter == "Đã hủy" ? "selected" : "")" asp-action="Orders" asp-route-status="Đã hủy">Đã hủy <span>@Model.CountFor("Đã hủy")</span></a>
+    </nav>
+
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="empty-state"><span>▤</span><h2>@(Model.AllOrders.Count == 0 ? "Bạn chưa có đơn hàng" : "Không có đơn ở trạng thái này")</h2><p>Đơn hàng sẽ được lưu tại đây để bạn tiện theo dõi.</p><a class="button button-dark" asp-action="Products">Khám phá sản phẩm</a></div>
+    }
+    else
+    {
+        @foreach (var order in Model.Orders)
+        {
+            var statusClass = order.Status switch { "Chờ duyệt" => "waiting", "Đã duyệt" or "Đang giao" => "transfer", "Hoàn thành" => "in-stock", "Đã hủy" or "Giao thất bại" => "locked", _ => "waiting" };
+            <article class="customer-order">
+                <header class="customer-order-head">
+                    <span>MÃ ĐƠN <b>@order.OrderCode</b></span>
+                    <span>NGÀY ĐẶT <b>@order.OrderDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</b></span>
+                    <span>THANH TOÁN <b>@(order.PaymentMethod == "COD" ? "Khi nhận hàng" : order.PaymentMethod) · @order.PaymentStatus</b></span>
+                    <span class="status-pill @statusClass">● @order.Status</span>
+                </header>
+                <div class="customer-order-lines">
+                    @foreach (var item in order.Items)
+                    {
+                        <div class="customer-order-body">
+                            <div class="cart-thumb customer-order-thumb"><img src="@item.Image" alt="@item.ProductName" loading="lazy" /></div>
+                            <div class="customer-order-name"><b>@item.ProductName</b><span>Mã @item.ProductCode · Số lượng: @item.Quantity</span></div>
+                            <div class="customer-order-price">@ShopData.Vnd(item.LineTotal)</div>
+                        </div>
+                    }
+                </div>
+                <footer class="customer-order-foot">
+                    @if (order.Status == "Chờ duyệt")
+                    {
+                        <p>Đơn đang chờ cửa hàng duyệt. Bạn có thể hủy trong thời gian này.</p>
+                        <form asp-action="CancelOrder" method="post"><input type="hidden" name="orderCode" value="@order.OrderCode" /><button class="text-link" type="submit">Hủy đơn</button></form>
+                    }
+                    else if (order.Status == "Đang giao") { <p>Đơn hàng đang được giao đến bạn.</p> }
+                    else if (order.Status == "Hoàn thành") { <p>Đơn hàng đã giao thành công.</p> }
+                    <span>Tổng đơn hàng</span><b>@ShopData.Vnd(order.Total)</b>
+                </footer>
+            </article>
+        }
+    }
+</section>
