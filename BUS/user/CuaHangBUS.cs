@@ -63,6 +63,13 @@ public sealed class CuaHangBUS : ICuaHangBUS
         if (quantity <= 0) cart.Remove(id);
         else if (quantity <= product.Stock) cart[id] = quantity;
     }
+    public void DatSoLuong(int id, int quantity)
+    {
+        var product = TimSanPham(id);
+        if (quantity < 1) throw new ArgumentException("Số lượng phải lớn hơn 0.");
+        if (quantity > product.Stock) throw new InvalidOperationException($"Sản phẩm chỉ còn {product.Stock} trong kho.");
+        cart[id] = quantity;
+    }
     public void XoaKhoiGio(int id) => cart.Remove(id);
 
     public void CapNhatSanPham(int id, decimal price, int stock)

@@ -38,23 +38,22 @@ namespace SmartShop.BUS
                 .Select(value => value with { }).ToList();
         }
 
-        public SanPhamAdminDTO? LayTheoMa(string maSP) => dao.DocTheoMa(ChuanHoaMa(maSP, "Mã sản phẩm"));
+        public SanPhamAdminDTO? LayTheoMa(string maSP) => dao.DocTheoMa(maSP);
 
         public List<LoaiSanPhamDTO> DocLoaiSanPham() => dao.DocLoaiSanPham();
 
-        public List<TonKhoSanPhamDTO> DocTonKho(string maSP) => dao.DocTonKhoTheoSanPham(ChuanHoaMa(maSP, "Mã sản phẩm"));
+        public List<TonKhoSanPhamDTO> DocTonKho(string maSP) => dao.DocTonKhoTheoSanPham(maSP);
 
         public void LuuLoaiSanPham(LoaiSanPhamDTO category, bool editing)
         {
             ArgumentNullException.ThrowIfNull(category);
-            category.MaLoai = ChuanHoaMa(category.MaLoai, "Mã loại sản phẩm");
             if (editing) dao.SuaLoaiSanPham(category);
             else dao.ThemLoaiSanPham(category);
         }
 
         public void XoaLoaiSanPham(string maLoai)
         {
-            dao.XoaLoaiSanPham(ChuanHoaMa(maLoai, "Mã loại sản phẩm"));
+            dao.XoaLoaiSanPham(maLoai);
         }
 
         public void Sua(SanPhamAdminDTO pm)
@@ -73,23 +72,19 @@ namespace SmartShop.BUS
 
         public void Xoa(string maSP)
         {
-            string code = ChuanHoaMa(maSP, "Mã sản phẩm");
-            dao.Xoa(code);
+            dao.Xoa(maSP);
             DocDanhSach();
         }
 
         public void DoiTrangThai(string maSP, bool active)
         {
-            string code = ChuanHoaMa(maSP, "Mã sản phẩm");
-            dao.DoiTrangThai(code, active);
+            dao.DoiTrangThai(maSP, active);
             DocDanhSach();
         }
 
         private static void KiemTraDuLieu(SanPhamAdminDTO pm)
         {
             ArgumentNullException.ThrowIfNull(pm);
-            pm.MaSP = ChuanHoaMa(pm.MaSP, "Mã sản phẩm");
-            pm.MaLoai = ChuanHoaMa(pm.MaLoai, "Mã loại sản phẩm");
             pm.TenSP = pm.TenSP.Trim();
             pm.DonViTinh = pm.DonViTinh.Trim();
             pm.MoTa = pm.MoTa?.Trim() ?? string.Empty;
@@ -107,11 +102,5 @@ namespace SmartShop.BUS
                 throw new ArgumentException("Giá sản phẩm vượt quá giới hạn lưu trữ.");
         }
 
-        private static string ChuanHoaMa(string code, string label)
-        {
-            string normalized = code?.Trim().ToUpperInvariant() ?? string.Empty;
-            if (normalized.Length == 0) throw new ArgumentException($"{label} không được để trống.");
-            return normalized;
-        }
     }
 }

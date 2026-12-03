@@ -1,11 +1,74 @@
 @page "/cart"
 @inherits TrangCoSo
 <PageTitle>@PageName — SmartShop</PageTitle>
-<h1>Giỏ hàng <span class="muted">(@Shop.Count)</span></h1><p class="subtitle">Những lựa chọn tuyệt vời đang chờ bạn.</p>
+<h1>Giỏ hàng <span class="muted">(@Shop.Count)</span></h1>
+<p class="subtitle">Những lựa chọn tuyệt vời đang chờ bạn.</p>
+@if (!string.IsNullOrEmpty(quantityError))
+{
+    <div class="customer-feedback error" role="alert">@quantityError</div>
+}
 @if (Shop.Count == 0)
 {
     <TrangThaiRong Icon="♧" Title="Giỏ hàng của bạn đang trống"
-                Message="Khám phá những sản phẩm công nghệ yêu thích." ActionText="Tiếp tục mua sắm"
-                OnAction='() => DieuHuong("products")' />
+                   Message="Khám phá những sản phẩm công nghệ yêu thích." ActionText="Tiếp tục mua sắm"
+                   OnAction='() => DieuHuong("products")' />
 }
-else{<div class="two-column"><section class="panel">@foreach(var line in Shop.Cart.ToList()){var p=Shop.Products.Single(p=>p.Id==line.Key);<div class="cart-line"><MinhHoaThietBi Category="@p.Category" Color="@p.Color"/><div class="cart-description"><h3>@p.Name</h3><p>@p.Spec</p><strong>@DinhDangTienTe.DinhDang(p.Price)</strong></div><div class="quantity"><button aria-label="Giảm số lượng" @onclick="()=>DoiSoLuong(p.Id,-1)">−</button><span>@line.Value</span><button aria-label="Tăng số lượng" @onclick="()=>DoiSoLuong(p.Id,1)">+</button></div><button class="text-button" @onclick="()=>XoaKhoiGio(p.Id)">Xóa</button></div>}</section><section class="panel summary"><h2>Tóm tắt đơn hàng</h2><p>Tạm tính <strong>@DinhDangTienTe.DinhDang(Shop.Total)</strong></p><p>Phí giao hàng <span class="green">Miễn phí</span></p><hr/><p>Tổng cộng <strong class="red">@DinhDangTienTe.DinhDang(Shop.Total)</strong></p><button class="primary wide" @onclick='()=>DieuHuong("checkout")'>Tiến hành đặt hàng →</button><button class="text-button wide" @onclick='()=>DieuHuong("products")'>Tiếp tục mua sắm</button></section></div>}
+else
+{
+    <div class="two-column">
+        <section class="panel">
+            @foreach (var line in Shop.Cart.ToList())
+            {
+                var product = Shop.Products.Single(p => p.Id == line.Key);
+                <div class="cart-line">
+                    <MinhHoaThietBi Category="@product.Category" Color="@product.Color" />
+                    <div class="cart-description">
+                        <h3>@product.Name</h3>
+                        <p>@product.Spec</p>
+                        <strong>@DinhDangTienTe.DinhDang(product.Price)</strong>
+                    </div>
+                    <div class="quantity">
+                        <button type="button" aria-label="Giảm số lượng" @onclick="() => DoiSoLuong(product.Id, -1)">−</button>
+                        <input aria-label="Số lượng @product.Name" type="number" min="1" step="1" max="@product.Stock"
+                               value="@line.Value" @onchange="e => NhapSoLuong(product.Id, e.Value?.ToString())" />
+                        <button type="button" aria-label="Tăng số lượng" @onclick="() => DoiSoLuong(product.Id, 1)">+</button>
+                    </div>
+                    <button type="button" class="text-button" @onclick="() => XoaKhoiGio(product.Id)">Xóa</button>
+                </div>
+            }
+        </section>
+        <section class="panel summary">
+            <h2>Tóm tắt đơn hàng</h2>
+            <p>Tạm tính <strong>@DinhDangTienTe.DinhDang(Shop.Total)</strong></p>
+            <p>Phí giao hàng <span class="green">Miễn phí</span></p>
+            <hr />
+            <p>Tổng cộng <strong class="red">@DinhDangTienTe.DinhDang(Shop.Total)</strong></p>
+            <button class="primary wide" @onclick='() => DieuHuong("checkout")'>Tiến hành đặt hàng →</button>
+            <button class="text-button wide" @onclick='() => DieuHuong("products")'>Tiếp tục mua sắm</button>
+        </section>
+    </div>
+}
+
+@code {
+    private string quantityError = "";
+
+    private void NhapSoLuong(int id, string? value)
+    {
+        if (!int.TryParse(value, out int quantity))
+        {
+            quantityError = "Vui lòng nhập số lượng hợp lệ.";
+            return;
+        }
+        try
+        {
+            Shop.DatSoLuong(id, quantity);
+            Ui.ThongBaoThayDoi();
+            quantityError = "";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            quantityError = ex.Message;
+        }
+    }
+
+}

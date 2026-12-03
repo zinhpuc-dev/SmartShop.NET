@@ -4,52 +4,59 @@
 @inherits TrangCoSo
 @inject ThongKeBUS StatisticsService
 @inject ILogger<ThongKe> Logger
+@inject IJSRuntime JavaScript
 
 <PageTitle>Thống kê — SmartShop</PageTitle>
-<div class="section-heading customer-heading">
-    <div>
-        <div class="eyebrow red">SMARTSHOP / ADMIN</div>
-        <h1>Thống kê</h1>
-        <p class="subtitle">Báo cáo hoạt động và doanh thu cửa hàng.</p>
-    </div>
-</div>
-
-<section class="panel">
-    <h2>Thống kê bán hàng</h2>
-    <BoLocThoiGian Value="boLocBaoCao" OnApplied="ApDungThoiGianThongKe" Disabled="reportLoading" />
-    @if (reportLoaded)
-    {
-        <p>@summary!.From.ToString("yyyy-MM-dd") — @summary.To.AddDays(-1).ToString("yyyy-MM-dd") · @summary.OrderCount đơn hoàn thành · @summary.InvoiceCount hóa đơn liên quan · @summary.ProductsSold sản phẩm bán</p>
-        <div class="metrics">
-            <div class="panel"><span>Doanh thu</span><strong>@DinhDangTienTe.DinhDang(summary!.Revenue)</strong></div>
-            <div class="panel"><span>Chi phí nhập hàng</span><strong>@DinhDangTienTe.DinhDang(summary!.ReceivingCost)</strong></div>
-            <div class="panel"><span>Chênh lệch thu – nhập</span><strong>@DinhDangTienTe.DinhDang(summary!.Difference)</strong><small>Không bao gồm chi phí vận hành, thuế hoặc dòng tiền thực nhận.</small></div>
+<div class="statistics-export">
+    <div class="section-heading customer-heading">
+        <div>
+            <div class="eyebrow red">SMARTSHOP / ADMIN</div>
+            <h1>Thống kê</h1>
+            <p class="subtitle">Báo cáo hoạt động và doanh thu cửa hàng.</p>
         </div>
-    }
-    else if (reportLoading)
-    {
-        <p role="status">Đang tải báo cáo...</p>
-    }
-    else
-    {
-        <div class="customer-feedback error" role="alert">@reportError <button type="button" @onclick="TaiBaoCao">Thử lại</button></div>
-    }
-</section>
+        <div class="statistics-export-actions no-print">
+            <button type="button" class="secondary" @onclick="XuatExcel" disabled="@(!reportLoaded)">Xuất Excel</button>
+            <button type="button" class="secondary" @onclick="XuatPdf" disabled="@(!reportLoaded)">Xuất PDF</button>
+        </div>
+    </div>
 
-<section class="panel statistics-workspace" aria-label="Biểu đồ doanh thu năm">
-    <BieuDoDoanhThuNam />
-</section>
+    <section class="panel">
+        <h2>Thống kê bán hàng</h2>
+        <div class="no-print"><BoLocThoiGian Value="boLocBaoCao" OnApplied="ApDungThoiGianThongKe" Disabled="reportLoading" /></div>
+        @if (reportLoaded)
+        {
+            <p>@summary!.From.ToString("yyyy-MM-dd") — @summary.To.AddDays(-1).ToString("yyyy-MM-dd") · @summary.OrderCount đơn hoàn thành · @summary.InvoiceCount hóa đơn liên quan · @summary.ProductsSold sản phẩm bán</p>
+            <div class="metrics">
+                <div class="panel"><span>Doanh thu</span><strong>@DinhDangTienTe.DinhDang(summary!.Revenue)</strong></div>
+                <div class="panel"><span>Chi phí nhập hàng</span><strong>@DinhDangTienTe.DinhDang(summary!.ReceivingCost)</strong></div>
+                <div class="panel"><span>Chênh lệch thu – nhập</span><strong>@DinhDangTienTe.DinhDang(summary!.Difference)</strong><small>Không bao gồm chi phí vận hành, thuế hoặc dòng tiền thực nhận.</small></div>
+            </div>
+        }
+        else if (reportLoading)
+        {
+            <p role="status">Đang tải báo cáo...</p>
+        }
+        else
+        {
+            <div class="customer-feedback error" role="alert">@reportError <button type="button" class="no-print" @onclick="TaiBaoCao">Thử lại</button></div>
+        }
+    </section>
 
-@if (analysisLoaded)
-{
-    <section class="panel"><h2>Tổng tiền hóa đơn theo nhân viên và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Employees" Label="Tổng tiền hóa đơn theo nhân viên và quý" /></section>
-    <section class="panel"><h2>Tổng tiền hóa đơn theo khách hàng và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Customers" Label="Tổng tiền hóa đơn theo khách hàng và quý" /></section>
-    <section class="panel"><h2>Tổng tiền hóa đơn theo sản phẩm và quý</h2><p class="subtitle">Thành tiền sản phẩm trong hóa đơn đã thanh toán.</p><BangTongTien Rows="analysis.Products" Label="Tổng tiền hóa đơn theo sản phẩm và quý" /></section>
-}
-else if (!reportLoading)
-{
-    <div class="customer-feedback error" role="alert">@analysisError <button type="button" @onclick="TaiBaoCao">Thử lại</button></div>
-}
+    <section class="panel statistics-workspace" aria-label="Biểu đồ doanh thu năm">
+        <BieuDoDoanhThuNam />
+    </section>
+
+    @if (analysisLoaded)
+    {
+        <section class="panel"><h2>Tổng tiền hóa đơn theo nhân viên và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Employees" Label="Tổng tiền hóa đơn theo nhân viên và quý" /></section>
+        <section class="panel"><h2>Tổng tiền hóa đơn theo khách hàng và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Customers" Label="Tổng tiền hóa đơn theo khách hàng và quý" /></section>
+        <section class="panel"><h2>Tổng tiền hóa đơn theo sản phẩm và quý</h2><p class="subtitle">Thành tiền sản phẩm trong hóa đơn đã thanh toán.</p><BangTongTien Rows="analysis.Products" Label="Tổng tiền hóa đơn theo sản phẩm và quý" /></section>
+    }
+    else if (!reportLoading)
+    {
+        <div class="customer-feedback error" role="alert">@analysisError <button type="button" class="no-print" @onclick="TaiBaoCao">Thử lại</button></div>
+    }
+</div>
 
 @code {
     private ThongKeBanHangDTO? summary;
@@ -97,4 +104,15 @@ else if (!reportLoading)
         }
         finally { reportLoading = false; }
     }
+
+    private async Task XuatExcel()
+    {
+        if (summary is null || !reportLoaded) return;
+        byte[] file = ThongKeExcel.Tao(summary, analysis);
+        string name = $"SmartShop_ThongKe_{summary.From:yyyyMMdd}_{summary.To.AddDays(-1):yyyyMMdd}.xlsx";
+        await JavaScript.InvokeVoidAsync("smartShopExport.download", name,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Convert.ToBase64String(file));
+    }
+
+    private async Task XuatPdf() => await JavaScript.InvokeVoidAsync("smartShopExport.print", $"SmartShop_ThongKe_{boLocBaoCao.TuNgay:yyyyMMdd}_{boLocBaoCao.DenNgay:yyyyMMdd}");
 }

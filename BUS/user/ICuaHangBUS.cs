@@ -14,6 +14,7 @@ public interface ICuaHangBUS
     IEnumerable<SanPhamDTO> TimKiem(string query, string category, HashSet<int>? favorites, string sort);
     bool ThemVaoGio(SanPhamDTO product);
     void DoiSoLuong(int id, int delta);
+    void DatSoLuong(int id, int quantity);
     void XoaKhoiGio(int id);
     void CapNhatSanPham(int id, decimal price, int stock);
     void CapNhatTrangThaiDonHang(string code, string status);

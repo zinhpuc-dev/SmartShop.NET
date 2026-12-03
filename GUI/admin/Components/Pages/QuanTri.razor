@@ -152,17 +152,15 @@
         else if (!ordersLoaded) { <div class="customer-feedback error" role="alert">@ordersError <button type="button" @onclick="TaiDonHang">Thử lại</button></div> }
         else
         {
-        @if (!string.IsNullOrEmpty(warehouseError)) { <div class="customer-feedback error" role="alert">@warehouseError <button type="button" @onclick="TaiDonHang">Thử lại</button></div> }
         @if (!string.IsNullOrEmpty(orderActionError)) { <div class="customer-feedback error" role="alert">@orderActionError</div> }
-        <BangDuLieu TItem="DonHangAdminDTO" Items="FilteredOrders" Label="Danh sách đơn hàng" ColumnCount="6" EmptyText="Chưa có đơn hàng.">
-            <Header><th scope="col">Đơn hàng / khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Kho xuất</th><th scope="col">Tổng tiền</th><th scope="col">Trạng thái</th><th scope="col">Lưu</th></Header>
+        <BangDuLieu TItem="DonHangAdminDTO" Items="FilteredOrders" Label="Danh sách đơn hàng" ColumnCount="5" EmptyText="Chưa có đơn hàng.">
+            <Header><th scope="col">Đơn hàng / khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Tổng tiền</th><th scope="col">Trạng thái</th><th scope="col">Lưu</th></Header>
             <RowTemplate Context="order">
                 <td><strong>@order.Code</strong><small>@order.CustomerName (@order.CustomerCode)</small><small>@order.Address</small></td>
                 <td>@order.Created.ToString("yyyy-MM-dd HH:mm")</td>
-                <td><select aria-label="Kho xuất @order.Code" @bind="warehouseSelection[order.Code]"><option value="">Chọn kho</option>@foreach(var warehouse in warehouses){<option value="@warehouse.Code">@warehouse.Code — @warehouse.Name</option>}</select></td>
                 <td>@DinhDangTienTe.DinhDang(order.Total)</td>
                 <td><select aria-label="Trạng thái @order.Code" @bind="statusSelection[order.Code]"><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select></td>
-                <td><button type="button" @onclick="() => LuuTrangThaiDonHang(order.Code)" disabled="@(!string.IsNullOrEmpty(warehouseError))">Lưu</button></td>
+                <td><button type="button" @onclick="() => LuuTrangThaiDonHang(order.Code)">Lưu</button></td>
             </RowTemplate>
         </BangDuLieu>
         }
@@ -227,13 +225,10 @@
     private bool productLoaded;
     private bool productsLoaded;
     private List<DonHangAdminDTO> orders = [];
-    private List<KhoDTO> warehouses = [];
     private Dictionary<string, string> statusSelection = [];
-    private Dictionary<string, string> warehouseSelection = [];
     private ThongKeBanHangDTO? summary;
     private BoLocThoiGianThongKe boLocBaoCao = new() { Ky = KyThongKe.Nam, Nam = DateTime.Today.Year };
     private string ordersError = "Không thể tải danh sách đơn hàng. Vui lòng thử lại.";
-    private string warehouseError = "";
     private string orderActionError = "";
     private string reportError = "Không thể tải báo cáo doanh thu. Vui lòng thử lại.";
     private bool ordersLoading = true;
@@ -287,18 +282,8 @@
         ordersError = "Không thể tải danh sách đơn hàng. Vui lòng thử lại.";
         try
         {
-            var previousWarehouseSelection = warehouseSelection;
             orders = OrderService.DocDonHang().ToList();
-            warehouseError = "";
-            try { warehouses = OrderService.DocKho(); }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "Failed to load Admin warehouse options.");
-                warehouses = [];
-                warehouseError = "Không thể tải danh sách kho. Hãy thử tải lại trước khi cập nhật trạng thái đơn hàng.";
-            }
             statusSelection = orders.ToDictionary(o => o.Code, o => o.Status);
-            warehouseSelection = orders.ToDictionary(o => o.Code, o => o.WarehouseCode ?? previousWarehouseSelection.GetValueOrDefault(o.Code, ""));
             ordersLoaded = true;
             ordersError = "";
         }
@@ -341,7 +326,7 @@
     {
         try
         {
-            OrderService.CapNhatTrangThai(code, statusSelection[code], warehouseSelection[code]);
+            OrderService.CapNhatTrangThai(code, statusSelection[code]);
             TaiDonHang();
             successMessage = "Đã cập nhật đơn hàng.";
         }

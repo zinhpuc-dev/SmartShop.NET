@@ -16,7 +16,6 @@
         <span class="product-category">@SanPhamDTO.Category.ToUpperInvariant()</span>
         <button type="button" class="product-name" @onclick="() => OnOpen.InvokeAsync(SanPhamDTO)">@SanPhamDTO.Name</button>
         <p>@SanPhamDTO.Spec</p>
-        <div class="rating">★★★★★ <span>(@((SanPhamDTO.Id * 37) + 12))</span></div>
         <div class="price-row">
             <div>
                 <strong>@DinhDangTienTe.DinhDang(SanPhamDTO.Price)</strong>
@@ -25,7 +24,7 @@
             <button type="button" class="add-button" aria-label="Thêm @SanPhamDTO.Name vào giỏ"
                     @onclick="() => OnAdd.InvokeAsync(SanPhamDTO)">+</button>
         </div>
-        <div class="stock"><i></i> Còn @SanPhamDTO.Stock sản phẩm <span>Chính hãng</span></div>
+        <div class="stock"><i></i> Còn @SanPhamDTO.Stock sản phẩm</div>
     </div>
 </article>
 
