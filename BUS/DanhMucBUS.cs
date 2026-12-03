@@ -1,4 +1,5 @@
 using System.Collections;
+using System.ComponentModel.DataAnnotations;
 using SmartShop.DTO;
 using SmartShop.DTO.Contracts;
 
@@ -85,7 +86,24 @@ public abstract class DanhMucBUS<TDto, TForm>
     protected TDto TaoDuLieu(TForm draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        return TaoDTO(ChuanHoa(draft));
+        var value = ChuanHoa(draft);
+        var errors = new List<ValidationResult>();
+        if (!Validator.TryValidateObject(value, new ValidationContext(value), errors, true))
+            throw new InvalidOperationException(string.Join(" ", errors.Select(error => error.ErrorMessage)));
+        return TaoDTO(value);
+    }
+
+    // Dùng lại cho các danh mục có mã/email duy nhất; DAO vẫn chặn trùng khi ghi đồng thời.
+    protected void KiemTraTrung(TDto dto, string? boQuaMa = null, bool emailDuyNhat = true)
+    {
+        foreach (var value in LayDanhSach())
+        {
+            if (value.Code.Equals(boQuaMa, StringComparison.OrdinalIgnoreCase)) continue;
+            if (value.Code.Equals(dto.Code, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Mã {tenDanhMuc} đã tồn tại.");
+            if (emailDuyNhat && dto.Email.Length > 0 && value.Email.Equals(dto.Email, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Email đã được sử dụng cho {tenDanhMuc} khác.");
+        }
     }
 
     protected static string ChuanHoaChuoi(string? value) => (value ?? "").Trim();

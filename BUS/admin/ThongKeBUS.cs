@@ -37,4 +37,10 @@ public sealed class ThongKeBUS(IThongKeDAO repository)
         var range = XuLyKyThongKe.ChuyenThanhKhoang(boLoc);
         return repository.ThongKePhanTich(range.TuNgay, range.DenTruocNgay);
     }
+
+    public ThongKeKhachHangDTO ThongKeKhachHang(BoLocThoiGianThongKe boLoc)
+    {
+        var range = XuLyKyThongKe.ChuyenThanhKhoang(boLoc);
+        return repository.ThongKeKhachHang(range.TuNgay, range.DenTruocNgay);
+    }
 }

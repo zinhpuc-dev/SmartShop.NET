@@ -3,16 +3,29 @@
     {
         <div class="customer-feedback error" role="alert">@Error</div>
     }
-    <BieuMauKiemTra Model="Model" OnValidSubmit="OnSave">
+    <BieuMauKiemTra Model="Model" OnValidSubmit="OnSave" HienTongHopLoi="false">
         <div class="customer-form-grid">
             <TruongNhapLieu Label="Mã khách hàng">
-                <InputText @bind-Value="Model.Code" readonly="@IsEditing" aria-readonly="@IsEditing" maxlength="8" />
+                <InputText @ref="maInput" @bind-Value="Model.Code" readonly="@IsEditing" aria-readonly="@IsEditing" maxlength="8" aria-label="Mã khách hàng" aria-describedby="kh-code-error" />
+                <div id="kh-code-error" aria-live="polite"><ValidationMessage For="@(() => Model.Code)" /></div>
             </TruongNhapLieu>
-            <TruongNhapLieu Label="Họ và tên"><InputText @bind-Value="Model.Name" maxlength="150" /></TruongNhapLieu>
-            <TruongNhapLieu Label="Số điện thoại"><InputText @bind-Value="Model.Phone" maxlength="20" inputmode="tel" /></TruongNhapLieu>
-            <TruongNhapLieu Label="Email (không bắt buộc)"><InputText @bind-Value="Model.Email" maxlength="255" inputmode="email" /></TruongNhapLieu>
+            <TruongNhapLieu Label="Họ và tên">
+                <InputText @ref="hoTenInput" @bind-Value="Model.Name" maxlength="150" aria-label="Họ và tên" aria-describedby="kh-name-error" />
+                <div id="kh-name-error" aria-live="polite"><ValidationMessage For="@(() => Model.Name)" /></div>
+            </TruongNhapLieu>
+            <TruongNhapLieu Label="Số điện thoại">
+                <InputText @bind-Value="Model.Phone" maxlength="10" type="tel" inputmode="numeric" aria-label="Số điện thoại" aria-describedby="kh-phone-error" />
+                <div id="kh-phone-error" aria-live="polite"><ValidationMessage For="@(() => Model.Phone)" /></div>
+            </TruongNhapLieu>
+            <TruongNhapLieu Label="Email (không bắt buộc)">
+                <InputText @bind-Value="Model.Email" maxlength="255" inputmode="email" aria-label="Email (không bắt buộc)" aria-describedby="kh-email-error" />
+                <div id="kh-email-error" aria-live="polite"><ValidationMessage For="@(() => Model.Email)" /></div>
+            </TruongNhapLieu>
             <div class="customer-span-all">
-                <TruongNhapLieu Label="Địa chỉ"><InputTextArea @bind-Value="Model.Address" maxlength="300" /></TruongNhapLieu>
+                <TruongNhapLieu Label="Địa chỉ">
+                    <InputTextArea @bind-Value="Model.Address" maxlength="300" aria-label="Địa chỉ" aria-describedby="kh-address-error" />
+                    <div id="kh-address-error" aria-live="polite"><ValidationMessage For="@(() => Model.Address)" /></div>
+                </TruongNhapLieu>
             </div>
         </div>
         @if (IsEditing)
@@ -32,4 +45,12 @@
     [Parameter] public string? Error { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
+    private InputText? maInput, hoTenInput;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Khi sửa, bỏ qua ô mã chỉ đọc và đặt con trỏ vào họ tên.
+        if (firstRender && (IsEditing ? hoTenInput : maInput)?.Element is ElementReference element)
+            await element.FocusAsync();
+    }
 }

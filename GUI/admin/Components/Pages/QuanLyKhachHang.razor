@@ -16,7 +16,7 @@
 <p class="customer-help">Quản lý thông tin liên hệ hiện có của khách hàng.</p>
 @if (!string.IsNullOrEmpty(message))
 {
-    <div class="customer-feedback @(failed ? "error" : "")" role="status">@message</div>
+    <div class="customer-feedback @(failed ? "error" : "")" role="@(failed ? "alert" : "status")">@message</div>
 }
 <section class="panel">
     @if (loading)
@@ -30,10 +30,10 @@
     else
     {
     <div class="customer-toolbar">
-        <div class="customer-search"><input aria-label="Tìm khách hàng" placeholder="Tìm mã, họ tên, điện thoại, email..." @bind="query" @bind:event="oninput" /></div>
-        <button type="button" class="text-button" @onclick='() => query = ""'>Xóa tìm kiếm</button>
+        <div class="customer-search"><input aria-label="Tìm khách hàng" placeholder="Tìm mã, họ tên, điện thoại, email, địa chỉ..." @bind="query" @bind:event="oninput" /></div>
+        <button type="button" class="text-button" @onclick='() => query = ""' disabled="@string.IsNullOrEmpty(query)">Xóa tìm kiếm</button>
+        <button type="button" class="secondary" @onclick="TaiDanhSach">Tải lại danh sách</button>
     </div>
-    <TimKiemNangCao Fields="TimKiemDanhMucNangCao.TruongKhachHang" OnApply="ApDungTimKiemNangCao" Error="@filterError" AppliedFilter="advancedFilter" />
     <OChonKhachHang @bind-Value="selectedLookup" />
     @if (selectedLookup is not null)
     {
@@ -66,8 +66,11 @@
 }
 @if (profile is not null)
 {
-    <HopThoai Label="Hồ sơ khách hàng" CssClass="customer-editor-modal" OnClose="() => profile = null">
-        <h2>Hồ sơ khách hàng</h2>
+    <HopThoai Label="Hồ sơ khách hàng" CssClass="customer-modal" OnClose="() => profile = null">
+        <div class="section-heading">
+            <h2>Hồ sơ khách hàng</h2>
+            <button type="button" class="secondary" @onclick="SuaTuHoSo">Sửa thông tin</button>
+        </div>
         <HoSoKhachHang Value="profile" />
     </HopThoai>
 }
@@ -75,7 +78,7 @@
 {
     <HopThoai Label="Xác nhận xóa khách hàng" CssClass="narrow" OnClose="() => deleting = null">
         <h2>Xóa khách hàng?</h2>
-        <p>Bạn đang xóa <strong>@deleting.Code — @deleting.Name</strong>. Không thể xóa khách hàng đang được liên kết với đơn hàng.</p>
+        <p>Bạn đang xóa <strong>@deleting.Code — @deleting.Name</strong>. Không thể xóa khách hàng có giỏ hàng hoặc lịch sử đơn hàng.</p>
         <div class="customer-actions">
             <button type="button" class="primary" @onclick="Xoa">Xác nhận xóa</button>
             <button type="button" class="secondary" @onclick="() => deleting = null">Giữ lại</button>
@@ -83,27 +86,13 @@
     </HopThoai>
 }
 @code {
-    private BoLocDanhMuc? advancedFilter;
-    private string filterError = "";
-
-    private void ApDungTimKiemNangCao(BoLocDanhMuc? filter)
-    {
-        try
-        {
-            _ = KhachHangBUS.TimKiem(query, filter);
-            advancedFilter = filter;
-            filterError = "";
-        }
-        catch (ArgumentException ex) { filterError = ex.Message; }
-    }
-
     private string query = "", message = "", formError = "", loadError = "";
     private string? editingCode;
     private bool editorOpen, failed, loading = true;
     private DuLieuKhachHang draft = new();
-    private KhachHangDTO? profile, deleting, selectedLookup;
+    private KhachHangDTO? profile, deleting, selectedLookup, hoSoDangSua;
     private List<KhachHangDTO> All => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem() : [];
-    private List<KhachHangDTO> Rows => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem(query, advancedFilter) : [];
+    private List<KhachHangDTO> Rows => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem(query) : [];
 
     protected override void OnInitialized() => TaiDanhSach();
 
@@ -113,7 +102,9 @@
         try
         {
             KhachHangBUS.TaiLai();
-            _ = KhachHangBUS.TimKiem();
+            var customers = KhachHangBUS.TimKiem();
+            if (selectedLookup is not null) selectedLookup = customers.SingleOrDefault(customer => customer.Code == selectedLookup.Code);
+            if (profile is not null) profile = customers.SingleOrDefault(customer => customer.Code == profile.Code);
             loadError = "";
         }
         catch (Exception ex)
@@ -127,6 +118,7 @@
     private void Them()
     {
         if (loading || !string.IsNullOrEmpty(loadError)) return;
+        hoSoDangSua = null;
         editingCode = null;
         draft = new DuLieuKhachHang { Code = KhachHangBUS.GoiYMa() };
         formError = "";
@@ -134,12 +126,31 @@
     }
     private void MoFormSua(KhachHangDTO customer)
     {
+        hoSoDangSua = null;
         editingCode = customer.Code;
         draft = DuLieuKhachHang.TuDuLieu(customer);
         formError = "";
         editorOpen = true;
     }
-    private void DongForm() { editorOpen = false; formError = ""; }
+    private void SuaTuHoSo()
+    {
+        if (profile is null) return;
+        var customer = profile;
+        MoFormSua(customer);
+        hoSoDangSua = customer;
+        profile = null;
+    }
+    private void DongForm()
+    {
+        editorOpen = false;
+        formError = "";
+        // Lưu hoặc hủy từ hồ sơ đều quay lại đúng khách đang xem.
+        if (hoSoDangSua is not null)
+        {
+            profile = hoSoDangSua;
+            hoSoDangSua = null;
+        }
+    }
     private void Luu()
     {
         try
@@ -150,6 +161,7 @@
             else
                 saved = KhachHangBUS.Sua(editingCode, draft);
             if (selectedLookup?.Code == saved.Code) selectedLookup = saved;
+            if (hoSoDangSua is not null) hoSoDangSua = saved;
             DongForm();
             query = "";
             ThongBao($"Đã lưu khách hàng {saved.Code}.");

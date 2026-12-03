@@ -1,6 +1,9 @@
 <EditForm Model="@Model" OnValidSubmit="XuLyGuiForm" Context="formContext">
     <DataAnnotationsValidator />
-    <ValidationSummary />
+    @if (HienTongHopLoi)
+    {
+        <ValidationSummary />
+    }
     @ChildContent
 </EditForm>
 
@@ -8,5 +11,6 @@
     [Parameter, EditorRequired] public object Model { get; set; } = default!;
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
     [Parameter] public EventCallback OnValidSubmit { get; set; }
+    [Parameter] public bool HienTongHopLoi { get; set; } = true;
     private Task XuLyGuiForm(EditContext _) => OnValidSubmit.InvokeAsync();
 }

@@ -88,6 +88,46 @@ public sealed class ThongKeDAO(string connectionString) : IThongKeDAO
     public ThongKePhanTichDTO ThongKePhanTich(DateTime from, DateTime to) => new(
         TongTienTheoNhanVien(from, to), TongTienTheoKhachHang(from, to), TongTienTheoSanPham(from, to));
 
+    public ThongKeKhachHangDTO ThongKeKhachHang(DateTime from, DateTime to)
+    {
+        using MySqlConnection connection = new(connectionString);
+        connection.Open();
+        int totalCustomers = Convert.ToInt32(DocGiaTri(connection, "SELECT COUNT(*) FROM KHACH_HANG"));
+        const string summaryQuery = "SELECT COUNT(DISTINCT d.MaKH) AS Buyers,COUNT(*) AS Orders," +
+            "COALESCE(SUM(d.TongTien),0) AS Revenue FROM DON_HANG d " +
+            "WHERE d.TrangThai IN ('Hoàn thành','Đã giao') AND d.NgayLap>=@From AND d.NgayLap<@To";
+        using MySqlCommand summaryCommand = new(summaryQuery, connection);
+        summaryCommand.Parameters.AddWithValue("@From", from);
+        summaryCommand.Parameters.AddWithValue("@To", to);
+        using MySqlDataReader summary = summaryCommand.ExecuteReader();
+        summary.Read();
+        int buyers = Convert.ToInt32(summary["Buyers"]);
+        int orders = Convert.ToInt32(summary["Orders"]);
+        decimal revenue = summary.GetDecimal("Revenue");
+        summary.Close();
+
+        const string rankingQuery = "SELECT k.MaKH AS Code,k.HoTen AS Name,COUNT(d.MaDH) AS OrderCount," +
+            "COALESCE(SUM(d.TongTien),0) AS Revenue FROM KHACH_HANG k " +
+            "JOIN DON_HANG d ON d.MaKH=k.MaKH AND d.TrangThai IN ('Hoàn thành','Đã giao') " +
+            "AND d.NgayLap>=@From AND d.NgayLap<@To GROUP BY k.MaKH,k.HoTen " +
+            "ORDER BY Revenue DESC,OrderCount DESC,k.MaKH LIMIT 10";
+        using MySqlCommand rankingCommand = new(rankingQuery, connection);
+        rankingCommand.Parameters.AddWithValue("@From", from);
+        rankingCommand.Parameters.AddWithValue("@To", to);
+        using MySqlDataReader ranking = rankingCommand.ExecuteReader();
+        List<XepHangKhachHangDTO> rows = [];
+        while (ranking.Read()) rows.Add(new XepHangKhachHangDTO(
+            ranking.GetString("Code").Trim(), ranking.GetString("Name"),
+            Convert.ToInt32(ranking["OrderCount"]), ranking.GetDecimal("Revenue")));
+        return new ThongKeKhachHangDTO(totalCustomers, buyers, orders, revenue, rows);
+    }
+
+    private static object? DocGiaTri(MySqlConnection connection, string query)
+    {
+        using MySqlCommand command = new(query, connection);
+        return command.ExecuteScalar();
+    }
+
     private List<TongTienTheoDoiTuongDTO> TongTienTheoNhanVien(DateTime from, DateTime to)
     {
         const string query = "SELECT n.MaNV AS Code,n.TenNV AS Name," +
