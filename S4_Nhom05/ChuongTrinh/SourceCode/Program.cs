@@ -6,6 +6,7 @@ using System.Security.Claims;
 using SmartShop.Business.Contracts;
 using SmartShop.Business.Services;
 using SmartShop.Data;
+using SmartShop.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -21,35 +22,54 @@ builder.Services.AddSingleton<ICustomerCommerceRepository>(_ => new SqlCustomerC
 builder.Services.AddSingleton<IAdminRepository>(_ => new SqlAdminRepository(connectionString));
 builder.Services.AddSingleton<SmartShop.Business.Services.AuthenticationService>();
 builder.Services.AddSingleton<CatalogService>();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+builder.Services.AddAuthentication(options =>
     {
+        options.DefaultAuthenticateScheme = AuthenticationSchemes.Customer;
+        options.DefaultChallengeScheme = AuthenticationSchemes.Customer;
+        options.DefaultSignInScheme = AuthenticationSchemes.Customer;
+    })
+    .AddCookie(AuthenticationSchemes.Customer, options =>
+    {
+        ConfigureCookie(options);
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
-        options.Events = new CookieAuthenticationEvents
-        {
-            OnValidatePrincipal = async context =>
-            {
-                var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (!int.TryParse(id, out var accountId) || !context.HttpContext.RequestServices.GetRequiredService<IAccountRepository>().IsAccountActive(accountId))
-                {
-                    context.RejectPrincipal();
-                    await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                }
-            },
-            OnRedirectToLogin = context =>
-            {
-                var loginPath = context.Request.Path.StartsWithSegments("/Admin") ? "/Admin/Login" : "/Account/Login";
-                context.Response.Redirect(loginPath);
-                return Task.CompletedTask;
-            }
-        };
-        options.Cookie.Name = "SmartShop.Session";
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.SlidingExpiration = true;
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.Cookie.Name = "SmartShop.Customer.Session";
+        options.Events = CreateCookieEvents(AuthenticationSchemes.Customer);
+    })
+    .AddCookie(AuthenticationSchemes.Admin, options =>
+    {
+        ConfigureCookie(options);
+        options.LoginPath = "/Admin/Login";
+        options.AccessDeniedPath = "/Admin/Login";
+        options.Cookie.Name = "SmartShop.Admin.Session";
+        options.Events = CreateCookieEvents(AuthenticationSchemes.Admin);
     });
+
+CookieAuthenticationEvents CreateCookieEvents(string scheme) => new()
+    {
+        OnValidatePrincipal = async context =>
+        {
+            var id = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(id, out var accountId) || !context.HttpContext.RequestServices.GetRequiredService<IAccountRepository>().IsAccountActive(accountId))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(scheme);
+            }
+        },
+        OnRedirectToLogin = context =>
+        {
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        }
+    };
+
+void ConfigureCookie(CookieAuthenticationOptions options)
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.SlidingExpiration = true;
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+}
 builder.Services.AddAuthorization();
 
 var app = builder.Build();

@@ -12,30 +12,29 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/csharp-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme-light.css" asp-append-version="true" />
 </head>
 <body>
-    <div class="announcement">Thanh toán COD hoặc chuyển khoản thủ công <span>•</span> Khu vực Customer và Admin riêng biệt</div>
+    <div class="announcement">Thanh toán COD hoặc chuyển khoản thủ công</div>
     <header class="site-header">
         <a class="brand" asp-controller="Home" asp-action="Index"><span class="brand-icon">S</span>Smart<span>Shop</span><small>TECHNOLOGY STORE</small></a>
         <form class="search-box" asp-controller="Home" asp-action="Products" method="get"><span>⌕</span><input name="q" placeholder="Bạn đang tìm sản phẩm gì?" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></form>
         @if (User.Identity?.IsAuthenticated == true)
         {
             <div class="account-menu">
-                <span class="account-name">♙ @User.Identity.Name<small>@(User.IsInRole(AccountRoles.Admin) ? "Admin" : "Khách hàng")</small></span>
-                @if (User.IsInRole(AccountRoles.Admin)) { <a class="header-link" asp-controller="Admin" asp-action="Index">Quản trị</a> }
+                <span class="account-name">♙ @User.Identity.Name<small>Khách hàng</small></span>
                 <form asp-controller="Account" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button class="header-link" type="submit">Đăng xuất</button></form>
             </div>
         }
         else
         {
             <a class="header-link" asp-controller="Account" asp-action="Login">Đăng nhập khách hàng</a>
-            <a class="admin-entry-link" href="/Admin/Login">Cổng Admin ↗</a>
         }
         @if (User.IsInRole(AccountRoles.Customer))
         {
             <a class="cart-button" asp-controller="Home" asp-action="Cart">♧ <span>Giỏ hàng</span></a>
         }
-        <button class="theme-toggle" type="button" aria-label="Giao diện tối">☾</button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Chuyển sang giao diện sáng" aria-pressed="false">☾</button>
     </header>
     <div class="shell customer-shell">
         <aside class="customer-sidebar">
@@ -48,10 +47,6 @@
                 <a class="nav-item" asp-controller="Home" asp-action="Cart"><span>♧</span>Giỏ hàng</a>
                 <a class="nav-item" asp-controller="Home" asp-action="Profile"><span>♙</span>Hồ sơ cá nhân</a>
                 <a class="nav-item" asp-controller="Home" asp-action="Addresses"><span>⌖</span>Sổ địa chỉ</a>
-            }
-            else if (User.IsInRole(AccountRoles.Admin))
-            {
-                <a class="nav-item" asp-controller="Admin" asp-action="Index"><span>◫</span>Khu vực Admin</a>
             }
             else
             {
@@ -75,10 +70,10 @@
         <a asp-controller="Home" asp-action="Index">⌂<span>Trang chủ</span></a>
         <a asp-controller="Home" asp-action="Products">▦<span>Sản phẩm</span></a>
         @if (User.IsInRole(AccountRoles.Customer)) { <a asp-controller="Home" asp-action="Cart">♧<span>Giỏ hàng</span></a> }
-        @if (User.IsInRole(AccountRoles.Admin)) { <a asp-controller="Admin" asp-action="Index">◫<span>Admin</span></a> }
-        else if (User.IsInRole(AccountRoles.Customer)) { <a asp-controller="Home" asp-action="Orders">▤<span>Đơn hàng</span></a> }
+        @if (User.IsInRole(AccountRoles.Customer)) { <a asp-controller="Home" asp-action="Orders">▤<span>Đơn hàng</span></a> }
         else { <a asp-controller="Account" asp-action="Login">♙<span>Đăng nhập</span></a> }
     </nav>
     @RenderSection("Scripts", required: false)
+    <script src="~/js/theme.js" asp-append-version="true"></script>
 </body>
 </html>

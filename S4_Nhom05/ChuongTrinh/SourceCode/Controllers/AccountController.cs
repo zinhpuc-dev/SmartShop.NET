@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartShop.Business.Models;
@@ -18,7 +17,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     public IActionResult Login(string? email = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectForCurrentRole();
+            return RedirectToRoleHome(AccountRoles.Customer);
         return View(new LoginViewModel { Email = email ?? string.Empty });
     }
 
@@ -31,10 +30,11 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     [AllowAnonymous]
     [HttpGet("/Admin/Login")]
     // Giải thích: Hiển thị hoặc xử lý đăng nhập riêng cho Admin.
-    public IActionResult AdminLogin()
+    public async Task<IActionResult> AdminLogin()
     {
-        if (User.Identity?.IsAuthenticated == true)
-            return User.IsInRole(AccountRoles.Admin) ? RedirectForCurrentRole() : Forbid();
+        var adminSession = await HttpContext.AuthenticateAsync(AuthenticationSchemes.Admin);
+        if (adminSession.Succeeded)
+            return RedirectToAction("Index", "Admin");
         return View("AdminLogin", new LoginViewModel());
     }
 
@@ -50,7 +50,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     public IActionResult Register()
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectForCurrentRole();
+            return RedirectToRoleHome(AccountRoles.Customer);
         return View(new RegisterViewModel());
     }
 
@@ -71,15 +71,23 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
         return RedirectToAction(nameof(Login), new { email = model.Email });
     }
 
-    [Authorize]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Kết thúc phiên đăng nhập và điều hướng theo vai trò.
     public async Task<IActionResult> Logout()
     {
-        var wasAdmin = User.IsInRole(AccountRoles.Admin);
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return wasAdmin ? RedirectToAction(nameof(AdminLogin)) : RedirectToAction(nameof(Login));
+        await HttpContext.SignOutAsync(AuthenticationSchemes.Customer);
+        return RedirectToAction(nameof(Login));
+    }
+
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Admin, Roles = AccountRoles.Admin)]
+    [HttpPost("/Admin/Logout")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdminLogout()
+    {
+        await HttpContext.SignOutAsync(AuthenticationSchemes.Admin);
+        return RedirectToAction(nameof(AdminLogin));
     }
 
     [AllowAnonymous]
@@ -106,10 +114,10 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     // Giải thích: Xác minh tài khoản đúng vai trò rồi tạo cookie đăng nhập.
     private async Task<IActionResult> SignInForRole(LoginViewModel model, string requiredRole)
     {
-        if (User.Identity?.IsAuthenticated == true)
-            return User.IsInRole(requiredRole) || User.IsInRole(AccountRoles.Admin)
-                ? RedirectForCurrentRole()
-                : Forbid();
+        var scheme = requiredRole == AccountRoles.Admin ? AuthenticationSchemes.Admin : AuthenticationSchemes.Customer;
+        var currentSession = await HttpContext.AuthenticateAsync(scheme);
+        if (currentSession.Succeeded)
+            return RedirectToRoleHome(requiredRole);
 
         if (!ModelState.IsValid)
             return View(requiredRole == AccountRoles.Admin ? "AdminLogin" : "Login", model);
@@ -123,12 +131,12 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
             return View(requiredRole == AccountRoles.Admin ? "AdminLogin" : "Login", model);
         }
 
-        await SignInAccount(account, model.RememberMe);
+        await SignInAccount(account, model.RememberMe, scheme);
         return RedirectToRoleHome(requiredRole);
     }
 
     // Giải thích: Tạo claim và phát hành cookie xác thực.
-    private async Task SignInAccount(Account account, bool rememberMe)
+    private async Task SignInAccount(Account account, bool rememberMe, string scheme)
     {
         var claims = new List<Claim>
         {
@@ -137,16 +145,14 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
             new(ClaimTypes.Email, account.Email),
             new(ClaimTypes.Role, account.Role)
         };
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var identity = new ClaimsIdentity(claims, scheme);
         await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
+            scheme,
             new ClaimsPrincipal(identity),
             new AuthenticationProperties { IsPersistent = rememberMe, AllowRefresh = true });
     }
 
     // Giải thích: Điều hướng tài khoản về khu vực đúng vai trò.
-    private IActionResult RedirectForCurrentRole() => RedirectToRoleHome(User.FindFirstValue(ClaimTypes.Role));
-
     // Giải thích: Chọn trang đích theo vai trò tài khoản.
     private IActionResult RedirectToRoleHome(string? role) => role == AccountRoles.Admin
         ? RedirectToAction("Index", "Admin")

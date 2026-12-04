@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080c12" />
     <title>@ViewData["Title"] · SmartShop Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -11,6 +12,7 @@
     <link rel="stylesheet" href="~/css/csharp-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin-polish.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme-light.css" asp-append-version="true" />
 </head>
 <body class="admin-body">
     <aside class="admin-sidebar">
@@ -38,9 +40,10 @@
     <div class="admin-content">
         <header class="admin-topbar">
             <div><span class="admin-breadcrumb">SmartShop Admin</span><span class="admin-crumb-sep">/</span><b>@ViewData["Page"]</b></div>
-            <div class="admin-top-actions"><span class="admin-role-pill">ADMIN</span><form asp-controller="Account" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button class="admin-logout" type="submit">Đăng xuất</button></form></div>
+            <div class="admin-top-actions"><button class="theme-toggle" type="button" data-theme-toggle aria-label="Chuyển sang giao diện sáng" aria-pressed="false">☾</button><form asp-controller="Account" asp-action="AdminLogout" method="post">@Html.AntiForgeryToken()<button class="admin-logout" type="submit">Đăng xuất</button></form></div>
         </header>
         <main class="admin-main">@RenderBody()</main>
     </div>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
 </body>
 </html>

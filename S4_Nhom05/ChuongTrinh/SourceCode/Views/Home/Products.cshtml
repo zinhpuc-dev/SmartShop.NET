@@ -1,6 +1,6 @@
 @* Mục đích: Tìm kiếm, lọc và hiển thị danh sách sản phẩm. *@
 @model IReadOnlyList<Product>
-@{ ViewData["Title"] = "Sản phẩm"; }
+@{ ViewData["Title"] = "Sản phẩm"; var viCulture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN"); var invariantCulture = System.Globalization.CultureInfo.InvariantCulture; decimal? minPriceValue = ViewBag.MinPrice is decimal minPrice ? minPrice : null; decimal? maxPriceValue = ViewBag.MaxPrice is decimal maxPrice ? maxPrice : null; }
 <section class="catalog-page">
     <div class="catalog-head">
         <div><div class="eyebrow"><span class="eyebrow-line"></span> CỬA HÀNG SMARTSHOP</div><h1>Món đồ công nghệ<br /><em>hợp với bạn.</em></h1><p>Chọn điều bạn thích, chúng mình tìm điều phù hợp.</p></div>
@@ -13,8 +13,8 @@
         <form action="/Home/Products" method="get" class="catalog-search catalog-filter-form">
             <span aria-hidden="true">⌕</span><input name="q" value="@ViewBag.Query" placeholder="Bạn đang tìm gì?" />
             <select name="category" aria-label="Danh mục"><option value="">Tất cả danh mục</option>@foreach (var category in (IEnumerable<string>)ViewBag.Categories) { <option value="@category" selected="@(ViewBag.Category as string == category)">@category</option> }</select>
-            <label class="price-filter">Giá từ <input type="number" name="minPrice" min="0" step="1000" value="@ViewBag.MinPrice" /></label>
-            <label class="price-filter">đến <input type="number" name="maxPrice" min="0" step="1000" value="@ViewBag.MaxPrice" /></label>
+            <label class="price-filter">Giá từ <input type="text" inputmode="numeric" autocomplete="off" maxlength="19" data-price-display aria-label="Giá thấp nhất" value="@(minPriceValue?.ToString("N0", viCulture) ?? "")" /><input type="hidden" name="minPrice" data-price-value value="@(minPriceValue?.ToString("0", invariantCulture) ?? "")" /></label>
+            <label class="price-filter">đến <input type="text" inputmode="numeric" autocomplete="off" maxlength="19" data-price-display aria-label="Giá cao nhất" value="@(maxPriceValue?.ToString("N0", viCulture) ?? "")" /><input type="hidden" name="maxPrice" data-price-value value="@(maxPriceValue?.ToString("0", invariantCulture) ?? "")" /></label>
             <label class="stock-filter"><input type="checkbox" name="inStock" value="true" checked="@(ViewBag.InStock == true)" /> Còn hàng</label>
             <button type="submit">Lọc sản phẩm</button>
         </form>
@@ -41,3 +41,6 @@
         </div>
     }
 </section>
+@section Scripts {
+    <script src="~/js/price-format.js" asp-append-version="true"></script>
+}

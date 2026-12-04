@@ -9,7 +9,7 @@ using SmartShop.Web.Models;
 namespace SmartShop.Web.Controllers;
 
 [Route("Admin")]
-[Authorize(Roles = AccountRoles.Admin)]
+[Authorize(AuthenticationSchemes = AuthenticationSchemes.Admin, Roles = AccountRoles.Admin)]
 public sealed class AdminController(CatalogService catalog, IAdminRepository adminData) : Controller
 {
     [HttpGet("")]

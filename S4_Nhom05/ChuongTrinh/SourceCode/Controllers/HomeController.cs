@@ -11,17 +11,6 @@ namespace SmartShop.Web.Controllers;
 
 public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepository customerCommerce) : Controller
 {
-    // Giải thích: Chặn Admin khỏi khu vực khách hàng và chuyển về trang quản trị.
-    public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
-    {
-        if (User.IsInRole(AccountRoles.Admin))
-        {
-            context.Result = RedirectToAction("Index", "Admin");
-            return;
-        }
-
-        base.OnActionExecuting(context);
-    }
 
     // Giải thích: Chuẩn bị dữ liệu cho trang tổng quan.
     public IActionResult Index() => View(catalog.GetProducts());
@@ -46,7 +35,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     // Giải thích: Tìm sản phẩm theo mã và trả trang chi tiết hoặc 404.
     public IActionResult Detail(string id) => catalog.GetProduct(id) is { } product ? View(product) : NotFound();
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     // Giải thích: Tải giỏ hàng, hồ sơ và địa chỉ giao hàng cho trang thanh toán.
     public IActionResult Cart()
     {
@@ -69,7 +58,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         });
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     // Giải thích: Đọc hoặc cập nhật hồ sơ; kiểm tra phiên bản để tránh ghi đè dữ liệu mới.
     public IActionResult Profile()
     {
@@ -82,7 +71,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         });
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Đọc hoặc cập nhật hồ sơ; kiểm tra phiên bản để tránh ghi đè dữ liệu mới.
@@ -103,11 +92,11 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return RedirectToAction(nameof(Profile));
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     // Giải thích: Tải sổ địa chỉ thuộc tài khoản khách hiện tại.
     public IActionResult Addresses() => View(new AddressBookViewModel { Addresses = customerCommerce.GetAddresses(CurrentAccountId()) });
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Tạo hoặc cập nhật địa chỉ trong phạm vi tài khoản sở hữu.
@@ -125,7 +114,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return RedirectToAction(nameof(Addresses));
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Xóa mềm địa chỉ thuộc quyền sở hữu của khách hàng.
@@ -138,7 +127,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return RedirectToAction(nameof(Addresses));
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Thêm sản phẩm vào giỏ và báo lỗi nếu không đủ tồn.
@@ -149,7 +138,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return RedirectToAction(nameof(Cart));
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Đổi số lượng giỏ; yêu cầu AJAX trả JSON để tránh tải lại trang.
@@ -177,7 +166,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return RedirectToAction(nameof(Cart));
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Xóa sản phẩm khỏi giỏ của tài khoản hiện tại.
@@ -190,7 +179,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return RedirectToAction(nameof(Cart));
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Kiểm tra thông tin giao nhận và gửi yêu cầu tạo đơn.
@@ -216,13 +205,13 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return RedirectToAction(nameof(Orders));
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Kiểm tra voucher và tính trước mức giảm cho giỏ hàng.
     public IActionResult ValidateVoucher(string code) => Json(customerCommerce.PreviewVoucher(CurrentAccountId(), code));
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     // Giải thích: Tải lịch sử đơn và bộ lọc của khách hiện tại.
     public IActionResult Orders(string? status) => View(new CustomerOrdersPageViewModel
     {
@@ -230,7 +219,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         StatusFilter = status
     });
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpGet]
     // Giải thích: Chỉ trả chi tiết đơn nếu đơn thuộc khách đang đăng nhập.
     public IActionResult OrderDetails(string orderCode)
@@ -239,7 +228,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         return order is null ? NotFound() : View(order);
     }
 
-    [Authorize(Roles = AccountRoles.Customer)]
+    [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     // Giải thích: Hủy COD hoặc ghi nhận yêu cầu hủy đơn chuyển khoản.
