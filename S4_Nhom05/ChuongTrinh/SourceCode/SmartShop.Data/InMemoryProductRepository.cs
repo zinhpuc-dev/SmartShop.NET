@@ -18,4 +18,5 @@ public sealed class InMemoryProductRepository : IProductRepository
     ];
 
     public IReadOnlyList<Product> GetAll() => Products;
+    public IReadOnlyList<Product> GetAllIncludingInactive() => Products;
 }

@@ -25,8 +25,8 @@
         {
             var listedPrice = product.ListPrice ?? product.Price;
             var percent = listedPrice == 0 ? 0 : Math.Round((product.Price / listedPrice - 1) * 100, 2);
-            <article class="product-admin-card">
-                <div class="product-admin-summary"><div><b>@product.Name</b><small>@product.Code · @product.Category</small></div><span class="product-price-summary"><small>Niêm yết @ShopData.Vnd(listedPrice)</small><b>Bán @ShopData.Vnd(product.Price)</b></span><span class="inventory-qty @(product.Stock < 10 ? "low" : "")">@product.Stock tồn</span></div>
+            <article class="product-admin-card @(product.CoTheBan() ? "" : "product-inactive")">
+                <div class="product-admin-summary"><div><b>@product.Name</b><small>@product.Code · @product.Category · @(product.CoTheBan() ? "Đang bán" : "Ngừng bán")</small></div><span class="product-price-summary"><small>Niêm yết @ShopData.Vnd(listedPrice)</small><b>Bán @ShopData.Vnd(product.Price)</b></span><span class="inventory-qty @(product.Stock < 10 ? "low" : "")">@product.Stock tồn</span></div>
                 <details><summary>Sửa thông tin</summary><form method="post" action="/Admin/Products/Update" class="admin-form-grid">
                     @Html.AntiForgeryToken()<input type="hidden" name="productCode" value="@product.Code" />
                     <label>Tên<input name="name" maxlength="160" value="@product.Name" required /></label>
@@ -37,6 +37,10 @@
                     <label class="wide">Mô tả<textarea name="description" maxlength="1000" rows="2">@product.Description</textarea></label>
                     <button class="button button-dark" type="submit">Lưu thay đổi</button>
                 </form></details>
+                <form method="post" action="/Admin/Products/Status" class="product-status-form">
+                    @Html.AntiForgeryToken()<input type="hidden" name="productCode" value="@product.Code" />
+                    <button class="button @(product.CoTheBan() ? "button-subtle" : "button-dark")" type="submit" name="active" value="@(product.CoTheBan() ? "false" : "true")">@(product.CoTheBan() ? "Ngừng bán" : "Mở bán lại")</button>
+                </form>
             </article>
         }
         </div><p class="admin-data-note">Đang hiển thị @Model.Count sản phẩm từ database.</p>

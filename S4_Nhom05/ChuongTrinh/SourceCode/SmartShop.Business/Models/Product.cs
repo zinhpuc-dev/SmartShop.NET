@@ -13,4 +13,8 @@ public sealed record Product(
     string Description)
 {
     public decimal? ListPrice { get; init; }
+    public bool IsActive { get; init; } = true;
+
+    // UC14.4 / SD14d: xóa mềm chỉ thay đổi trạng thái bán, không xóa dữ liệu.
+    public bool CoTheBan() => IsActive;
 }

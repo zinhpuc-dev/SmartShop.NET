@@ -12,6 +12,8 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
         const string sql = """
             IF COL_LENGTH(N'dbo.Orders', N'StockReservedAt') IS NULL
                 ALTER TABLE dbo.Orders ADD StockReservedAt DATETIME2(0) NULL;
+            IF COL_LENGTH(N'dbo.Orders', N'CancelRequestedAt') IS NULL
+                ALTER TABLE dbo.Orders ADD CancelRequestedAt DATETIME2(0) NULL;
             IF OBJECT_ID(N'dbo.CustomerCartItems', N'U') IS NULL
             BEGIN
                 CREATE TABLE dbo.CustomerCartItems (
@@ -228,8 +230,8 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
             var orderCode = "DH" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
             int orderId;
             using (var order = new SqlCommand("""
-                INSERT dbo.Orders(OrderCode, CustomerId, AddressId, Status, PaymentMethod, PaymentStatus, Note, StockReservedAt)
-                VALUES(@Code, @CustomerId, @AddressId, N'Chờ duyệt', @PaymentMethod, N'Chưa thu', @Note, SYSUTCDATETIME());
+                INSERT dbo.Orders(OrderCode, CustomerId, AddressId, Status, PaymentMethod, PaymentStatus, Note)
+                VALUES(@Code, @CustomerId, @AddressId, N'Chờ duyệt', @PaymentMethod, N'Chưa thu', @Note);
                 SELECT CONVERT(INT, SCOPE_IDENTITY());
                 """, connection, transaction))
             {
@@ -243,18 +245,6 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
 
             foreach (var item in items)
             {
-                using (var reserve = new SqlCommand("""
-                    UPDATE dbo.Products SET StockQuantity=StockQuantity-@Quantity, UpdatedAt=SYSUTCDATETIME()
-                    WHERE ProductId=@ProductId AND IsActive=1 AND StockQuantity>=@Quantity;
-                    SELECT @@ROWCOUNT;
-                    """, connection, transaction))
-                {
-                    reserve.Parameters.Add("@Quantity", SqlDbType.Int).Value = item.Quantity;
-                    reserve.Parameters.Add("@ProductId", SqlDbType.Int).Value = item.ProductId;
-                    if (Convert.ToInt32(reserve.ExecuteScalar()) != 1)
-                        return RollbackWithResult(transaction, $"Sản phẩm {item.Name} vừa hết hàng. Vui lòng cập nhật giỏ hàng.");
-                }
-
                 int orderDetailId;
                 using (var detail = new SqlCommand("""
                     INSERT dbo.OrderDetails(OrderId, ProductId, Quantity, UnitPrice) VALUES(@OrderId, @ProductId, @Quantity, @Price);
@@ -270,14 +260,6 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
                     price.Value = item.Price;
                     orderDetailId = (int)detail.ExecuteScalar()!;
                 }
-                using var movement = new SqlCommand("""
-                    INSERT dbo.InventoryMovements(ProductId, OrderDetailId, MovementType, QuantityChange)
-                    VALUES(@ProductId, @OrderDetailId, 'XUAT', @QuantityChange);
-                    """, connection, transaction);
-                movement.Parameters.Add("@ProductId", SqlDbType.Int).Value = item.ProductId;
-                movement.Parameters.Add("@OrderDetailId", SqlDbType.Int).Value = orderDetailId;
-                movement.Parameters.Add("@QuantityChange", SqlDbType.Int).Value = -item.Quantity;
-                movement.ExecuteNonQuery();
             }
 
             using (var clear = new SqlCommand("DELETE dbo.CustomerCartItems WHERE CustomerId=@CustomerId;", connection, transaction))
@@ -298,7 +280,7 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
     public IReadOnlyList<CustomerOrder> GetOrders(int userAccountId)
     {
         const string sql = """
-            SELECT o.OrderCode, o.OrderDate, o.Status, o.PaymentMethod, o.PaymentStatus,
+            SELECT o.OrderCode, o.OrderDate, o.Status, o.PaymentMethod, o.PaymentStatus, o.CancelRequestedAt,
                    p.ProductName, p.ProductCode,
                    COALESCE(NULLIF(p.ImageUrl, N''), CASE c.CategoryName
                      WHEN N'Âm thanh' THEN N'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=300&q=80'
@@ -323,26 +305,28 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
         List<CustomerOrderLine>? currentItems = null;
         DateTime date = default;
         string status = "", paymentMethod = "", paymentStatus = "";
+        bool cancellationRequested = false;
         while (reader.Read())
         {
             var code = reader.GetString(0);
             if (code != currentCode)
             {
                 if (currentCode is not null)
-                    orders.Add(new CustomerOrder(currentCode, date, status, paymentMethod, paymentStatus, currentItems!));
+                    orders.Add(new CustomerOrder(currentCode, date, status, paymentMethod, paymentStatus, currentItems!, cancellationRequested));
                 currentCode = code;
                 date = reader.GetDateTime(1);
                 status = reader.GetString(2);
                 paymentMethod = reader.GetString(3);
                 paymentStatus = reader.GetString(4);
+                cancellationRequested = !reader.IsDBNull(5);
                 currentItems = [];
             }
-            if (!reader.IsDBNull(5))
-                currentItems!.Add(new CustomerOrderLine(reader.GetString(5), reader.GetString(6).Trim(), reader.GetString(7),
-                    reader.GetInt32(8), reader.GetDecimal(9)));
+            if (!reader.IsDBNull(6))
+                currentItems!.Add(new CustomerOrderLine(reader.GetString(6), reader.GetString(7).Trim(), reader.GetString(8),
+                    reader.GetInt32(9), reader.GetDecimal(10)));
         }
         if (currentCode is not null)
-            orders.Add(new CustomerOrder(currentCode, date, status, paymentMethod, paymentStatus, currentItems!));
+            orders.Add(new CustomerOrder(currentCode, date, status, paymentMethod, paymentStatus, currentItems!, cancellationRequested));
         return orders;
     }
 
@@ -354,28 +338,20 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
         try
         {
             using var cancel = new SqlCommand("""
-                DECLARE @orderId INT, @reserved BIT;
+                DECLARE @orderId INT, @isBankTransfer BIT, @requested BIT;
                 SELECT @orderId=o.OrderId,
-                       @reserved=CASE WHEN o.StockReservedAt IS NOT NULL AND o.StockReturnedAt IS NULL THEN 1 ELSE 0 END
+                       @isBankTransfer=CASE WHEN o.PaymentMethod=N'Chuyển khoản' THEN 1 ELSE 0 END,
+                       @requested=CASE WHEN o.CancelRequestedAt IS NOT NULL THEN 1 ELSE 0 END
                 FROM dbo.Orders o WITH (UPDLOCK, HOLDLOCK)
                 INNER JOIN dbo.UserAccounts ua ON ua.CustomerId=o.CustomerId AND ua.IsActive=1
                 INNER JOIN dbo.Customers c ON c.CustomerId=o.CustomerId AND c.Status=N'Hoạt động'
                 WHERE ua.UserAccountId=@AccountId AND o.OrderCode=@Code AND o.Status=N'Chờ duyệt';
                 IF @orderId IS NULL BEGIN SELECT 0; RETURN; END;
-                IF @reserved=1
+                IF @isBankTransfer=1
                 BEGIN
-                    UPDATE p SET StockQuantity=p.StockQuantity+d.Quantity, UpdatedAt=SYSUTCDATETIME()
-                    FROM dbo.Products p JOIN dbo.OrderDetails d ON d.ProductId=p.ProductId WHERE d.OrderId=@orderId;
-                    DECLARE @returned TABLE (StockAdjustmentId INT, ProductId INT, QuantityChange INT);
-                    INSERT dbo.StockAdjustments(ProductId, RequestKey, StockBefore, CountedQuantity, QuantityChange, Reason)
-                    OUTPUT inserted.StockAdjustmentId, inserted.ProductId, inserted.QuantityChange INTO @returned
-                    SELECT p.ProductId, NEWID(), p.StockQuantity-d.Quantity, p.StockQuantity, d.Quantity,
-                           CONCAT(N'Hoàn kho do khách hủy đơn ', o.OrderCode)
-                    FROM dbo.OrderDetails d JOIN dbo.Products p ON p.ProductId=d.ProductId JOIN dbo.Orders o ON o.OrderId=d.OrderId
-                    WHERE d.OrderId=@orderId;
-                    INSERT dbo.InventoryMovements(ProductId, StockAdjustmentId, MovementType, QuantityChange)
-                    SELECT ProductId, StockAdjustmentId, 'NHAN_LAI', QuantityChange FROM @returned;
-                    UPDATE dbo.Orders SET StockReturnedAt=SYSUTCDATETIME() WHERE OrderId=@orderId;
+                    IF @requested=1 BEGIN SELECT 0; RETURN; END;
+                    UPDATE dbo.Orders SET CancelRequestedAt=SYSUTCDATETIME() WHERE OrderId=@orderId;
+                    SELECT 1; RETURN;
                 END;
                 UPDATE dbo.Orders SET Status=N'Đã hủy' WHERE OrderId=@orderId;
                 SELECT 1;

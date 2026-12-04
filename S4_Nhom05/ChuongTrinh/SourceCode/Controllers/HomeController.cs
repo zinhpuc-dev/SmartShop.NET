@@ -131,7 +131,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     {
         var cancelled = customerCommerce.CancelPendingOrder(CurrentAccountId(), orderCode);
         TempData[cancelled ? "CustomerNotice" : "CustomerError"] = cancelled
-            ? "Đã hủy đơn hàng và hoàn số lượng về kho."
+            ? "Đã ghi nhận yêu cầu hủy đơn. Với đơn chuyển khoản, Admin sẽ đối chiếu trước khi chốt hủy."
             : "Không thể hủy đơn hàng này vì đơn không còn ở trạng thái chờ duyệt.";
         return RedirectToAction(nameof(Orders));
     }

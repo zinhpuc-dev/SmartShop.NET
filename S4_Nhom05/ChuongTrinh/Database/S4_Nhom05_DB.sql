@@ -130,6 +130,7 @@ IF OBJECT_ID(N'dbo.Orders', N'U') IS NULL CREATE TABLE dbo.Orders (
     BankTransactionCode VARCHAR(80) NULL,
     StockReservedAt DATETIME2(0) NULL,
     StockReturnedAt DATETIME2(0) NULL,
+    CancelRequestedAt DATETIME2(0) NULL,
     OrderDate DATETIME2(0) NOT NULL CONSTRAINT DF_Orders_OrderDate DEFAULT SYSUTCDATETIME(),
     Note NVARCHAR(500) NULL,
     CONSTRAINT FK_Orders_Customers FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId),
@@ -143,6 +144,7 @@ IF COL_LENGTH(N'dbo.Orders', N'PaymentStatus') IS NULL EXEC(N'ALTER TABLE dbo.Or
 IF COL_LENGTH(N'dbo.Orders', N'BankTransactionCode') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD BankTransactionCode VARCHAR(80) NULL');
 IF COL_LENGTH(N'dbo.Orders', N'StockReservedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReservedAt DATETIME2(0) NULL');
 IF COL_LENGTH(N'dbo.Orders', N'StockReturnedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReturnedAt DATETIME2(0) NULL');
+IF COL_LENGTH(N'dbo.Orders', N'CancelRequestedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD CancelRequestedAt DATETIME2(0) NULL');
 IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Orders_Status' AND parent_object_id=OBJECT_ID(N'dbo.Orders')) EXEC(N'ALTER TABLE dbo.Orders DROP CONSTRAINT CK_Orders_Status');
 EXEC(N'ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_Status CHECK (Status IN (N''Chờ duyệt'', N''Đã duyệt'', N''Đang giao'', N''Hoàn thành'', N''Đã hủy'', N''Giao thất bại''))');
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Orders_PaymentStatus' AND parent_object_id=OBJECT_ID(N'dbo.Orders'))

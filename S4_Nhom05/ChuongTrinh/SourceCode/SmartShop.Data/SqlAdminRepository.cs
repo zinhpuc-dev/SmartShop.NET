@@ -207,7 +207,7 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
             INSERT dbo.InventoryMovements(ProductId, OrderDetailId, MovementType, QuantityChange)
             SELECT ProductId, OrderDetailId, 'XUAT', -Quantity FROM dbo.OrderDetails WHERE OrderId=@id;
         END;
-        UPDATE dbo.Orders SET Status=N'Đang giao' WHERE OrderId=@id;
+        UPDATE dbo.Orders SET Status=N'Đang giao', StockReservedAt=COALESCE(StockReservedAt, SYSUTCDATETIME()) WHERE OrderId=@id;
         """);
 
     public void CompleteOrder(string orderCode, bool confirmCodPayment) => RunOrderCommand(orderCode, """
@@ -218,7 +218,7 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
 
     public void FailOrder(string orderCode) => RunOrderCommand(orderCode, "UPDATE dbo.Orders SET Status=N'Giao thất bại' WHERE OrderId=@id AND Status=N'Đang giao'; IF @@ROWCOUNT=0 THROW 51020, 'Order is not shipping.', 1;");
     public void CancelPendingOrder(string orderCode) => RunOrderCommand(orderCode, """
-        IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status=N'Chờ duyệt') THROW 51020, 'Order is not pending.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status IN (N'Chờ duyệt', N'Đã duyệt')) THROW 51020, 'Order is not cancellable.', 1;
         IF EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND StockReservedAt IS NOT NULL AND StockReturnedAt IS NULL)
         BEGIN
             UPDATE p SET StockQuantity=p.StockQuantity+d.Quantity, UpdatedAt=SYSUTCDATETIME()
@@ -281,6 +281,22 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
         command.Parameters.AddWithValue("@SalePrice", salePrice);
         command.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
         command.Parameters.AddWithValue("@ProductCode", productCode);
+        connection.Open();
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
+    public bool SetProductActive(string productCode, bool active)
+    {
+        const string sql = """
+            UPDATE dbo.Products
+            SET IsActive = @Active, UpdatedAt = SYSUTCDATETIME()
+            WHERE ProductCode = @ProductCode;
+            SELECT @@ROWCOUNT;
+            """;
+        using var connection = new SqlConnection(connectionString);
+        using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add("@Active", System.Data.SqlDbType.Bit).Value = active;
+        command.Parameters.Add("@ProductCode", System.Data.SqlDbType.VarChar, 8).Value = productCode.Trim();
         connection.Open();
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
     }

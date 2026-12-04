@@ -43,8 +43,11 @@
                 <footer class="customer-order-foot">
                     @if (order.Status == "Chờ duyệt")
                     {
-                        <p>Đơn đang chờ cửa hàng duyệt. Bạn có thể hủy trong thời gian này.</p>
-                        <form asp-action="CancelOrder" method="post"><input type="hidden" name="orderCode" value="@order.OrderCode" /><button class="text-link" type="submit">Hủy đơn</button></form>
+                        <p>@(order.CancellationRequested ? "Yêu cầu hủy đang chờ Admin đối chiếu và xử lý." : "Đơn đang chờ cửa hàng duyệt. Bạn có thể hủy trong thời gian này.")</p>
+                        @if (!order.CancellationRequested)
+                        {
+                            <form asp-action="CancelOrder" method="post"><input type="hidden" name="orderCode" value="@order.OrderCode" /><button class="text-link" type="submit">Hủy đơn</button></form>
+                        }
                     }
                     else if (order.Status == "Đang giao") { <p>Đơn hàng đang được giao đến bạn.</p> }
                     else if (order.Status == "Hoàn thành") { <p>Đơn hàng đã giao thành công.</p> }

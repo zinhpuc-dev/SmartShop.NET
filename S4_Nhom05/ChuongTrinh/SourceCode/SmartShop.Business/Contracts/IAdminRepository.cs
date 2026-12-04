@@ -17,6 +17,7 @@ public interface IAdminRepository
     bool SetCustomerLocked(string customerCode, bool locked);
     string? CreateProduct(string name, string category, decimal listPrice, decimal salePrice, string? description);
     bool UpdateProduct(string productCode, string name, string category, decimal listPrice, decimal salePrice, string? description);
+    bool SetProductActive(string productCode, bool active);
     string? RecordReceipt(Guid requestKey, string supplierCode, string productCode, int quantity, decimal unitCost, DateTime receivedAt);
     bool ReviewReceipt(string receiptCode, bool approve);
     bool AdjustStock(Guid requestKey, string productCode, int countedQuantity, string reason, byte[] expectedVersion);

@@ -29,7 +29,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
     {
         ViewBag.Query = q;
         ViewBag.Categories = adminData.GetCategories();
-        var products = catalog.GetProducts(q);
+        var products = catalog.GetProductsForAdmin(q);
         if (!string.IsNullOrWhiteSpace(q))
             products = products.Where(p => p.Code.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase) || p.Name.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
         return View(products);
@@ -53,6 +53,27 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
         if (listPrice < 0 || adjustmentPercent < -100 || adjustmentPercent > 10000) { TempData["AdminError"] = "Giá niêm yết hoặc phần trăm điều chỉnh không hợp lệ."; return RedirectToAction(nameof(Products)); }
         try { var salePrice = Math.Round(listPrice * (1 + adjustmentPercent / 100m), 2, MidpointRounding.AwayFromZero); var ok = adminData.UpdateProduct(productCode, name.Trim(), category, listPrice, salePrice, description?.Trim()); if (ok) LogAction("Sản phẩm", productCode, "Cập nhật sản phẩm", "Thông tin trước đó", "Thông tin mới", $"Niêm yết {listPrice:N0} ₫; bán {salePrice:N0} ₫"); TempData[ok ? "AdminNotice" : "AdminError"] = ok ? $"Đã cập nhật sản phẩm; giá bán mới {salePrice:N0} ₫." : "Không tìm thấy sản phẩm hoặc danh mục."; }
         catch (Microsoft.Data.SqlClient.SqlException) { TempData["AdminError"] = "Không cập nhật được sản phẩm. Hãy kiểm tra thông tin."; }
+        return RedirectToAction(nameof(Products));
+    }
+
+    [HttpPost("Products/Status")]
+    [ValidateAntiForgeryToken]
+    public IActionResult SetProductStatus(string productCode, bool active)
+    {
+        try
+        {
+            var changed = adminData.SetProductActive(productCode, active);
+            if (changed)
+                LogAction("Sản phẩm", productCode, active ? "Mở bán sản phẩm" : "Ngừng bán sản phẩm",
+                    active ? "Ngừng bán" : "Đang bán", active ? "Đang bán" : "Ngừng bán", "Xóa mềm; dữ liệu lịch sử vẫn được giữ.");
+            TempData[changed ? "AdminNotice" : "AdminError"] = changed
+                ? (active ? "Đã mở bán lại sản phẩm." : "Đã ngừng bán sản phẩm; sản phẩm không còn xuất hiện với khách hàng.")
+                : "Không tìm thấy sản phẩm.";
+        }
+        catch (Microsoft.Data.SqlClient.SqlException)
+        {
+            TempData["AdminError"] = "Không thể thay đổi trạng thái sản phẩm.";
+        }
         return RedirectToAction(nameof(Products));
     }
 
