@@ -16,6 +16,14 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
         ORDER BY p.ProductId DESC;
         """;
 
+    private const string AllProductSql = """
+        SELECT p.ProductCode, p.ProductName, c.CategoryName, p.ListPrice, p.SalePrice, p.StockQuantity,
+               p.ImageUrl, p.Description, p.IsActive
+        FROM dbo.Products AS p
+        INNER JOIN dbo.Categories AS c ON c.CategoryId = p.CategoryId
+        ORDER BY p.ProductId DESC;
+        """;
+
     // Giải thích: Đọc danh sách sản phẩm từ nguồn dữ liệu hiện tại.
     public IReadOnlyList<Product> GetAll()
     {

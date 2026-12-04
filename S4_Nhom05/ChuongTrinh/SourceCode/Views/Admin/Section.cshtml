@@ -34,8 +34,7 @@
                         <div class="row-actions"><form method="post" action="/Admin/Receipts/Review">@Html.AntiForgeryToken()<input type="hidden" name="receiptCode" value="@row[0]"/><input type="hidden" name="approve" value="true"/><button class="button button-dark" type="submit">Duyệt · cộng tồn</button></form><form method="post" action="/Admin/Receipts/Review">@Html.AntiForgeryToken()<input type="hidden" name="receiptCode" value="@row[0]"/><input type="hidden" name="approve" value="false"/><button class="button button-subtle" type="submit">Từ chối</button></form></div>
                     }
                     else if (row[4] == "Từ chối") { <span class="action-rejected">Đã từ chối · vẫn lưu lịch sử</span> }
-                    else if (row[4] == "Đã hủy") { <span class="action-rejected">Đã hủy · phiếu vẫn được lưu</span> }
-                    else { <span class="action-complete">Đã duyệt · tồn kho đã cộng</span> }
+                    else { <span class="action-complete">Đã ghi nhận · tồn kho đã cộng</span> }
                 </td>
             }
             @if (action == "Orders")
@@ -86,21 +85,17 @@
         const display = form?.querySelector('[data-thousands-input]');
         const value = form?.querySelector('[name="unitCost"]');
         if (!display || !value) return;
-        const format = () => {
-            const caret = display.selectionStart ?? display.value.length;
-            const digitsBeforeCaret = display.value.slice(0, caret).replace(/\D/g, '').length;
+        const syncValue = () => {
             const digits = display.value.replace(/\D/g, '');
-            display.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
             value.value = digits;
-            let position = 0, seen = 0;
-            while (position < display.value.length && seen < digitsBeforeCaret) {
-                if (/\d/.test(display.value[position])) seen++;
-                position++;
-            }
-            display.setSelectionRange(position, position);
         };
-        display.addEventListener('input', format);
-        form.addEventListener('submit', format);
+        const format = () => {
+            syncValue();
+            display.value = value.value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        };
+        display.addEventListener('input', syncValue);
+        display.addEventListener('blur', format);
+        form.addEventListener('submit', syncValue);
     })();
     </script>
 }

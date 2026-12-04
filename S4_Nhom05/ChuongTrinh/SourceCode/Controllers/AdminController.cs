@@ -137,7 +137,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
         try
         {
             var code = adminData.RecordReceipt(requestKey, supplierCode.Trim(), productCode.Trim(), quantity, unitCost, receivedAt);
-            LogAction("Phiếu nhập", code ?? "", "Tạo phiếu nhập", "Chưa có", "Chờ duyệt", $"{productCode}, SL {quantity}, giá nhập {unitCost:N0} ₫");
+            LogAction("Phiếu nhập", code ?? "", "Ghi nhận phiếu nhập", "Chưa có", "Hoàn thành", $"{productCode}, SL {quantity}, giá nhập {unitCost:N0} ₫; tồn kho đã tăng trong cùng giao dịch.");
             TempData["AdminNotice"] = $"Đã ghi nhận phiếu nhập {code}; tồn kho đã tăng trong cùng giao dịch.";
         }
         catch (Microsoft.Data.SqlClient.SqlException)

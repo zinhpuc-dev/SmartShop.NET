@@ -40,6 +40,7 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
         FROM dbo.Receipts AS r
         INNER JOIN dbo.Suppliers AS s ON s.SupplierId = r.SupplierId
         LEFT JOIN dbo.ReceiptDetails AS d ON d.ReceiptId = r.ReceiptId
+        WHERE r.Status <> N'Đã hủy'
         GROUP BY r.ReceiptId, r.ReceiptCode, s.SupplierName, r.ReceivedAt, r.Status
         ORDER BY r.ReceivedAt DESC, r.ReceiptId DESC;
         """, reader => [
@@ -77,7 +78,9 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
     // Giải thích: Đọc nhật ký thao tác quản trị.
     public IReadOnlyList<string[]> GetAuditHistory() => ReadRows("""
         SELECT TOP (500) OccurredAt, Actor, EntityType, EntityCode, Action, FromState, ToState, COALESCE(Details, N'')
-        FROM dbo.AdminAuditLogs ORDER BY AdminAuditLogId DESC;
+        FROM dbo.AdminAuditLogs
+        WHERE NOT (EntityType = N'Phiếu nhập' AND (ToState = N'Đã hủy' OR Action LIKE N'%hủy%'))
+        ORDER BY AdminAuditLogId DESC;
         """, reader => [reader.GetDateTime(0).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), reader.GetString(1),
             reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetString(6), reader.GetString(7)]);
 
@@ -334,6 +337,22 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
         command.Parameters.AddWithValue("@SalePrice", salePrice);
         command.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
         command.Parameters.AddWithValue("@ProductCode", productCode);
+        connection.Open();
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+    }
+
+    public bool SetProductActive(string productCode, bool active)
+    {
+        const string sql = """
+            UPDATE dbo.Products
+            SET IsActive = @Active, UpdatedAt = SYSUTCDATETIME()
+            WHERE ProductCode = @ProductCode;
+            SELECT @@ROWCOUNT;
+            """;
+        using var connection = new SqlConnection(connectionString);
+        using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add("@Active", System.Data.SqlDbType.Bit).Value = active;
+        command.Parameters.Add("@ProductCode", System.Data.SqlDbType.VarChar, 8).Value = productCode;
         connection.Open();
         return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
     }
