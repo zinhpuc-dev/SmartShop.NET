@@ -34,8 +34,29 @@ public sealed class Order
     public DateTime? NgayXacNhanThu { get; private set; }
     public DateTime? NgayYeuCauHuy { get; private set; }
     public decimal SoTienGiam { get; private set; }
+    private readonly List<OrderDetail> _details = [];
 
-    public void ApDungVoucher(decimal discount) => SoTienGiam = Math.Max(0, discount);
+    public IReadOnlyList<OrderDetail> ChiTiet => _details;
+
+    public void ThemChiTiet(OrderDetail detail)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+        _details.Add(detail);
+    }
+
+    public decimal TinhTongTien() => Math.Max(0, _details.Sum(detail => detail.TinhThanhTien()) - SoTienGiam);
+
+    public void ApDungVoucher(Voucher voucher)
+    {
+        ArgumentNullException.ThrowIfNull(voucher);
+        var subtotal = _details.Sum(detail => detail.TinhThanhTien());
+        if (!voucher.KiemTraDieuKien(subtotal, DateTime.UtcNow))
+            throw new InvalidOperationException("Voucher không đủ điều kiện áp dụng.");
+
+        voucher.GhiNhanSuDung();
+        SoTienGiam = voucher.TinhSoTienGiam(subtotal);
+    }
+
     public bool CoTheHuy() => TrangThai == "Chờ duyệt" && TrangThaiThanhToan == "Chưa thu" && NgayYeuCauHuy is null;
 
     public void YeuCauHuy()
@@ -60,6 +81,53 @@ public sealed class Order
         MaGiaoDichNganHang = maGiaoDich?.Trim();
         NgayXacNhanThu = DateTime.UtcNow;
     }
+}
+
+/// <summary>
+/// Chi tiết đơn hàng trong Class Diagram. Giá và số lượng được giữ tại thời điểm đặt hàng.
+/// </summary>
+public sealed class OrderDetail
+{
+    public OrderDetail(int quantity, decimal unitPrice, decimal discountRate = 0)
+    {
+        if (quantity < 1) throw new ArgumentOutOfRangeException(nameof(quantity));
+        if (unitPrice < 0) throw new ArgumentOutOfRangeException(nameof(unitPrice));
+        if (discountRate is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(discountRate));
+
+        SoLuongDat = quantity;
+        DonGia = unitPrice;
+        TyLeGiamGia = discountRate;
+        DonGiaThucTe = DonGia * (1 - TyLeGiamGia / 100m);
+    }
+
+    public int SoLuongDat { get; }
+    public decimal DonGia { get; }
+    public decimal TyLeGiamGia { get; }
+    public decimal DonGiaThucTe { get; }
+    public decimal ThanhTien => TinhThanhTien();
+
+    public decimal TinhThanhTien() => SoLuongDat * DonGiaThucTe;
+}
+
+/// <summary>
+/// Chi tiết phiếu nhập trong Class Diagram.
+/// </summary>
+public sealed class ReceiptDetail
+{
+    public ReceiptDetail(int quantity, decimal unitCost)
+    {
+        if (quantity < 1) throw new ArgumentOutOfRangeException(nameof(quantity));
+        if (unitCost < 0) throw new ArgumentOutOfRangeException(nameof(unitCost));
+
+        SoLuongNhap = quantity;
+        DonGiaNhap = unitCost;
+    }
+
+    public int SoLuongNhap { get; }
+    public decimal DonGiaNhap { get; }
+    public decimal ThanhTien => TinhThanhTien();
+
+    public decimal TinhThanhTien() => SoLuongNhap * DonGiaNhap;
 }
 
 public sealed class Voucher(
