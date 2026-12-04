@@ -21,4 +21,10 @@ public sealed class CatalogService(IProductRepository products)
 
     // Giải thích: Tìm sản phẩm theo mã.
     public Product? GetProduct(string code) => products.GetAll().FirstOrDefault(p => p.Code == code);
+    public IReadOnlyList<Product> GetProductsForAdmin(string? query = null) => Filter(products.GetAllIncludingInactive(), query, null);
+
+    private static IReadOnlyList<Product> Filter(IEnumerable<Product> source, string? query, string? category) => source
+        .Where(product => string.IsNullOrWhiteSpace(query) || product.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase) || product.Code.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase))
+        .Where(product => string.IsNullOrWhiteSpace(category) || string.Equals(product.Category, category.Trim(), StringComparison.OrdinalIgnoreCase))
+        .ToArray();
 }

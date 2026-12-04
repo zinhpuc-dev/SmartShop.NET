@@ -9,7 +9,7 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
 {
     private const string ProductSql = """
         SELECT p.ProductCode, p.ProductName, c.CategoryName, p.ListPrice, p.SalePrice, p.StockQuantity,
-               p.ImageUrl, p.Description
+               p.ImageUrl, p.Description, p.IsActive
         FROM dbo.Products AS p
         INNER JOIN dbo.Categories AS c ON c.CategoryId = p.CategoryId
         WHERE p.IsActive = 1 AND c.IsActive = 1
@@ -19,8 +19,15 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
     // Giải thích: Đọc danh sách sản phẩm từ nguồn dữ liệu hiện tại.
     public IReadOnlyList<Product> GetAll()
     {
+        return ReadProducts(ProductSql);
+    }
+
+    public IReadOnlyList<Product> GetAllIncludingInactive() => ReadProducts(AllProductSql);
+
+    private IReadOnlyList<Product> ReadProducts(string sql)
+    {
         using var connection = new SqlConnection(connectionString);
-        using var command = new SqlCommand(ProductSql, connection);
+        using var command = new SqlCommand(sql, connection);
         connection.Open();
 
         using var reader = command.ExecuteReader();
@@ -40,7 +47,7 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
                 ToneFor(category),
                 stock,
                 reader.IsDBNull(7) ? "" : reader.GetString(7))
-            { ListPrice = reader.GetDecimal(3) });
+            { ListPrice = reader.GetDecimal(3), IsActive = reader.GetBoolean(8) });
         }
 
         return products;

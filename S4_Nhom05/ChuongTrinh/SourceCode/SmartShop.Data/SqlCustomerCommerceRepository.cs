@@ -735,18 +735,9 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
                 END;
                 IF @reserved=1
                 BEGIN
-                    UPDATE p SET StockQuantity=p.StockQuantity+d.Quantity, UpdatedAt=SYSUTCDATETIME()
-                    FROM dbo.Products p JOIN dbo.OrderDetails d ON d.ProductId=p.ProductId WHERE d.OrderId=@orderId;
-                    DECLARE @returned TABLE (StockAdjustmentId INT, ProductId INT, QuantityChange INT);
-                    INSERT dbo.StockAdjustments(ProductId, RequestKey, StockBefore, CountedQuantity, QuantityChange, Reason)
-                    OUTPUT inserted.StockAdjustmentId, inserted.ProductId, inserted.QuantityChange INTO @returned
-                    SELECT p.ProductId, NEWID(), p.StockQuantity-d.Quantity, p.StockQuantity, d.Quantity,
-                           CONCAT(N'Hoàn kho do khách hủy đơn ', o.OrderCode)
-                    FROM dbo.OrderDetails d JOIN dbo.Products p ON p.ProductId=d.ProductId JOIN dbo.Orders o ON o.OrderId=d.OrderId
-                    WHERE d.OrderId=@orderId;
-                    INSERT dbo.InventoryMovements(ProductId, StockAdjustmentId, MovementType, QuantityChange)
-                    SELECT ProductId, StockAdjustmentId, 'NHAN_LAI', QuantityChange FROM @returned;
-                    UPDATE dbo.Orders SET StockReturnedAt=SYSUTCDATETIME() WHERE OrderId=@orderId;
+                    IF @requested=1 BEGIN SELECT 0; RETURN; END;
+                    UPDATE dbo.Orders SET CancelRequestedAt=SYSUTCDATETIME() WHERE OrderId=@orderId;
+                    SELECT 1; RETURN;
                 END;
                 IF @voucherId IS NOT NULL AND EXISTS(SELECT 1 FROM dbo.VoucherRedemptions WHERE OrderId=@orderId)
                 BEGIN

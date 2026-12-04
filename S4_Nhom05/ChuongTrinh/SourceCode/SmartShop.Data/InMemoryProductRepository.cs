@@ -20,4 +20,5 @@ public sealed class InMemoryProductRepository : IProductRepository
 
     // Giải thích: Đọc danh sách sản phẩm từ nguồn dữ liệu hiện tại.
     public IReadOnlyList<Product> GetAll() => Products;
+    public IReadOnlyList<Product> GetAllIncludingInactive() => Products;
 }

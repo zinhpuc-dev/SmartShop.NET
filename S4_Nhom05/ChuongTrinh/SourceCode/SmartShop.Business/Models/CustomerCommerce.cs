@@ -16,6 +16,7 @@ public sealed record ShoppingCartLine(
     bool IsAvailable)
 {
     public decimal LineTotal => UnitPrice * Quantity;
+    public decimal TinhThanhTien() => LineTotal;
 }
 
 public sealed record CheckoutRequest(
@@ -42,6 +43,7 @@ public enum CustomerCancellationOutcome { Rejected, Cancelled, Requested }
 public sealed record CustomerOrderLine(string ProductName, string ProductCode, string Image, int Quantity, decimal UnitPrice)
 {
     public decimal LineTotal => UnitPrice * Quantity;
+    public decimal TinhThanhTien() => LineTotal;
 }
 
 public sealed record CustomerOrder(
