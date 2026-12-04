@@ -6,10 +6,12 @@ using SmartShop.Business.Models;
 using SmartShop.Business.Services;
 using SmartShop.Web.Models;
 
+// Mục đích: Điều phối các trang khách hàng: sản phẩm, hồ sơ, địa chỉ, giỏ hàng và đơn hàng.
 namespace SmartShop.Web.Controllers;
 
 public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepository customerCommerce) : Controller
 {
+    // Giải thích: Chặn Admin khỏi khu vực khách hàng và chuyển về trang quản trị.
     public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
     {
         if (User.IsInRole(AccountRoles.Admin))
@@ -21,32 +23,125 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         base.OnActionExecuting(context);
     }
 
+    // Giải thích: Chuẩn bị dữ liệu cho trang tổng quan.
     public IActionResult Index() => View(catalog.GetProducts());
-    public IActionResult Products(string? q, string? category)
+    // Giải thích: Tìm kiếm hoặc lọc sản phẩm theo từ khóa, danh mục, giá và tồn kho.
+    public IActionResult Products(string? q, string? category, decimal? minPrice, decimal? maxPrice, bool inStock = false)
     {
+        if (minPrice < 0 || maxPrice < 0 || minPrice is not null && maxPrice is not null && minPrice > maxPrice)
+        {
+            ViewBag.FilterError = "Khoảng giá chưa hợp lệ. Hãy kiểm tra giá thấp nhất và cao nhất.";
+            minPrice = null;
+            maxPrice = null;
+        }
         ViewBag.Query = q;
         ViewBag.Category = category;
-        return View(catalog.GetProducts(q, category));
+        ViewBag.MinPrice = minPrice;
+        ViewBag.MaxPrice = maxPrice;
+        ViewBag.InStock = inStock;
+        ViewBag.Categories = catalog.GetProducts().Select(product => product.Category).Distinct().OrderBy(value => value).ToArray();
+        return View(catalog.GetProducts(q, category, minPrice, maxPrice, inStock));
     }
 
+    // Giải thích: Tìm sản phẩm theo mã và trả trang chi tiết hoặc 404.
     public IActionResult Detail(string id) => catalog.GetProduct(id) is { } product ? View(product) : NotFound();
 
     [Authorize(Roles = AccountRoles.Customer)]
+    // Giải thích: Tải giỏ hàng, hồ sơ và địa chỉ giao hàng cho trang thanh toán.
     public IActionResult Cart()
     {
         var profile = customerCommerce.GetProfile(CurrentAccountId());
         if (profile is null) return Forbid();
+        var addresses = customerCommerce.GetAddresses(CurrentAccountId());
+        var selected = addresses.FirstOrDefault(address => address.IsDefault) ?? addresses.FirstOrDefault();
         return View(new CartPageViewModel
         {
             Items = customerCommerce.GetCart(CurrentAccountId()),
-            RecipientName = profile.FullName,
-            Phone = profile.Phone
+            Addresses = addresses,
+            SelectedAddressId = selected?.AddressId,
+            RecipientName = selected?.RecipientName ?? profile.FullName,
+            Phone = selected?.Phone ?? profile.Phone,
+            AddressLine = selected?.AddressLine ?? string.Empty,
+            Ward = selected?.Ward,
+            District = selected?.District ?? string.Empty,
+            City = selected?.City ?? string.Empty,
+            RequestKey = Guid.NewGuid()
+        });
+    }
+
+    [Authorize(Roles = AccountRoles.Customer)]
+    // Giải thích: Đọc hoặc cập nhật hồ sơ; kiểm tra phiên bản để tránh ghi đè dữ liệu mới.
+    public IActionResult Profile()
+    {
+        var profile = customerCommerce.GetProfile(CurrentAccountId());
+        return profile is null ? Forbid() : View(new CustomerProfileViewModel
+        {
+            FullName = profile.FullName,
+            Phone = profile.Phone,
+            Version = Convert.ToBase64String(profile.Version)
         });
     }
 
     [Authorize(Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Đọc hoặc cập nhật hồ sơ; kiểm tra phiên bản để tránh ghi đè dữ liệu mới.
+    public IActionResult Profile(CustomerProfileViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+        byte[] version;
+        try { version = Convert.FromBase64String(model.Version); }
+        catch (FormatException) { ModelState.AddModelError(string.Empty, "Phiên bản hồ sơ không hợp lệ. Hãy tải lại trang."); return View(model); }
+        if (!customerCommerce.UpdateProfile(CurrentAccountId(), model.FullName, model.Phone, version))
+        {
+            ModelState.AddModelError(string.Empty, "Hồ sơ vừa được cập nhật ở nơi khác. Hãy tải lại rồi thử lại.");
+            var current = customerCommerce.GetProfile(CurrentAccountId());
+            if (current is not null) model.Version = Convert.ToBase64String(current.Version);
+            return View(model);
+        }
+        TempData["CustomerNotice"] = "Đã cập nhật hồ sơ.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [Authorize(Roles = AccountRoles.Customer)]
+    // Giải thích: Tải sổ địa chỉ thuộc tài khoản khách hiện tại.
+    public IActionResult Addresses() => View(new AddressBookViewModel { Addresses = customerCommerce.GetAddresses(CurrentAccountId()) });
+
+    [Authorize(Roles = AccountRoles.Customer)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    // Giải thích: Tạo hoặc cập nhật địa chỉ trong phạm vi tài khoản sở hữu.
+    public IActionResult SaveAddress(AddressBookViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            model.Addresses = customerCommerce.GetAddresses(CurrentAccountId());
+            return View("Addresses", model);
+        }
+        var address = new CustomerAddress(model.AddressId, model.RecipientName, model.Phone, model.AddressLine,
+            model.Ward, model.District, model.City, model.IsDefault);
+        var saved = customerCommerce.SaveAddress(CurrentAccountId(), address);
+        TempData[saved ? "CustomerNotice" : "CustomerError"] = saved ? "Đã lưu địa chỉ." : "Không thể lưu địa chỉ. Hãy tải lại và thử lại.";
+        return RedirectToAction(nameof(Addresses));
+    }
+
+    [Authorize(Roles = AccountRoles.Customer)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    // Giải thích: Xóa mềm địa chỉ thuộc quyền sở hữu của khách hàng.
+    public IActionResult DeleteAddress(int addressId)
+    {
+        var deleted = customerCommerce.DeleteAddress(CurrentAccountId(), addressId);
+        TempData[deleted ? "CustomerNotice" : "CustomerError"] = deleted
+            ? "Đã xóa địa chỉ."
+            : "Không thể xóa địa chỉ đã được dùng trong đơn hàng.";
+        return RedirectToAction(nameof(Addresses));
+    }
+
+    [Authorize(Roles = AccountRoles.Customer)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    // Giải thích: Thêm sản phẩm vào giỏ và báo lỗi nếu không đủ tồn.
     public IActionResult AddToCart(string productCode, int quantity = 1)
     {
         var error = customerCommerce.AddToCart(CurrentAccountId(), productCode, quantity);
@@ -57,6 +152,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     [Authorize(Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Đổi số lượng giỏ; yêu cầu AJAX trả JSON để tránh tải lại trang.
     public IActionResult UpdateCartQuantity(string productCode, int quantity)
     {
         var error = customerCommerce.UpdateCartQuantity(CurrentAccountId(), productCode, quantity);
@@ -84,6 +180,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     [Authorize(Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Xóa sản phẩm khỏi giỏ của tài khoản hiện tại.
     public IActionResult RemoveFromCart(string productCode)
     {
         var removed = customerCommerce.RemoveFromCart(CurrentAccountId(), productCode);
@@ -96,17 +193,19 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     [Authorize(Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Kiểm tra thông tin giao nhận và gửi yêu cầu tạo đơn.
     public IActionResult Checkout(CartPageViewModel model)
     {
         if (!ModelState.IsValid)
         {
             model.Items = customerCommerce.GetCart(CurrentAccountId());
+            model.Addresses = customerCommerce.GetAddresses(CurrentAccountId());
             return View("Cart", model);
         }
 
         var result = customerCommerce.PlaceOrder(CurrentAccountId(), new CheckoutRequest(
-            model.RecipientName, model.Phone, model.AddressLine, model.District, model.City,
-            model.Ward, model.PaymentMethod, model.Note));
+            model.RequestKey, model.RecipientName, model.Phone, model.AddressLine, model.District, model.City,
+            model.Ward, model.PaymentMethod, model.Note, model.SelectedAddressId, model.VoucherCode));
         if (!result.Success)
         {
             TempData["CustomerError"] = result.Error;
@@ -118,6 +217,13 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     }
 
     [Authorize(Roles = AccountRoles.Customer)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    // Giải thích: Kiểm tra voucher và tính trước mức giảm cho giỏ hàng.
+    public IActionResult ValidateVoucher(string code) => Json(customerCommerce.PreviewVoucher(CurrentAccountId(), code));
+
+    [Authorize(Roles = AccountRoles.Customer)]
+    // Giải thích: Tải lịch sử đơn và bộ lọc của khách hiện tại.
     public IActionResult Orders(string? status) => View(new CustomerOrdersPageViewModel
     {
         AllOrders = customerCommerce.GetOrders(CurrentAccountId()),
@@ -125,16 +231,30 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     });
 
     [Authorize(Roles = AccountRoles.Customer)]
+    [HttpGet]
+    // Giải thích: Chỉ trả chi tiết đơn nếu đơn thuộc khách đang đăng nhập.
+    public IActionResult OrderDetails(string orderCode)
+    {
+        var order = customerCommerce.GetOrders(CurrentAccountId()).SingleOrDefault(item => item.OrderCode == orderCode);
+        return order is null ? NotFound() : View(order);
+    }
+
+    [Authorize(Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Hủy COD hoặc ghi nhận yêu cầu hủy đơn chuyển khoản.
     public IActionResult CancelOrder(string orderCode)
     {
-        var cancelled = customerCommerce.CancelPendingOrder(CurrentAccountId(), orderCode);
-        TempData[cancelled ? "CustomerNotice" : "CustomerError"] = cancelled
-            ? "Đã hủy đơn hàng và hoàn số lượng về kho."
-            : "Không thể hủy đơn hàng này vì đơn không còn ở trạng thái chờ duyệt.";
+        var outcome = customerCommerce.RequestOrderCancellation(CurrentAccountId(), orderCode);
+        TempData[outcome == CustomerCancellationOutcome.Rejected ? "CustomerError" : "CustomerNotice"] = outcome switch
+        {
+            CustomerCancellationOutcome.Cancelled => "Đã hủy đơn hàng.",
+            CustomerCancellationOutcome.Requested => "Đã gửi yêu cầu hủy. Cửa hàng sẽ kiểm tra giao dịch chuyển khoản trước khi chốt.",
+            _ => "Không thể hủy đơn hàng này vì đơn không còn ở trạng thái chờ duyệt."
+        };
         return RedirectToAction(nameof(Orders));
     }
 
+    // Giải thích: Lấy mã tài khoản từ claim của phiên xác thực.
     private int CurrentAccountId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

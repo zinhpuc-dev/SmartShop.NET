@@ -1,3 +1,4 @@
+// Mục đích: Kiểu dữ liệu tài khoản và vai trò.
 namespace SmartShop.Business.Models;
 
 public static class AccountRoles

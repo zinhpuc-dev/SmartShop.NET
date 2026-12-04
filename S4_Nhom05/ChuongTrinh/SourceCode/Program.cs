@@ -1,3 +1,4 @@
+// Mục đích: Cấu hình DI, kết nối SQL Server, xác thực cookie, phân quyền và pipeline HTTP của ứng dụng.
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication;

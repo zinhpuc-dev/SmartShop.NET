@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
+// Mục đích: Model dữ liệu đăng nhập cho khách hàng và Admin.
 namespace SmartShop.Web.Models;
 
 public sealed class LoginViewModel

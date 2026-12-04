@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
+// Mục đích: Model dữ liệu đăng ký khách hàng.
 namespace SmartShop.Web.Models;
 
 public sealed class RegisterViewModel

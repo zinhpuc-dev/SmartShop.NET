@@ -3,6 +3,9 @@
   Run with SQL Server Management Studio or sqlcmd.
   Demo records are for development only. Never use these accounts/data in production.
 */
+-- Khởi tạo schema nghiệp vụ, ràng buộc, chỉ mục và dữ liệu mẫu của SmartShop.
+-- Các nhóm bảng: danh tính/khách hàng, danh mục/sản phẩm, đơn/khuyến mãi, nhập kho và nhật ký.
+
 IF DB_ID(N'SmartShop') IS NULL
 BEGIN
     CREATE DATABASE SmartShop;
@@ -30,8 +33,12 @@ IF OBJECT_ID(N'dbo.Customers', N'U') IS NULL CREATE TABLE dbo.Customers (
     Phone VARCHAR(20) NOT NULL,
     Status NVARCHAR(20) NOT NULL CONSTRAINT DF_Customers_Status DEFAULT N'Hoạt động',
     CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_Customers_CreatedAt DEFAULT SYSUTCDATETIME(),
+    ProfileVersion ROWVERSION NOT NULL,
     CONSTRAINT CK_Customers_Status CHECK (Status IN (N'Hoạt động', N'Đang khóa'))
 );
+GO
+IF COL_LENGTH(N'dbo.Customers', N'ProfileVersion') IS NULL
+    ALTER TABLE dbo.Customers ADD ProfileVersion ROWVERSION NOT NULL;
 GO
 IF OBJECT_ID(N'dbo.Categories', N'U') IS NULL CREATE TABLE dbo.Categories (
     CategoryId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Categories PRIMARY KEY,
@@ -60,9 +67,13 @@ IF OBJECT_ID(N'dbo.Addresses', N'U') IS NULL CREATE TABLE dbo.Addresses (
     District NVARCHAR(100) NOT NULL,
     City NVARCHAR(100) NOT NULL,
     IsDefault BIT NOT NULL CONSTRAINT DF_Addresses_IsDefault DEFAULT 0,
+    IsActive BIT NOT NULL CONSTRAINT DF_Addresses_IsActive DEFAULT 1,
     CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_Addresses_CreatedAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT FK_Addresses_Customers FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId)
 );
+GO
+IF COL_LENGTH(N'dbo.Addresses', N'IsActive') IS NULL
+    ALTER TABLE dbo.Addresses ADD IsActive BIT NOT NULL CONSTRAINT DF_Addresses_IsActive DEFAULT 1 WITH VALUES;
 GO
 IF OBJECT_ID(N'dbo.Products', N'U') IS NULL CREATE TABLE dbo.Products (
     ProductId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Products PRIMARY KEY,
@@ -130,6 +141,11 @@ IF OBJECT_ID(N'dbo.Orders', N'U') IS NULL CREATE TABLE dbo.Orders (
     BankTransactionCode VARCHAR(80) NULL,
     StockReservedAt DATETIME2(0) NULL,
     StockReturnedAt DATETIME2(0) NULL,
+    CancellationRequestedAt DATETIME2(0) NULL,
+    RefundReference VARCHAR(80) NULL,
+    VoucherId INT NULL,
+    VoucherCode NVARCHAR(50) NULL,
+    DiscountAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_Orders_DiscountAmount DEFAULT 0,
     OrderDate DATETIME2(0) NOT NULL CONSTRAINT DF_Orders_OrderDate DEFAULT SYSUTCDATETIME(),
     Note NVARCHAR(500) NULL,
     CONSTRAINT FK_Orders_Customers FOREIGN KEY (CustomerId) REFERENCES dbo.Customers(CustomerId),
@@ -143,10 +159,65 @@ IF COL_LENGTH(N'dbo.Orders', N'PaymentStatus') IS NULL EXEC(N'ALTER TABLE dbo.Or
 IF COL_LENGTH(N'dbo.Orders', N'BankTransactionCode') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD BankTransactionCode VARCHAR(80) NULL');
 IF COL_LENGTH(N'dbo.Orders', N'StockReservedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReservedAt DATETIME2(0) NULL');
 IF COL_LENGTH(N'dbo.Orders', N'StockReturnedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD StockReturnedAt DATETIME2(0) NULL');
+IF COL_LENGTH(N'dbo.Orders', N'CancellationRequestedAt') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD CancellationRequestedAt DATETIME2(0) NULL');
+IF COL_LENGTH(N'dbo.Orders', N'RefundReference') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD RefundReference VARCHAR(80) NULL');
+IF COL_LENGTH(N'dbo.Orders', N'VoucherId') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD VoucherId INT NULL');
+IF COL_LENGTH(N'dbo.Orders', N'VoucherCode') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD VoucherCode NVARCHAR(50) NULL');
+IF COL_LENGTH(N'dbo.Orders', N'DiscountAmount') IS NULL EXEC(N'ALTER TABLE dbo.Orders ADD DiscountAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_Orders_DiscountAmount DEFAULT 0 WITH VALUES');
 IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Orders_Status' AND parent_object_id=OBJECT_ID(N'dbo.Orders')) EXEC(N'ALTER TABLE dbo.Orders DROP CONSTRAINT CK_Orders_Status');
 EXEC(N'ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_Status CHECK (Status IN (N''Chờ duyệt'', N''Đã duyệt'', N''Đang giao'', N''Hoàn thành'', N''Đã hủy'', N''Giao thất bại''))');
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Orders_PaymentStatus' AND parent_object_id=OBJECT_ID(N'dbo.Orders'))
     EXEC(N'ALTER TABLE dbo.Orders ADD CONSTRAINT CK_Orders_PaymentStatus CHECK (PaymentStatus IN (N''Chưa thu'', N''Đã thu''))');
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'UX_Orders_BankTransactionCode' AND object_id=OBJECT_ID(N'dbo.Orders'))
+    CREATE UNIQUE INDEX UX_Orders_BankTransactionCode ON dbo.Orders(BankTransactionCode) WHERE BankTransactionCode IS NOT NULL;
+GO
+IF OBJECT_ID(N'dbo.CheckoutRequests', N'U') IS NULL CREATE TABLE dbo.CheckoutRequests (
+    CheckoutRequestId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CheckoutRequests PRIMARY KEY,
+    UserAccountId INT NOT NULL,
+    RequestKey UNIQUEIDENTIFIER NOT NULL,
+    OrderId INT NOT NULL,
+    CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_CheckoutRequests_CreatedAt DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT UQ_CheckoutRequests_User_Request UNIQUE(UserAccountId, RequestKey),
+    CONSTRAINT FK_CheckoutRequests_UserAccounts FOREIGN KEY(UserAccountId) REFERENCES dbo.UserAccounts(UserAccountId),
+    CONSTRAINT FK_CheckoutRequests_Orders FOREIGN KEY(OrderId) REFERENCES dbo.Orders(OrderId)
+);
+GO
+IF OBJECT_ID(N'dbo.Vouchers', N'U') IS NULL CREATE TABLE dbo.Vouchers (
+    VoucherId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Vouchers PRIMARY KEY,
+    VoucherCode NVARCHAR(50) NOT NULL CONSTRAINT UQ_Vouchers_VoucherCode UNIQUE,
+    DiscountAmount DECIMAL(18,2) NOT NULL,
+    MinimumOrderAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_Vouchers_MinimumOrderAmount DEFAULT 0,
+    MaximumRedemptions INT NULL,
+    RedeemedCount INT NOT NULL CONSTRAINT DF_Vouchers_RedeemedCount DEFAULT 0,
+    UsesPerCustomer INT NOT NULL CONSTRAINT DF_Vouchers_UsesPerCustomer DEFAULT 1,
+    StartsAt DATETIME2(0) NOT NULL,
+    EndsAt DATETIME2(0) NOT NULL,
+    IsActive BIT NOT NULL CONSTRAINT DF_Vouchers_IsActive DEFAULT 1,
+    CONSTRAINT CK_Vouchers_Amounts CHECK (DiscountAmount>0 AND MinimumOrderAmount>=0),
+    CONSTRAINT CK_Vouchers_Usage CHECK (RedeemedCount>=0 AND UsesPerCustomer>0 AND (MaximumRedemptions IS NULL OR MaximumRedemptions>0)),
+    CONSTRAINT CK_Vouchers_Dates CHECK (EndsAt>StartsAt)
+);
+GO
+IF OBJECT_ID(N'dbo.VoucherRedemptions', N'U') IS NULL CREATE TABLE dbo.VoucherRedemptions (
+    VoucherRedemptionId BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_VoucherRedemptions PRIMARY KEY,
+    VoucherId INT NOT NULL,
+    CustomerId INT NOT NULL,
+    OrderId INT NOT NULL,
+    DiscountAmount DECIMAL(18,2) NOT NULL,
+    RequestKey UNIQUEIDENTIFIER NOT NULL,
+    RedeemedAt DATETIME2(0) NOT NULL CONSTRAINT DF_VoucherRedemptions_RedeemedAt DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT UQ_VoucherRedemptions_RequestKey UNIQUE(RequestKey),
+    CONSTRAINT UQ_VoucherRedemptions_Order UNIQUE(OrderId),
+    CONSTRAINT FK_VoucherRedemptions_Vouchers FOREIGN KEY(VoucherId) REFERENCES dbo.Vouchers(VoucherId),
+    CONSTRAINT FK_VoucherRedemptions_Customers FOREIGN KEY(CustomerId) REFERENCES dbo.Customers(CustomerId),
+    CONSTRAINT FK_VoucherRedemptions_Orders FOREIGN KEY(OrderId) REFERENCES dbo.Orders(OrderId)
+);
+GO
+IF NOT EXISTS(SELECT 1 FROM dbo.Vouchers WHERE VoucherCode=N'SMARTSHOP100')
+    INSERT dbo.Vouchers(VoucherCode,DiscountAmount,MinimumOrderAmount,MaximumRedemptions,UsesPerCustomer,StartsAt,EndsAt)
+    VALUES(N'SMARTSHOP100',100000,500000,1000,1,'20260101','20271231');
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_Orders_Vouchers')
+    ALTER TABLE dbo.Orders ADD CONSTRAINT FK_Orders_Vouchers FOREIGN KEY(VoucherId) REFERENCES dbo.Vouchers(VoucherId);
 GO
 IF OBJECT_ID(N'dbo.OrderDetails', N'U') IS NULL CREATE TABLE dbo.OrderDetails (
     OrderDetailId INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_OrderDetails PRIMARY KEY,

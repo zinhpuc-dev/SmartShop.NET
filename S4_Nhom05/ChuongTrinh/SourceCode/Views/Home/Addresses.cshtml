@@ -1,0 +1,48 @@
+@* Mục đích: Tạo, sửa, đặt mặc định và xóa mềm địa chỉ giao hàng. *@
+@model AddressBookViewModel
+@{ ViewData["Title"] = "Sổ địa chỉ"; }
+<section class="catalog-page customer-orders-page account-data-page">
+    <div class="eyebrow"><span class="eyebrow-line"></span> TÀI KHOẢN KHÁCH HÀNG</div>
+    <h1>Sổ <em>địa chỉ.</em></h1>
+    @if (TempData["CustomerNotice"] is string notice) { <div class="auth-notice">@notice</div> }
+    @if (TempData["CustomerError"] is string error) { <div class="auth-error">@error</div> }
+    <div asp-validation-summary="All" class="auth-error"></div>
+    <section class="order-summary address-create-card">
+        <h2>Thêm địa chỉ</h2>
+        <form asp-action="SaveAddress" method="post" class="checkout-form account-data-form">
+            <label asp-for="RecipientName">Người nhận</label><input asp-for="RecipientName" />
+            <label asp-for="Phone">Số điện thoại</label><input asp-for="Phone" />
+            <label asp-for="AddressLine">Địa chỉ</label><input asp-for="AddressLine" placeholder="Số nhà, tên đường" />
+            <label asp-for="Ward">Phường / xã</label><input asp-for="Ward" />
+            <label asp-for="District">Quận / huyện</label><input asp-for="District" />
+            <label asp-for="City">Tỉnh / thành phố</label><input asp-for="City" />
+            <label class="address-default-choice"><input asp-for="IsDefault" /> Đặt làm địa chỉ mặc định</label>
+            <button class="button button-dark checkout-button" type="submit">Lưu địa chỉ</button>
+        </form>
+    </section>
+    <div class="address-book-list">
+        @foreach (var address in Model.Addresses)
+        {
+            <article class="order-summary address-card">
+                <header><h2>@address.RecipientName</h2>@if (address.IsDefault) { <span class="status-pill in-stock">Mặc định</span> }</header>
+                <p>@address.Phone</p>
+                <p>@address.AddressLine@(string.IsNullOrWhiteSpace(address.Ward) ? "" : $", {address.Ward}"), @address.District, @address.City</p>
+                <details><summary>Sửa địa chỉ</summary>
+                    <form asp-action="SaveAddress" method="post" class="checkout-form account-data-form">
+                        <input type="hidden" name="AddressId" value="@address.AddressId" />
+                        <label>Người nhận</label><input name="RecipientName" value="@address.RecipientName" required maxlength="120" />
+                        <label>Số điện thoại</label><input name="Phone" value="@address.Phone" required maxlength="20" />
+                        <label>Địa chỉ</label><input name="AddressLine" value="@address.AddressLine" required maxlength="250" />
+                        <label>Phường / xã</label><input name="Ward" value="@address.Ward" maxlength="100" />
+                        <label>Quận / huyện</label><input name="District" value="@address.District" required maxlength="100" />
+                        <label>Tỉnh / thành phố</label><input name="City" value="@address.City" required maxlength="100" />
+                        <label class="address-default-choice"><input type="checkbox" name="IsDefault" value="true" checked="@address.IsDefault" /> Đặt làm địa chỉ mặc định</label>
+                        <button class="button button-dark checkout-button" type="submit">Lưu thay đổi</button>
+                    </form>
+                </details>
+                <form asp-action="DeleteAddress" method="post"><input type="hidden" name="addressId" value="@address.AddressId" /><button class="cart-remove" type="submit">Xóa địa chỉ</button></form>
+            </article>
+        }
+        @if (Model.Addresses.Count == 0) { <div class="empty-state"><h2>Chưa có địa chỉ nào</h2><p>Thêm địa chỉ để dùng lại khi đặt hàng.</p></div> }
+    </div>
+</section>

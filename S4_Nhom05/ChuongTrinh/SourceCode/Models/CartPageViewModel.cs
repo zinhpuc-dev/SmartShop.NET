@@ -2,12 +2,23 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SmartShop.Business.Models;
 
+// Mục đích: Model cho giỏ hàng, thanh toán và lịch sử đơn hàng.
 namespace SmartShop.Web.Models;
 
 public sealed class CartPageViewModel
 {
+    public Guid RequestKey { get; set; }
+
     [BindNever]
     public IReadOnlyList<ShoppingCartLine> Items { get; set; } = [];
+
+    [BindNever]
+    public IReadOnlyList<CustomerAddress> Addresses { get; set; } = [];
+
+    public int? SelectedAddressId { get; set; }
+
+    [StringLength(50)]
+    public string? VoucherCode { get; set; }
 
     [Required(ErrorMessage = "Vui lòng nhập tên người nhận.")]
     [StringLength(120)]
@@ -48,8 +59,10 @@ public sealed class CustomerOrdersPageViewModel
     public IReadOnlyList<CustomerOrder> AllOrders { get; init; } = [];
     public string? StatusFilter { get; init; }
     public IReadOnlyList<CustomerOrder> Orders => AllOrders.Where(order => Matches(order.Status, StatusFilter)).ToArray();
+    // Giải thích: Đếm số đơn phù hợp với trạng thái đang chọn.
     public int CountFor(string status) => AllOrders.Count(order => Matches(order.Status, status));
 
+    // Giải thích: So khớp trạng thái đơn với bộ lọc.
     private static bool Matches(string orderStatus, string? filter) => filter switch
     {
         "Chờ duyệt" => orderStatus == "Chờ duyệt",

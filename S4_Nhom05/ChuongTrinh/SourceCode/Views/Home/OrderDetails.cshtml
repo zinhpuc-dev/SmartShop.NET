@@ -1,0 +1,40 @@
+@* Mục đích: Chi tiết sản phẩm, giao nhận và thanh toán của đơn hàng. *@
+@model CustomerOrder
+@{ ViewData["Title"] = "Chi tiết đơn hàng"; }
+<section class="catalog-page customer-orders-page">
+    <a class="text-link" asp-action="Orders">← Quay lại đơn hàng</a>
+    <div class="eyebrow"><span class="eyebrow-line"></span> CHI TIẾT ĐƠN HÀNG</div>
+    <h1>Đơn hàng <em>@Model.OrderCode</em></h1>
+    <article class="customer-order order-detail-card">
+        <header class="customer-order-head">
+            <span>NGÀY ĐẶT <b>@Model.OrderDate.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</b></span>
+            <span>TRẠNG THÁI ĐƠN <b>@Model.Status</b></span>
+            <span>THANH TOÁN <b>@(Model.PaymentMethod == "COD" ? "Khi nhận hàng" : Model.PaymentMethod) · @Model.PaymentStatus</b></span>
+        </header>
+        <section class="order-detail-section">
+            <h2>Sản phẩm</h2>
+            @foreach (var item in Model.Items)
+            {
+                <div class="customer-order-body">
+                    <div class="cart-thumb customer-order-thumb"><img src="@item.Image" alt="@item.ProductName" /></div>
+                    <div class="customer-order-name"><b>@item.ProductName</b><span>Mã @item.ProductCode · Số lượng: @item.Quantity · Đơn giá: @ShopData.Vnd(item.UnitPrice)</span></div>
+                    <strong class="customer-order-price">@ShopData.Vnd(item.LineTotal)</strong>
+                </div>
+            }
+            @if (Model.DiscountAmount > 0)
+            {
+                <div class="summary-total"><span>Voucher @Model.VoucherCode</span><b>−@ShopData.Vnd(Model.DiscountAmount)</b></div>
+            }
+            <div class="summary-total"><span>Tổng đơn hàng</span><b>@ShopData.Vnd(Model.Total)</b></div>
+        </section>
+        <section class="order-detail-section">
+            <h2>Thông tin nhận hàng</h2>
+            <p><b>@Model.RecipientName</b> · @Model.RecipientPhone</p>
+            <p>@Model.ShippingAddress</p>
+        </section>
+        @if (Model.PaymentMethod == "Chuyển khoản" && Model.Status == "Chờ duyệt" && Model.PaymentStatus == "Chưa thu" && Model.CancellationRequestedAt is null)
+        {
+            <p class="payment-note">Nếu bạn đã chuyển khoản, vui lòng chờ cửa hàng đối chiếu giao dịch theo mã đơn này.</p>
+        }
+    </article>
+</section>

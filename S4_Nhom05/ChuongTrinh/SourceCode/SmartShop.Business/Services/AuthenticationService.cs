@@ -3,10 +3,12 @@ using SmartShop.Business.Contracts;
 using SmartShop.Business.Models;
 using SmartShop.Business.Security;
 
+// Mục đích: Nghiệp vụ đăng nhập và đăng ký tài khoản khách hàng.
 namespace SmartShop.Business.Services;
 
 public sealed class AuthenticationService(IAccountRepository accounts)
 {
+    // Giải thích: Tìm tài khoản và xác minh mật khẩu.
     public Account? SignIn(string email, string password)
     {
         var account = accounts.FindByEmail(NormalizeEmail(email));
@@ -15,6 +17,7 @@ public sealed class AuthenticationService(IAccountRepository accounts)
             : null;
     }
 
+    // Giải thích: Kiểm tra dữ liệu và tạo tài khoản khách hàng.
     public bool RegisterCustomer(string fullName, string email, string phone, string password, out string error)
     {
         fullName = fullName.Trim();
@@ -60,8 +63,10 @@ public sealed class AuthenticationService(IAccountRepository accounts)
         return true;
     }
 
+    // Giải thích: Chuẩn hóa email để so sánh nhất quán.
     public static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
+    // Giải thích: Kiểm tra cú pháp địa chỉ email.
     private static bool IsEmail(string email)
     {
         try { return new MailAddress(email).Address == email; }

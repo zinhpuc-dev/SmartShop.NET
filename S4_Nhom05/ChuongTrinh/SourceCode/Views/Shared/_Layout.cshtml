@@ -1,3 +1,4 @@
+@* Mục đích: Khung cửa hàng gồm đầu trang, điều hướng và nội dung. *@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -45,6 +46,8 @@
             {
                 <a class="nav-item" asp-controller="Home" asp-action="Orders"><span>▤</span>Đơn hàng của tôi</a>
                 <a class="nav-item" asp-controller="Home" asp-action="Cart"><span>♧</span>Giỏ hàng</a>
+                <a class="nav-item" asp-controller="Home" asp-action="Profile"><span>♙</span>Hồ sơ cá nhân</a>
+                <a class="nav-item" asp-controller="Home" asp-action="Addresses"><span>⌖</span>Sổ địa chỉ</a>
             }
             else if (User.IsInRole(AccountRoles.Admin))
             {

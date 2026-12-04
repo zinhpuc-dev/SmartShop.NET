@@ -1,3 +1,4 @@
+@* Mục đích: Lịch sử đơn hàng và thao tác yêu cầu hủy. *@
 @model CustomerOrdersPageViewModel
 @{ ViewData["Title"] = "Đơn hàng của tôi"; }
 <section class="catalog-page customer-orders-page">
@@ -41,13 +42,22 @@
                     }
                 </div>
                 <footer class="customer-order-foot">
+                    <a class="button button-subtle" asp-action="OrderDetails" asp-route-orderCode="@order.OrderCode">Chi tiết đơn</a>
                     @if (order.Status == "Chờ duyệt")
                     {
-                        <p>Đơn đang chờ cửa hàng duyệt. Bạn có thể hủy trong thời gian này.</p>
-                        <form asp-action="CancelOrder" method="post"><input type="hidden" name="orderCode" value="@order.OrderCode" /><button class="text-link" type="submit">Hủy đơn</button></form>
+                        @if (order.CancellationRequestedAt is not null)
+                        {
+                            <p>Yêu cầu hủy đang chờ cửa hàng đối chiếu thanh toán.</p>
+                        }
+                        else
+                        {
+                            <p>Đơn đang chờ cửa hàng duyệt.</p>
+                            <form asp-action="CancelOrder" method="post"><input type="hidden" name="orderCode" value="@order.OrderCode" /><button class="text-link" type="submit">@(order.PaymentMethod == "COD" ? "Hủy đơn" : "Yêu cầu hủy")</button></form>
+                        }
                     }
                     else if (order.Status == "Đang giao") { <p>Đơn hàng đang được giao đến bạn.</p> }
                     else if (order.Status == "Hoàn thành") { <p>Đơn hàng đã giao thành công.</p> }
+                    @if (order.DiscountAmount > 0) { <span>Voucher @order.VoucherCode: −@ShopData.Vnd(order.DiscountAmount)</span> }
                     <span>Tổng đơn hàng</span><b>@ShopData.Vnd(order.Total)</b>
                 </footer>
             </article>

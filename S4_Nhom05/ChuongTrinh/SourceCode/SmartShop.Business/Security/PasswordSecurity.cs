@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Buffers.Binary;
 
+// Mục đích: Tạo, xác minh và chuyển đổi định dạng băm mật khẩu.
 namespace SmartShop.Business.Security;
 
 public static class PasswordSecurity
@@ -16,6 +17,7 @@ public static class PasswordSecurity
         return (Convert.ToBase64String(salt), Convert.ToBase64String(hash));
     }
 
+    // Giải thích: So sánh mật khẩu với salt và hash đã lưu.
     public static bool Verify(string password, string saltBase64, string hashBase64)
     {
         try
@@ -31,6 +33,7 @@ public static class PasswordSecurity
         }
     }
 
+    // Giải thích: Đọc salt và hash từ chuỗi định dạng Identity V3.
     public static bool TryReadIdentityV3Hash(string encodedHash, out string saltBase64, out string hashBase64)
     {
         saltBase64 = string.Empty;
@@ -54,6 +57,7 @@ public static class PasswordSecurity
         }
     }
 
+    // Giải thích: Đóng gói salt/hash theo định dạng Identity V3.
     public static string ToIdentityV3Hash(string saltBase64, string hashBase64)
     {
         var salt = Convert.FromBase64String(saltBase64);

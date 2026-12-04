@@ -1,3 +1,4 @@
+@* Mục đích: Bảng dữ liệu và biểu mẫu thao tác quản trị dùng chung. *@
 @model AdminSectionViewModel
 @{ ViewData["Title"] = Model.Title; ViewData["Page"] = Model.Title; var action = ViewContext.RouteData.Values["action"]?.ToString(); }
 <section class="admin-section-page">
@@ -6,14 +7,14 @@
     @if (TempData["AdminError"] is string error) { <p class="admin-alert error">@error</p> }
     @if (action == "Receipts")
     {
-        <section class="admin-panel receipt-create"><h2>Tạo phiếu nhập</h2><p>Phiếu mới ở trạng thái Chờ duyệt. Tồn kho chỉ tăng sau khi Admin duyệt.</p>
+        <section class="admin-panel receipt-create"><h2>Ghi nhận nhập hàng</h2><p>Phiếu nhập, chi tiết, tồn kho và biến động nhập được lưu cùng giao dịch.</p>
             <form method="post" action="/Admin/Receipts" class="admin-form-grid">
                 @Html.AntiForgeryToken()<input type="hidden" name="requestKey" value="@ViewBag.RequestKey" />
                 <label>Nhà cung cấp<select name="supplierCode" required>@foreach (var s in (IReadOnlyList<string[]>)ViewBag.Suppliers) { <option value="@s[0]">@s[0] — @s[1]</option> }</select></label>
                 <label>Sản phẩm<select name="productCode" required>@foreach (var p in (IReadOnlyList<string[]>)ViewBag.Products) { <option value="@p[0]">@p[0] — @p[1]</option> }</select></label>
                 <label>Số lượng<input type="number" name="quantity" min="1" required /></label>
                 <label>Đơn giá nhập (₫)<input type="text" data-thousands-input inputmode="numeric" pattern="[0-9.]*" placeholder="20.000.000" autocomplete="off" required /><input type="hidden" name="unitCost" value="" /></label>
-                <label>Ngày nhập<input type="datetime-local" name="receivedAt" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required /></label><button class="button button-dark" type="submit">Tạo phiếu chờ duyệt</button>
+                <label>Ngày nhập<input type="datetime-local" name="receivedAt" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required /></label><button class="button button-dark" type="submit">Ghi nhận và cộng tồn</button>
             </form>
         </section>
     }
@@ -24,7 +25,7 @@
         @foreach (var row in Model.Rows)
         {
             <tr>
-            @for (var i = 0; i < row.Length; i++) { <td>@if (action == "Orders" && i == 3) { <span class="order-state">@row[i]</span> } else { @row[i] }</td> }
+            @for (var i = 0; i < (action == "Orders" ? 7 : row.Length); i++) { <td>@if (action == "Orders" && i == 3) { <span class="order-state">@row[i]</span> } else { @row[i] }</td> }
             @if (action == "Receipts")
             {
                 <td>
@@ -42,8 +43,18 @@
                 <td><div class="order-next-step">
                 @if (row[3] == "Chờ duyệt")
                 {
-                    <p class="action-hint">Kiểm tra đơn và thông tin thanh toán trước khi duyệt.</p>
-                    <div class="row-actions"><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="approve"/>@if (row[2] == "Chuyển khoản") { <input name="bankReference" maxlength="80" placeholder="Mã giao dịch" required /> }<button class="button button-dark" type="submit">Duyệt đơn</button></form><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="cancel"/><button class="button button-subtle" type="submit">Hủy đơn</button></form></div>
+                    @if (row[2] == "Chuyển khoản" && !string.IsNullOrWhiteSpace(row[7]))
+                    {
+                        <p class="action-hint">Khách đã yêu cầu hủy lúc @row[7]. Đối chiếu sao kê trước khi chốt.</p>
+                        <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="cancel"/>@if (row[6] == "Đã thu") { <input name="refundReference" maxlength="80" placeholder="Mã tham chiếu hoàn tiền" required /> }<button class="button button-subtle" type="submit">Chốt hủy sau đối chiếu</button></form>
+                    }
+                    else
+                    {
+                        <p class="action-hint">Kiểm tra đơn và thông tin thanh toán trước khi duyệt.</p>
+                        <div class="row-actions"><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="approve"/>@if (row[2] == "Chuyển khoản") { <input name="bankReference" maxlength="80" placeholder="Mã giao dịch" required /> }<button class="button button-dark" type="submit">Duyệt đơn</button></form>
+                        @if (row[2] == "Chuyển khoản") { <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="reject"/><button class="button button-subtle" type="submit">Từ chối đơn</button></form> }
+                        else { <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="cancel"/><button class="button button-subtle" type="submit">Từ chối đơn</button></form> }</div>
+                    }
                 }
                 else if (row[3] == "Đã duyệt")
                 {
@@ -53,12 +64,12 @@
                 {
                     <p class="action-hint">Chỉ xác nhận hoàn tất sau khi giao hàng thành công.</p><div class="row-actions"><form class="order-complete-form" method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="complete"/>@if (row[2] == "COD") { <label class="check-confirm"><input type="checkbox" name="confirmCodPayment" value="true" required/> Đã thu COD</label> }<button class="button button-dark" type="submit">Xác nhận hoàn tất</button></form><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="fail"/><button class="button button-subtle" type="submit">Báo giao thất bại</button></form></div>
                 }
-                else if (row[3] == "Giao thất bại" && row[5] != "Đã nhận lại")
+                else if (row[3] == "Giao thất bại" && row[6] != "Đã nhận lại")
                 {
                     <p class="action-hint">Chỉ nhận lại hàng còn bán được; xác nhận sẽ cộng lại tồn.</p><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="restock"/><button class="button button-subtle" type="submit">Xác nhận nhận lại hàng</button></form>
                 }
                 else if (row[3] == "Giao thất bại") { <span class="action-complete">Đã nhận lại hàng · tồn kho đã cập nhật</span> }
-                else if (row[3] == "Hoàn thành") { <span class="action-complete">Đơn đã hoàn thành · @row[5]</span> }
+                else if (row[3] == "Hoàn thành") { <span class="action-complete">Đơn đã hoàn thành · @row[6]</span> }
                 else { <span class="action-complete">Đơn đã hủy</span> }
                 </div></td>
             }

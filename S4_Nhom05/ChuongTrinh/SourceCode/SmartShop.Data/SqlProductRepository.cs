@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using SmartShop.Business.Contracts;
 using SmartShop.Business.Models;
 
+// Mục đích: Đọc danh mục sản phẩm từ SQL Server.
 namespace SmartShop.Data;
 
 public sealed class SqlProductRepository(string connectionString) : IProductRepository
@@ -15,6 +16,7 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
         ORDER BY p.ProductId DESC;
         """;
 
+    // Giải thích: Đọc danh sách sản phẩm từ nguồn dữ liệu hiện tại.
     public IReadOnlyList<Product> GetAll()
     {
         using var connection = new SqlConnection(connectionString);
@@ -44,6 +46,7 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
         return products;
     }
 
+    // Giải thích: Chọn tông giao diện dựa trên sản phẩm.
     private static string ToneFor(string category) => category switch
     {
         "Âm thanh" => "lavender",
@@ -54,6 +57,7 @@ public sealed class SqlProductRepository(string connectionString) : IProductRepo
         _ => "sand"
     };
 
+    // Giải thích: Chọn ảnh mặc định khi sản phẩm chưa có ảnh riêng.
     private static string ImageFor(string category) => category switch
     {
         "Âm thanh" => "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=900&q=85",

@@ -1,3 +1,4 @@
+// Mục đích: Thông tin sản phẩm hiển thị trong danh mục và trang chi tiết.
 namespace SmartShop.Business.Models;
 
 public sealed record Product(

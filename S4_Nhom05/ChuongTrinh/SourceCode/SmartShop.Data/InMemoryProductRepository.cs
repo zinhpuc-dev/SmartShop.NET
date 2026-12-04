@@ -1,6 +1,7 @@
 using SmartShop.Business.Contracts;
 using SmartShop.Business.Models;
 
+// Mục đích: Kho sản phẩm giả lập; cấu hình hiện tại sử dụng SQL Server.
 namespace SmartShop.Data;
 
 public sealed class InMemoryProductRepository : IProductRepository
@@ -17,5 +18,6 @@ public sealed class InMemoryProductRepository : IProductRepository
         new("SP000038", "Loa JBL Flip 6", "Âm thanh", 2690000m, null, "https://images.unsplash.com/photo-1608156639585-b3a032ef9689?auto=format&fit=crop&w=900&q=85", "CHÍNH HÃNG", "coral", 22, "Loa Bluetooth di động, chống bụi và chống nước IP67.")
     ];
 
+    // Giải thích: Đọc danh sách sản phẩm từ nguồn dữ liệu hiện tại.
     public IReadOnlyList<Product> GetAll() => Products;
 }

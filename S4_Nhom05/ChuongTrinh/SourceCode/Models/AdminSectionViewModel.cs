@@ -1,3 +1,4 @@
+// Mục đích: Model dữ liệu cho các trang quản trị dạng bảng dùng chung.
 namespace SmartShop.Web.Models;
 
 public sealed class AdminSectionViewModel

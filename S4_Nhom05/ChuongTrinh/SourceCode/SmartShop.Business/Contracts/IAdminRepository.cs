@@ -1,5 +1,6 @@
 using SmartShop.Business.Models;
 
+// Mục đích: Hợp đồng truy cập nghiệp vụ và dữ liệu Admin.
 namespace SmartShop.Business.Contracts;
 
 public interface IAdminRepository
@@ -24,7 +25,8 @@ public interface IAdminRepository
     void StartShipping(string orderCode);
     void CompleteOrder(string orderCode, bool confirmCodPayment);
     void FailOrder(string orderCode);
-    void CancelPendingOrder(string orderCode);
+    void CancelPendingOrder(string orderCode, string? refundReference);
+    void RejectPendingOrder(string orderCode);
     void RestockFailedOrder(string orderCode);
     int CountCustomers();
     int CountPendingOrders();

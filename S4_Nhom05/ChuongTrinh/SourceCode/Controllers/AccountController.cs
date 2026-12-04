@@ -7,12 +7,14 @@ using SmartShop.Business.Models;
 using SmartShop.Web.Models;
 using BusinessAuthenticationService = SmartShop.Business.Services.AuthenticationService;
 
+// Mục đích: Tiếp nhận đăng ký, đăng nhập theo vai trò, đăng xuất và các trang xác thực.
 namespace SmartShop.Web.Controllers;
 
 public sealed class AccountController(BusinessAuthenticationService authentication) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
+    // Giải thích: Hiển thị hoặc xử lý đăng nhập cho vai trò tương ứng.
     public IActionResult Login(string? email = null)
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -23,10 +25,12 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Hiển thị hoặc xử lý đăng nhập cho vai trò tương ứng.
     public Task<IActionResult> Login(LoginViewModel model) => SignInForRole(model, AccountRoles.Customer);
 
     [AllowAnonymous]
     [HttpGet("/Admin/Login")]
+    // Giải thích: Hiển thị hoặc xử lý đăng nhập riêng cho Admin.
     public IActionResult AdminLogin()
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -37,10 +41,12 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     [AllowAnonymous]
     [HttpPost("/Admin/Login")]
     [ValidateAntiForgeryToken]
+    // Giải thích: Hiển thị hoặc xử lý đăng nhập riêng cho Admin.
     public Task<IActionResult> AdminLogin(LoginViewModel model) => SignInForRole(model, AccountRoles.Admin);
 
     [AllowAnonymous]
     [HttpGet]
+    // Giải thích: Hiển thị biểu mẫu hoặc tạo tài khoản khách hàng mới.
     public IActionResult Register()
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -51,6 +57,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Hiển thị biểu mẫu hoặc tạo tài khoản khách hàng mới.
     public IActionResult Register(RegisterViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
@@ -67,6 +74,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Kết thúc phiên đăng nhập và điều hướng theo vai trò.
     public async Task<IActionResult> Logout()
     {
         var wasAdmin = User.IsInRole(AccountRoles.Admin);
@@ -76,15 +84,18 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
 
     [AllowAnonymous]
     [HttpGet]
+    // Giải thích: Trả về trang báo không đủ quyền truy cập.
     public IActionResult AccessDenied() => View();
 
     [AllowAnonymous]
     [HttpGet]
+    // Giải thích: Hiển thị biểu mẫu hoặc tiếp nhận yêu cầu khôi phục mật khẩu.
     public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
 
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    // Giải thích: Hiển thị biểu mẫu hoặc tiếp nhận yêu cầu khôi phục mật khẩu.
     public IActionResult ForgotPassword(ForgotPasswordViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
@@ -92,6 +103,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
         return View(model);
     }
 
+    // Giải thích: Xác minh tài khoản đúng vai trò rồi tạo cookie đăng nhập.
     private async Task<IActionResult> SignInForRole(LoginViewModel model, string requiredRole)
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -115,6 +127,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
         return RedirectToRoleHome(requiredRole);
     }
 
+    // Giải thích: Tạo claim và phát hành cookie xác thực.
     private async Task SignInAccount(Account account, bool rememberMe)
     {
         var claims = new List<Claim>
@@ -131,8 +144,10 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
             new AuthenticationProperties { IsPersistent = rememberMe, AllowRefresh = true });
     }
 
+    // Giải thích: Điều hướng tài khoản về khu vực đúng vai trò.
     private IActionResult RedirectForCurrentRole() => RedirectToRoleHome(User.FindFirstValue(ClaimTypes.Role));
 
+    // Giải thích: Chọn trang đích theo vai trò tài khoản.
     private IActionResult RedirectToRoleHome(string? role) => role == AccountRoles.Admin
         ? RedirectToAction("Index", "Admin")
         : RedirectToAction("Orders", "Home");
