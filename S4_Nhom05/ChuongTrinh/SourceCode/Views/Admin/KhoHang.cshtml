@@ -1,0 +1,23 @@
+@* Mục đích: Bảng tồn kho sản phẩm. *@
+@model IReadOnlyList<string[]>
+@{ ViewData["Title"] = "Tồn kho"; ViewData["Page"] = "Tồn kho"; }
+<section class="admin-section-page">
+    <header class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / TỒN KHO</div><h1>Kiểm kê tồn kho</h1><p>Nhập số lượng đếm thực tế và lý do. Hệ thống so sánh phiên bản tồn kho trước khi lưu để tránh ghi đè thay đổi mới.</p></div></header>
+    @if (TempData["AdminNotice"] is string notice) { <p class="admin-alert success">@notice</p> }
+    @if (TempData["AdminError"] is string error) { <p class="admin-alert error">@error</p> }
+    <section class="admin-panel section-table-panel"><div class="panel-heading"><div><h2>Tồn kho chính · tồn theo sản phẩm</h2><p>@Model.Count mặt hàng · vị trí quản lý: Kho chính</p></div></div>
+        <div class="inventory-edit-list">
+        @foreach (var row in Model)
+        {
+            <form method="post" action="/Admin/Inventory/Adjust" class="inventory-edit-row">
+                @Html.AntiForgeryToken()<input type="hidden" name="requestKey" value="@Guid.NewGuid()" /><input type="hidden" name="productCode" value="@row[0]" /><input type="hidden" name="expectedVersion" value="@row[3]" /><input type="hidden" name="stockBefore" value="@row[2]" />
+                <div class="inventory-edit-product"><small>@row[0]</small><b>@row[1]</b></div>
+                <label>Tồn hệ thống<output>@row[2]</output></label>
+                <label>Số kiểm kê<input type="number" name="countedQuantity" min="0" value="@row[2]" required /></label>
+                <label class="inventory-reason">Lý do<input type="text" name="reason" maxlength="300" placeholder="Ví dụ: kiểm kê cuối tháng" required /></label>
+                <button class="button button-dark" type="submit">Lưu kiểm kê</button>
+            </form>
+        }
+        </div>
+    </section>
+</section>

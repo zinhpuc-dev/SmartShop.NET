@@ -1,0 +1,57 @@
+@model SmartShop.Business.Models.CustomerOrder
+@{ ViewData["Title"] = "Chi tiết đơn hàng"; ViewData["Page"] = "Quản lý đơn hàng"; }
+<section class="admin-section-page">
+    <header class="admin-welcome">
+        <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / ĐƠN HÀNG</div>
+            <h1>Chi tiết đơn <em>@Model.OrderCode</em></h1>
+            <p>Ngày đặt: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm") · Trạng thái: @Model.Status</p>
+        </div>
+        <a class="button button-subtle" href="/Admin/Orders">Quay lại đơn hàng</a>
+    </header>
+    <section class="admin-panel">
+        <h2>Thông tin đơn hàng</h2>
+        <p><b>Người nhận:</b> @Model.RecipientName</p>
+        <p><b>Điện thoại:</b> @Model.RecipientPhone</p>
+        <p><b>Địa chỉ:</b> @Model.ShippingAddress</p>
+        <p><b>Thanh toán:</b> @Model.PaymentMethod · @Model.PaymentStatus</p>
+        @if (!string.IsNullOrWhiteSpace(Model.BankTransactionCode)) { <p><b>Mã giao dịch:</b> <code>@Model.BankTransactionCode</code></p> }
+        @if (Model.CancellationRequestedAt is not null) { <p><b>Yêu cầu hủy:</b> @Model.CancellationRequestedAt.Value.ToString("dd/MM/yyyy HH:mm")</p> }
+        @if (!string.IsNullOrWhiteSpace(Model.RefundReference)) { <p><b>Mã hoàn tiền:</b> <code>@Model.RefundReference</code></p> }
+        @if (!string.IsNullOrWhiteSpace(Model.VoucherCode)) { <p><b>Mã giảm giá:</b> @Model.VoucherCode · Giảm @ShopData.Vnd(Model.DiscountAmount)</p> }
+        @if (Model.Status == "Chờ duyệt" && Model.CancellationRequestedAt is not null)
+        {
+            <div class="row-actions">
+                <form method="post" action="/Admin/Orders/Action">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="orderCode" value="@Model.OrderCode" />
+                    <input type="hidden" name="operation" value="cancel" />
+                    @if (Model.PaymentStatus == "Đã thu")
+                    {
+                        <input name="refundReference" maxlength="80" placeholder="Mã tham chiếu hoàn tiền" required />
+                    }
+                    <button class="button button-dark" type="submit">Duyệt yêu cầu hủy</button>
+                </form>
+                <form method="post" action="/Admin/Orders/Action">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="orderCode" value="@Model.OrderCode" />
+                    <input type="hidden" name="operation" value="reject-cancellation" />
+                    <button class="button button-subtle" type="submit">Từ chối yêu cầu hủy</button>
+                </form>
+            </div>
+        }
+    </section>
+    <section class="admin-panel section-table-panel">
+        <div class="panel-heading"><div><h2>Sản phẩm</h2><p>@Model.Items.Count mặt hàng</p></div></div>
+        <div class="admin-table-scroll"><table class="admin-data-table">
+            <thead><tr><th>Mã sản phẩm</th><th>Sản phẩm</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr><td>@item.ProductCode</td><td>@item.ProductName</td><td>@item.Quantity</td><td>@ShopData.Vnd(item.UnitPrice)</td><td>@ShopData.Vnd(item.LineTotal)</td></tr>
+            }
+            </tbody>
+            <tfoot><tr><th colspan="4">Tổng cộng</th><th>@ShopData.Vnd(Model.Total)</th></tr></tfoot>
+        </table></div>
+    </section>
+</section>
