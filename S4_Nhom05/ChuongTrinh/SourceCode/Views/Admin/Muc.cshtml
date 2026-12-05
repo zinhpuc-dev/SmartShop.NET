@@ -25,7 +25,7 @@
         @foreach (var row in Model.Rows)
         {
             <tr>
-            @for (var i = 0; i < (action == "Orders" ? 7 : row.Length); i++) { <td>@if (action == "Orders" && i == 3) { <span class="order-state">@row[i]</span> } else { @row[i] }</td> }
+            @for (var i = 0; i < (action == "Orders" ? 7 : row.Length); i++) { <td>@if (action == "Orders" && i == 3) { <span class="order-state">@row[i]</span> } else if (action == "Receipts" && i == 5) { <span class="receipt-line-items">@row[i]</span> } else { @row[i] }</td> }
             @if (action == "Receipts")
             {
                 <td>
@@ -40,19 +40,22 @@
             @if (action == "Orders")
             {
                 <td><div class="order-next-step">
+                <a class="button button-subtle" href="/Admin/Orders/Details/@row[0]">Xem chi tiết</a>
                 @if (row[3] == "Chờ duyệt")
                 {
-                    @if (row[2] == "Chuyển khoản" && !string.IsNullOrWhiteSpace(row[7]))
+                    @if (!string.IsNullOrWhiteSpace(row[7]))
                     {
-                        <p class="action-hint">Khách đã yêu cầu hủy lúc @row[7]. Đối chiếu sao kê trước khi chốt.</p>
-                        <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="cancel"/>@if (row[6] == "Đã thu") { <input name="refundReference" maxlength="80" placeholder="Mã tham chiếu hoàn tiền" required /> }<button class="button button-subtle" type="submit">Chốt hủy sau đối chiếu</button></form>
+                        <p class="action-hint">Khách đã yêu cầu hủy lúc @row[7].</p>
+                        <div class="row-actions">
+                            <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="cancel"/>@if (row[6] == "Đã thu") { <input name="refundReference" maxlength="80" placeholder="Mã tham chiếu hoàn tiền" required /> }<button class="button button-dark" type="submit">Duyệt yêu cầu hủy</button></form>
+                            <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="reject-cancellation"/><button class="button button-subtle" type="submit">Từ chối yêu cầu</button></form>
+                        </div>
                     }
                     else
                     {
                         <p class="action-hint">Kiểm tra đơn và thông tin thanh toán trước khi duyệt.</p>
                         <div class="row-actions"><form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="approve"/>@if (row[2] == "Chuyển khoản") { <input name="bankReference" maxlength="80" placeholder="Mã giao dịch" required /> }<button class="button button-dark" type="submit">Duyệt đơn</button></form>
-                        @if (row[2] == "Chuyển khoản") { <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="reject"/><button class="button button-subtle" type="submit">Từ chối đơn</button></form> }
-                        else { <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="cancel"/><button class="button button-subtle" type="submit">Từ chối đơn</button></form> }</div>
+                        <form method="post" action="/Admin/Orders/Action">@Html.AntiForgeryToken()<input type="hidden" name="orderCode" value="@row[0]"/><input type="hidden" name="operation" value="reject"/><button class="button button-subtle" type="submit">Từ chối đơn</button></form></div>
                     }
                 }
                 else if (row[3] == "Đã duyệt")

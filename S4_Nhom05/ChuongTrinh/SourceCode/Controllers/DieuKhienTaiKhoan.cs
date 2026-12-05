@@ -18,7 +18,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToRoleHome(AccountRoles.Customer);
-        return View(new LoginViewModel { Email = email ?? string.Empty });
+        return View("DangNhap", new LoginViewModel { Email = email ?? string.Empty });
     }
 
     [AllowAnonymous]
@@ -35,7 +35,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
         var adminSession = await HttpContext.AuthenticateAsync(AuthenticationSchemes.Admin);
         if (adminSession.Succeeded)
             return RedirectToAction("Index", "Admin");
-        return View("AdminLogin", new LoginViewModel());
+        return View("DangNhapQuanTri", new LoginViewModel());
     }
 
     [AllowAnonymous]
@@ -51,7 +51,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToRoleHome(AccountRoles.Customer);
-        return View(new RegisterViewModel());
+        return View("DangKy", new RegisterViewModel());
     }
 
     [AllowAnonymous]
@@ -60,11 +60,11 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     // Giải thích: Hiển thị biểu mẫu hoặc tạo tài khoản khách hàng mới.
     public IActionResult Register(RegisterViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return View("DangKy", model);
         if (!authentication.RegisterCustomer(model.FullName, model.Email, model.Phone, model.Password, out var error))
         {
             ModelState.AddModelError(nameof(model.Email), error);
-            return View(model);
+            return View("DangKy", model);
         }
 
         TempData["AccountNotice"] = "Tạo tài khoản khách hàng thành công. Vui lòng đăng nhập.";
@@ -93,12 +93,12 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     [AllowAnonymous]
     [HttpGet]
     // Giải thích: Trả về trang báo không đủ quyền truy cập.
-    public IActionResult AccessDenied() => View();
+    public IActionResult AccessDenied() => View("TuChoiTruyCap");
 
     [AllowAnonymous]
     [HttpGet]
     // Giải thích: Hiển thị biểu mẫu hoặc tiếp nhận yêu cầu khôi phục mật khẩu.
-    public IActionResult ForgotPassword() => View(new ForgotPasswordViewModel());
+    public IActionResult ForgotPassword() => View("QuenMatKhau", new ForgotPasswordViewModel());
 
     [AllowAnonymous]
     [HttpPost]
@@ -106,9 +106,9 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
     // Giải thích: Hiển thị biểu mẫu hoặc tiếp nhận yêu cầu khôi phục mật khẩu.
     public IActionResult ForgotPassword(ForgotPasswordViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return View("QuenMatKhau", model);
         ViewBag.Submitted = true;
-        return View(model);
+        return View("QuenMatKhau", model);
     }
 
     // Giải thích: Xác minh tài khoản đúng vai trò rồi tạo cookie đăng nhập.
@@ -120,7 +120,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
             return RedirectToRoleHome(requiredRole);
 
         if (!ModelState.IsValid)
-            return View(requiredRole == AccountRoles.Admin ? "AdminLogin" : "Login", model);
+            return View(requiredRole == AccountRoles.Admin ? "DangNhapQuanTri" : "DangNhap", model);
 
         var account = authentication.SignIn(model.Email, model.Password);
         if (account is null || account.Role != requiredRole)
@@ -128,7 +128,7 @@ public sealed class AccountController(BusinessAuthenticationService authenticati
             ModelState.AddModelError(string.Empty, requiredRole == AccountRoles.Admin
                 ? "Thông tin đăng nhập Admin không hợp lệ."
                 : "Thông tin đăng nhập khách hàng không hợp lệ.");
-            return View(requiredRole == AccountRoles.Admin ? "AdminLogin" : "Login", model);
+            return View(requiredRole == AccountRoles.Admin ? "DangNhapQuanTri" : "DangNhap", model);
         }
 
         await SignInAccount(account, model.RememberMe, scheme);

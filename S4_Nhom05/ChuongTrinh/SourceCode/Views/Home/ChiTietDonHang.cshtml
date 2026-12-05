@@ -32,9 +32,17 @@
             <p><b>@Model.RecipientName</b> · @Model.RecipientPhone</p>
             <p>@Model.ShippingAddress</p>
         </section>
-        @if (Model.PaymentMethod == "Chuyển khoản" && Model.Status == "Chờ duyệt" && Model.PaymentStatus == "Chưa thu" && Model.CancellationRequestedAt is null)
+        @if (Model.Status == "Chờ duyệt" && Model.CancellationRequestedAt is not null)
         {
-            <p class="payment-note">Nếu bạn đã chuyển khoản, vui lòng chờ cửa hàng đối chiếu giao dịch theo mã đơn này.</p>
+            <p class="payment-note">Yêu cầu hủy đang chờ Admin phê duyệt. Đơn chỉ được hủy sau khi được duyệt.</p>
+        }
+        else if (Model.Status == "Chờ duyệt")
+        {
+            <form asp-action="CancelOrder" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="orderCode" value="@Model.OrderCode" />
+                <button class="button button-subtle" type="submit">Gửi yêu cầu hủy</button>
+            </form>
         }
     </article>
 </section>

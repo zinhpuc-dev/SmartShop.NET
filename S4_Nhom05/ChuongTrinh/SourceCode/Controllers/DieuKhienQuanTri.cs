@@ -23,7 +23,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
         ViewBag.CompletedOrdersMonth = stats.CompletedOrders;
         ViewBag.PendingReceipts = stats.PendingReceipts;
         ViewBag.LockedCustomers = stats.LockedCustomers;
-        return View(catalog.GetProducts().OrderBy(product => product.Stock).ThenBy(product => product.Name).ToArray());
+        return View("TongQuan", catalog.GetProducts().OrderBy(product => product.Stock).ThenBy(product => product.Name).ToArray());
     }
 
     [HttpGet("Products")]
@@ -35,7 +35,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
         var products = catalog.GetProductsForAdmin(q);
         if (!string.IsNullOrWhiteSpace(q))
             products = products.Where(p => p.Code.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase) || p.Name.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)).ToArray();
-        return View(products);
+        return View("SanPham", products);
     }
 
     [HttpPost("Products/Create")]
@@ -83,7 +83,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
     }
 
     [HttpGet("Customers")]
-    public IActionResult Customers() => View("Customers", adminData.GetCustomers());
+    public IActionResult Customers() => View("KhachHang", adminData.GetCustomers());
 
     [HttpGet("History")]
     public IActionResult History() => Section("Lịch sử thao tác", "Nhật ký chỉ ghi thêm; thao tác từ chối, hủy và thay đổi trạng thái được giữ để tra cứu.",
@@ -95,8 +95,15 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
     public IActionResult Orders() => Section("Quản lý đơn hàng", "Duyệt đơn, theo dõi phương thức thanh toán và trạng thái đơn.",
         ["Mã đơn", "Khách hàng", "Thanh toán", "Trạng thái", "Ngày đặt", "Tổng tiền"], adminData.GetOrders());
 
+    [HttpGet("Orders/Details/{orderCode}")]
+    public IActionResult OrderDetails(string orderCode)
+    {
+        var order = adminData.GetOrderDetails(orderCode);
+        return order is null ? NotFound() : View("ChiTietDonHang", order);
+    }
+
     [HttpGet("Inventory")]
-    public IActionResult Inventory() => View("Inventory", adminData.GetInventory());
+    public IActionResult Inventory() => View("KhoHang", adminData.GetInventory());
 
     [HttpGet("Receipts")]
     public IActionResult Receipts()
@@ -105,7 +112,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
         ViewBag.Products = adminData.GetInventory();
         ViewBag.RequestKey = Guid.NewGuid();
         return Section("Phiếu nhập hàng", "Ghi nhận hàng từ nhà cung cấp; tồn kho và lịch sử biến động được lưu cùng giao dịch.",
-            ["Mã phiếu", "Nhà cung cấp", "Ngày nhập", "Tổng chi phí", "Trạng thái"], adminData.GetReceipts());
+            ["Mã phiếu", "Nhà cung cấp", "Ngày nhập", "Tổng chi phí", "Trạng thái", "Chi tiết hàng nhập"], adminData.GetReceipts());
     }
 
     [HttpGet("Adjustments")]
@@ -170,6 +177,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
                 case "complete": adminData.CompleteOrder(orderCode, confirmCodPayment); break;
                 case "fail": adminData.FailOrder(orderCode); break;
                 case "cancel": adminData.CancelPendingOrder(orderCode, refundReference); break;
+                case "reject-cancellation": adminData.RejectCancellationRequest(orderCode); break;
                 case "reject": adminData.RejectPendingOrder(orderCode); break;
                 case "restock": adminData.RestockFailedOrder(orderCode); break;
                 default: throw new ArgumentException("Thao tác đơn hàng không hợp lệ.");
@@ -181,15 +189,20 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
                 "complete" => ("Đang giao", "Hoàn thành", confirmCodPayment ? "Đã xác nhận thu COD" : "Đã hoàn tất giao hàng"),
                 "fail" => ("Đang giao", "Giao thất bại", "Chờ xác nhận hàng nhận lại"),
                 "cancel" => ("Chờ duyệt", "Đã hủy", string.IsNullOrWhiteSpace(refundReference) ? "Đơn được giữ trong lịch sử" : $"Đã hoàn tiền ngoài hệ thống; mã tham chiếu {refundReference.Trim()}"),
+                "reject-cancellation" => ("Chờ duyệt (đã yêu cầu hủy)", "Chờ duyệt", "Admin từ chối yêu cầu hủy; đơn tiếp tục chờ duyệt"),
                 "reject" => ("Chờ duyệt", "Đã hủy", "Admin từ chối đơn chưa thanh toán"),
                 "restock" => ("Giao thất bại", "Đã nhận lại hàng", "Đã cộng lại tồn kho"),
                 _ => ("", "", "")
             };
-            var actionName = operation switch { "approve" => "Duyệt đơn", "ship" => "Bắt đầu giao", "complete" => "Hoàn tất đơn", "fail" => "Giao thất bại", "cancel" => "Chốt yêu cầu hủy", "reject" => "Từ chối đơn", "restock" => "Nhận lại hàng", _ => operation };
+            var actionName = operation switch { "approve" => "Duyệt đơn", "ship" => "Bắt đầu giao", "complete" => "Hoàn tất đơn", "fail" => "Giao thất bại", "cancel" => "Duyệt yêu cầu hủy", "reject-cancellation" => "Từ chối yêu cầu hủy", "reject" => "Từ chối đơn", "restock" => "Nhận lại hàng", _ => operation };
             LogAction("Đơn hàng", orderCode, actionName, from, to, details);
-            TempData["AdminNotice"] = $"Đã cập nhật đơn {orderCode}.";
+            TempData["AdminNotice"] = operation == "reject-cancellation"
+                ? $"Đã từ chối yêu cầu hủy đơn {orderCode}; đơn tiếp tục chờ duyệt."
+                : operation == "cancel"
+                    ? $"Đã duyệt yêu cầu hủy đơn {orderCode}."
+                    : $"Đã cập nhật đơn {orderCode}.";
         }
-            catch (Microsoft.Data.SqlClient.SqlException exception) { TempData["AdminError"] = exception.Number switch { 51021 => "Tồn kho không đủ để giao đơn này.", 51027 => "Nhập mã tham chiếu hoàn tiền trước khi chốt hủy.", 51028 => "Mã giao dịch này đã được dùng cho đơn khác.", _ => "Thao tác không phù hợp với trạng thái đơn hiện tại." }; }
+        catch (Microsoft.Data.SqlClient.SqlException exception) { TempData["AdminError"] = exception.Number switch { 51021 => "Tồn kho không đủ để giao đơn này.", 51026 => "Đơn chưa có yêu cầu hủy đang chờ duyệt.", 51027 => "Nhập mã tham chiếu hoàn tiền trước khi chốt hủy.", 51028 => "Mã giao dịch này đã được dùng cho đơn khác.", _ => "Thao tác không phù hợp với trạng thái đơn hiện tại." }; }
         return RedirectToAction(nameof(Orders));
     }
 
@@ -258,7 +271,7 @@ public sealed class AdminController(CatalogService catalog, IAdminRepository adm
 
     private IActionResult Section(string title, string description, string[] columns, IEnumerable<string[]> rows,
         (string Label, string Value, string Note)[]? metrics = null, DateOnly? from = null, DateOnly? to = null) =>
-        View("Section", new AdminSectionViewModel
+        View("Muc", new AdminSectionViewModel
         {
             Title = title,
             Description = description,

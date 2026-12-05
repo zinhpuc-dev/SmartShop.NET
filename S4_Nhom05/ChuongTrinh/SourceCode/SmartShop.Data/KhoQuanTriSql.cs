@@ -33,19 +33,69 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
             reader.IsDBNull(7) ? "" : reader.GetDateTime(7).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)
         ]);
 
+    public CustomerOrder? GetOrderDetails(string orderCode)
+    {
+        using var connection = new SqlConnection(connectionString);
+        connection.Open();
+        using var command = new SqlCommand("""
+            SELECT o.OrderCode,o.OrderDate,o.Status,o.PaymentMethod,o.PaymentStatus,
+                   COALESCE(a.RecipientName,c.FullName),COALESCE(a.Phone,c.Phone),
+                   CASE WHEN a.AddressId IS NULL THEN N'' ELSE CONCAT(a.AddressLine,N', ',a.District,N', ',a.City) END,
+                   o.CancellationRequestedAt,o.VoucherCode,o.DiscountAmount,o.BankTransactionCode,o.RefundReference,
+                   p.ProductName,p.ProductCode,COALESCE(p.ImageUrl,''),d.Quantity,d.UnitPrice
+            FROM dbo.Orders o
+            INNER JOIN dbo.Customers c ON c.CustomerId=o.CustomerId
+            LEFT JOIN dbo.Addresses a ON a.AddressId=o.AddressId
+            LEFT JOIN dbo.OrderDetails d ON d.OrderId=o.OrderId
+            LEFT JOIN dbo.Products p ON p.ProductId=d.ProductId
+            WHERE o.OrderCode=@Code
+            ORDER BY d.OrderDetailId;
+            """, connection);
+        command.Parameters.Add("@Code", System.Data.SqlDbType.VarChar, 20).Value = orderCode;
+        using var reader = command.ExecuteReader();
+        if (!reader.Read()) return null;
+        var items = new List<CustomerOrderLine>();
+        string? code = null;
+        DateTime date = default;
+        string status = "", paymentMethod = "", paymentStatus = "", recipientName = "", phone = "", address = "";
+        DateTime? cancellationRequestedAt = null;
+        string? voucherCode = null;
+        decimal discountAmount = 0;
+        string? bankTransactionCode = null, refundReference = null;
+        do
+        {
+            if (code is null)
+            {
+                code = reader.GetString(0); date = reader.GetDateTime(1); status = reader.GetString(2);
+                paymentMethod = reader.GetString(3); paymentStatus = reader.GetString(4);
+                recipientName = reader.GetString(5); phone = reader.GetString(6); address = reader.GetString(7);
+                cancellationRequestedAt = reader.IsDBNull(8) ? null : reader.GetDateTime(8);
+                voucherCode = reader.IsDBNull(9) ? null : reader.GetString(9); discountAmount = reader.GetDecimal(10);
+                bankTransactionCode = reader.IsDBNull(11) ? null : reader.GetString(11);
+                refundReference = reader.IsDBNull(12) ? null : reader.GetString(12);
+            }
+            if (!reader.IsDBNull(13))
+                items.Add(new CustomerOrderLine(reader.GetString(13), reader.GetString(14), reader.GetString(15), reader.GetInt32(16), reader.GetDecimal(17)));
+        } while (reader.Read());
+        return new CustomerOrder(code!, date, status, paymentMethod, paymentStatus, recipientName, phone, address,
+            cancellationRequestedAt, voucherCode, discountAmount, items, bankTransactionCode, refundReference);
+    }
+
     // Giải thích: Đọc danh sách phiếu nhập cùng nhà cung cấp.
     public IReadOnlyList<string[]> GetReceipts() => ReadRows("""
         SELECT r.ReceiptCode, s.SupplierName, r.ReceivedAt, r.Status,
-               COALESCE(SUM(CONVERT(DECIMAL(18,2), d.Quantity) * d.UnitCost), 0)
+               COALESCE(SUM(CONVERT(DECIMAL(18,2), d.Quantity) * d.UnitCost), 0),
+               COALESCE(STRING_AGG(CONCAT(p.ProductCode, N' · ', p.ProductName, N' (', d.Quantity, N' × ', FORMAT(d.UnitCost, 'N0', 'vi-VN'), N' ₫)'), N'; '), N'Chưa có chi tiết')
         FROM dbo.Receipts AS r
         INNER JOIN dbo.Suppliers AS s ON s.SupplierId = r.SupplierId
         LEFT JOIN dbo.ReceiptDetails AS d ON d.ReceiptId = r.ReceiptId
+        LEFT JOIN dbo.Products AS p ON p.ProductId = d.ProductId
         WHERE r.Status <> N'Đã hủy'
         GROUP BY r.ReceiptId, r.ReceiptCode, s.SupplierName, r.ReceivedAt, r.Status
         ORDER BY r.ReceivedAt DESC, r.ReceiptId DESC;
         """, reader => [
             reader.GetString(0), reader.GetString(1), reader.GetDateTime(2).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-            FormatCurrency(reader.GetDecimal(4)), reader.GetString(3)
+            FormatCurrency(reader.GetDecimal(4)), reader.GetString(3), reader.GetString(5)
         ]);
 
     // Giải thích: Đọc lịch sử điều chỉnh tồn kho.
@@ -250,8 +300,8 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
     public void FailOrder(string orderCode) => RunOrderCommand(orderCode, "UPDATE dbo.Orders SET Status=N'Giao thất bại' WHERE OrderId=@id AND Status=N'Đang giao'; IF @@ROWCOUNT=0 THROW 51020, 'Order is not shipping.', 1;");
     // Giải thích: Hủy đơn và xử lý hoàn kho, voucher, tiền theo trạng thái.
     public void CancelPendingOrder(string orderCode, string? refundReference) => RunOrderCommand(orderCode, """
-        IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status=N'Chờ duyệt') THROW 51020, 'Order is not pending.', 1;
-        IF EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND PaymentMethod=N'Chuyển khoản' AND CancellationRequestedAt IS NULL) THROW 51026, 'Transfer cancellation has not been requested.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status=N'Chờ duyệt' AND CancellationRequestedAt IS NOT NULL)
+            THROW 51026, 'Cancellation has not been requested.', 1;
         IF EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND PaymentStatus=N'Đã thu' AND NULLIF(LTRIM(RTRIM(@reference)), '') IS NULL) THROW 51027, 'Refund reference is required.', 1;
         DECLARE @voucherId INT=(SELECT VoucherId FROM dbo.Orders WHERE OrderId=@id);
         IF EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND StockReservedAt IS NOT NULL AND StockReturnedAt IS NULL)
@@ -276,6 +326,13 @@ public sealed class SqlAdminRepository(string connectionString) : IAdminReposito
         END;
         UPDATE dbo.Orders SET Status=N'Đã hủy', RefundReference=NULLIF(LTRIM(RTRIM(@reference)), '') WHERE OrderId=@id;
         """, refundReference);
+
+    // Giải thích: Từ chối yêu cầu hủy, giữ đơn ở trạng thái chờ duyệt.
+    public void RejectCancellationRequest(string orderCode) => RunOrderCommand(orderCode, """
+        IF NOT EXISTS (SELECT 1 FROM dbo.Orders WHERE OrderId=@id AND Status=N'Chờ duyệt' AND CancellationRequestedAt IS NOT NULL)
+            THROW 51020, 'Cancellation request is not pending.', 1;
+        UPDATE dbo.Orders SET CancellationRequestedAt=NULL WHERE OrderId=@id;
+        """);
 
     // Giải thích: Từ chối đơn chờ duyệt theo điều kiện thanh toán.
     public void RejectPendingOrder(string orderCode) => RunOrderCommand(orderCode, """

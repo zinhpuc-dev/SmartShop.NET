@@ -5,7 +5,7 @@
     <header class="admin-welcome"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / TỒN KHO</div><h1>Kiểm kê tồn kho</h1><p>Nhập số lượng đếm thực tế và lý do. Hệ thống so sánh phiên bản tồn kho trước khi lưu để tránh ghi đè thay đổi mới.</p></div></header>
     @if (TempData["AdminNotice"] is string notice) { <p class="admin-alert success">@notice</p> }
     @if (TempData["AdminError"] is string error) { <p class="admin-alert error">@error</p> }
-    <section class="admin-panel section-table-panel"><div class="panel-heading"><div><h2>Tồn theo sản phẩm</h2><p>@Model.Count mặt hàng</p></div></div>
+    <section class="admin-panel section-table-panel"><div class="panel-heading"><div><h2>Tồn kho chính · tồn theo sản phẩm</h2><p>@Model.Count mặt hàng · vị trí quản lý: Kho chính</p></div></div>
         <div class="inventory-edit-list">
         @foreach (var row in Model)
         {

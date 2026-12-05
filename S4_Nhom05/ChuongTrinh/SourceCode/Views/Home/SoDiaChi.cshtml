@@ -7,6 +7,7 @@
     @if (TempData["CustomerNotice"] is string notice) { <div class="auth-notice">@notice</div> }
     @if (TempData["CustomerError"] is string error) { <div class="auth-error">@error</div> }
     <div asp-validation-summary="All" class="auth-error"></div>
+    <div class="address-book-layout">
     <section class="order-summary address-create-card">
         <h2>Thêm địa chỉ</h2>
         <form asp-action="SaveAddress" method="post" class="checkout-form account-data-form">
@@ -44,5 +45,6 @@
             </article>
         }
         @if (Model.Addresses.Count == 0) { <div class="empty-state"><h2>Chưa có địa chỉ nào</h2><p>Thêm địa chỉ để dùng lại khi đặt hàng.</p></div> }
+    </div>
     </div>
 </section>

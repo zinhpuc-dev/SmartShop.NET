@@ -58,7 +58,9 @@ public sealed record CustomerOrder(
     DateTime? CancellationRequestedAt,
     string? VoucherCode,
     decimal DiscountAmount,
-    IReadOnlyList<CustomerOrderLine> Items)
+    IReadOnlyList<CustomerOrderLine> Items,
+    string? BankTransactionCode = null,
+    string? RefundReference = null)
 {
     public decimal Total => Math.Max(0, Items.Sum(item => item.LineTotal) - DiscountAmount);
 }

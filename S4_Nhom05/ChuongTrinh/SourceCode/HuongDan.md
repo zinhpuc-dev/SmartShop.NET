@@ -8,7 +8,7 @@
 
 ## Kết nối SQL Server
 
-Connection string mặc định ở `appsettings.json` dùng Windows Authentication tới `.SQLEXPRESS`, database `SmartShop`. Chạy seed trước theo hướng dẫn trong `../Database/README.md`. Nếu dùng server khác, đặt biến môi trường `ConnectionStrings__SmartShop` để ghi đè; không ghi mật khẩu thật vào source control.
+Connection string mặc định ở `appsettings.json` dùng Windows Authentication tới `.SQLEXPRESS`, database `SmartShop`. Chạy seed trước theo hướng dẫn trong `../Database/HuongDan.md`. Nếu dùng server khác, đặt biến môi trường `ConnectionStrings__SmartShop` để ghi đè; không ghi mật khẩu thật vào source control.
 
 Các repository hiện kết nối dữ liệu đăng nhập/đăng ký, catalog sản phẩm, danh sách Admin (khách hàng, đơn hàng, phiếu nhập, điều chỉnh tồn), tồn kho và báo cáo doanh thu/chi phí/chênh lệch.
 
@@ -23,7 +23,7 @@ Các repository hiện kết nối dữ liệu đăng nhập/đăng ký, catalog
 Từ thư mục `SourceCode`:
 
 ```powershell
-dotnet run --project .\SmartShop.Web.csproj
+dotnet run --project .\UngDungWeb.csproj
 ```
 
 Mở `http://localhost:5200`.
@@ -31,3 +31,4 @@ Mở `http://localhost:5200`.
 ## Phạm vi kết nối
 
 Đọc và đăng ký tài khoản, catalog, giỏ hàng, địa chỉ giao hàng, tạo đơn và lịch sử đơn khách hàng dùng SQL Server. Đặt hàng giữ tồn kho trong cùng giao dịch; hủy đơn chờ duyệt hoàn tồn kho. Admin tiếp tục duyệt và cập nhật trạng thái đơn trong database. Khôi phục mật khẩu qua email chưa được cấu hình.
+

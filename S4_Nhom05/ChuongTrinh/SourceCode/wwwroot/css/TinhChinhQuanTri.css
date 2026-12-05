@@ -186,3 +186,6 @@
     .overview-stat .stat-label { min-height: 30px; }
     .overview-feature-links { grid-template-columns: 1fr; }
 }
+
+.receipt-line-items { display: inline-block; min-width: 240px; max-width: 480px; white-space: normal; line-height: 1.55; color: #536273; }
+

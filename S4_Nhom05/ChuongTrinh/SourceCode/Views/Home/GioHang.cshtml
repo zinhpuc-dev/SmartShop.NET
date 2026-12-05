@@ -79,8 +79,10 @@
                     <label asp-for="VoucherCode">Mã voucher</label>
                     <div class="voucher-input"><input asp-for="VoucherCode" placeholder="Nhập mã voucher" autocomplete="off" /><button id="apply-voucher" type="button">Áp dụng</button></div>
                     <p id="voucher-message" class="voucher-message" aria-live="polite"></p>
+                    <div class="summary-total"><span>Tạm tính</span><b id="cart-subtotal">@ShopData.Vnd(Model.Subtotal)</b></div>
                     <div id="voucher-discount-row" class="summary-total voucher-discount-row" hidden><span>Giảm voucher</span><b></b></div>
-                    <div class="summary-total"><span>Tổng cộng</span><b id="cart-grand-total">@ShopData.Vnd(Model.Subtotal)</b></div>
+                    <div class="summary-total grand-total"><span>Tổng tiền</span><b id="cart-grand-total">@ShopData.Vnd(Model.Subtotal)</b></div>
+                    <div class="bank-transfer-guide" id="bank-transfer-guide" hidden><b>Hướng dẫn chuyển khoản</b><p>Chuyển đúng số tiền tổng đơn hàng và ghi mã đơn hàng trong nội dung chuyển khoản. Mã giao dịch sẽ được cửa hàng xác nhận khi duyệt đơn.</p><small>Thông tin tài khoản ngân hàng được cửa hàng cung cấp khi xác nhận đơn.</small></div>
                     <p>Phí giao hàng sẽ được cửa hàng xác nhận.</p>
                     <button class="button button-dark checkout-button" type="submit">Đặt hàng <span>↗</span></button>
                 </form>
@@ -98,6 +100,11 @@
             const voucherMessage = document.getElementById('voucher-message');
             const discountRow = document.getElementById('voucher-discount-row');
             const totalLabel = document.getElementById('cart-grand-total');
+            const paymentMethod = document.getElementById('PaymentMethod');
+            const transferGuide = document.getElementById('bank-transfer-guide');
+            const syncPaymentGuide = () => { transferGuide.hidden = paymentMethod.value !== 'Chuyển khoản'; };
+            paymentMethod.addEventListener('change', syncPaymentGuide);
+            syncPaymentGuide();
             voucherButton.addEventListener('click', async () => {
                 voucherButton.disabled = true;
                 try {
@@ -115,6 +122,7 @@
                     discountRow.hidden = !quote.isValid;
                     discountRow.querySelector('b').textContent = quote.isValid ? new Intl.NumberFormat('vi-VN').format(quote.discountAmount) + ' ₫' : '';
                     totalLabel.textContent = new Intl.NumberFormat('vi-VN').format(quote.total) + ' ₫';
+                    document.getElementById('cart-subtotal').textContent = new Intl.NumberFormat('vi-VN').format(quote.subtotal) + ' ₫';
                     if (quote.isValid) voucherInput.value = quote.code;
                 } catch {
                     voucherMessage.textContent = 'Chưa thể kiểm tra voucher. Hãy thử lại.';

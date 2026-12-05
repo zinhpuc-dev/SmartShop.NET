@@ -13,7 +13,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
 {
 
     // Giải thích: Chuẩn bị dữ liệu cho trang tổng quan.
-    public IActionResult Index() => View(catalog.GetProducts());
+    public IActionResult Index() => View("TrangChu", catalog.GetProducts());
     // Giải thích: Tìm kiếm hoặc lọc sản phẩm theo từ khóa, danh mục, giá và tồn kho.
     public IActionResult Products(string? q, string? category, decimal? minPrice, decimal? maxPrice, bool inStock = false)
     {
@@ -29,11 +29,11 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         ViewBag.MaxPrice = maxPrice;
         ViewBag.InStock = inStock;
         ViewBag.Categories = catalog.GetProducts().Select(product => product.Category).Distinct().OrderBy(value => value).ToArray();
-        return View(catalog.GetProducts(q, category, minPrice, maxPrice, inStock));
+        return View("SanPham", catalog.GetProducts(q, category, minPrice, maxPrice, inStock));
     }
 
     // Giải thích: Tìm sản phẩm theo mã và trả trang chi tiết hoặc 404.
-    public IActionResult Detail(string id) => catalog.GetProduct(id) is { } product ? View(product) : NotFound();
+    public IActionResult Detail(string id) => catalog.GetProduct(id) is { } product ? View("ChiTietSanPham", product) : NotFound();
 
     [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     // Giải thích: Tải giỏ hàng, hồ sơ và địa chỉ giao hàng cho trang thanh toán.
@@ -43,7 +43,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         if (profile is null) return Forbid();
         var addresses = customerCommerce.GetAddresses(CurrentAccountId());
         var selected = addresses.FirstOrDefault(address => address.IsDefault) ?? addresses.FirstOrDefault();
-        return View(new CartPageViewModel
+        return View("GioHang", new CartPageViewModel
         {
             Items = customerCommerce.GetCart(CurrentAccountId()),
             Addresses = addresses,
@@ -63,7 +63,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     public IActionResult Profile()
     {
         var profile = customerCommerce.GetProfile(CurrentAccountId());
-        return profile is null ? Forbid() : View(new CustomerProfileViewModel
+        return profile is null ? Forbid() : View("HoSo", new CustomerProfileViewModel
         {
             FullName = profile.FullName,
             Phone = profile.Phone,
@@ -77,16 +77,16 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     // Giải thích: Đọc hoặc cập nhật hồ sơ; kiểm tra phiên bản để tránh ghi đè dữ liệu mới.
     public IActionResult Profile(CustomerProfileViewModel model)
     {
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return View("HoSo", model);
         byte[] version;
         try { version = Convert.FromBase64String(model.Version); }
-        catch (FormatException) { ModelState.AddModelError(string.Empty, "Phiên bản hồ sơ không hợp lệ. Hãy tải lại trang."); return View(model); }
+        catch (FormatException) { ModelState.AddModelError(string.Empty, "Phiên bản hồ sơ không hợp lệ. Hãy tải lại trang."); return View("HoSo", model); }
         if (!customerCommerce.UpdateProfile(CurrentAccountId(), model.FullName, model.Phone, version))
         {
             ModelState.AddModelError(string.Empty, "Hồ sơ vừa được cập nhật ở nơi khác. Hãy tải lại rồi thử lại.");
             var current = customerCommerce.GetProfile(CurrentAccountId());
             if (current is not null) model.Version = Convert.ToBase64String(current.Version);
-            return View(model);
+            return View("HoSo", model);
         }
         TempData["CustomerNotice"] = "Đã cập nhật hồ sơ.";
         return RedirectToAction(nameof(Profile));
@@ -94,7 +94,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
 
     [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     // Giải thích: Tải sổ địa chỉ thuộc tài khoản khách hiện tại.
-    public IActionResult Addresses() => View(new AddressBookViewModel { Addresses = customerCommerce.GetAddresses(CurrentAccountId()) });
+    public IActionResult Addresses() => View("SoDiaChi", new AddressBookViewModel { Addresses = customerCommerce.GetAddresses(CurrentAccountId()) });
 
     [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
@@ -105,7 +105,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         if (!ModelState.IsValid)
         {
             model.Addresses = customerCommerce.GetAddresses(CurrentAccountId());
-            return View("Addresses", model);
+            return View("SoDiaChi", model);
         }
         var address = new CustomerAddress(model.AddressId, model.RecipientName, model.Phone, model.AddressLine,
             model.Ward, model.District, model.City, model.IsDefault);
@@ -189,7 +189,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
         {
             model.Items = customerCommerce.GetCart(CurrentAccountId());
             model.Addresses = customerCommerce.GetAddresses(CurrentAccountId());
-            return View("Cart", model);
+            return View("GioHang", model);
         }
 
         var result = customerCommerce.PlaceOrder(CurrentAccountId(), new CheckoutRequest(
@@ -213,7 +213,7 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
 
     [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     // Giải thích: Tải lịch sử đơn và bộ lọc của khách hiện tại.
-    public IActionResult Orders(string? status) => View(new CustomerOrdersPageViewModel
+    public IActionResult Orders(string? status) => View("DonHang", new CustomerOrdersPageViewModel
     {
         AllOrders = customerCommerce.GetOrders(CurrentAccountId()),
         StatusFilter = status
@@ -225,20 +225,19 @@ public sealed class HomeController(CatalogService catalog, ICustomerCommerceRepo
     public IActionResult OrderDetails(string orderCode)
     {
         var order = customerCommerce.GetOrders(CurrentAccountId()).SingleOrDefault(item => item.OrderCode == orderCode);
-        return order is null ? NotFound() : View(order);
+        return order is null ? NotFound() : View("ChiTietDonHang", order);
     }
 
     [Authorize(AuthenticationSchemes = AuthenticationSchemes.Customer, Roles = AccountRoles.Customer)]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    // Giải thích: Hủy COD hoặc ghi nhận yêu cầu hủy đơn chuyển khoản.
+    // Giải thích: Ghi nhận yêu cầu hủy để Admin phê duyệt.
     public IActionResult CancelOrder(string orderCode)
     {
         var outcome = customerCommerce.RequestOrderCancellation(CurrentAccountId(), orderCode);
         TempData[outcome == CustomerCancellationOutcome.Rejected ? "CustomerError" : "CustomerNotice"] = outcome switch
         {
-            CustomerCancellationOutcome.Cancelled => "Đã hủy đơn hàng.",
-            CustomerCancellationOutcome.Requested => "Đã gửi yêu cầu hủy. Cửa hàng sẽ kiểm tra giao dịch chuyển khoản trước khi chốt.",
+            CustomerCancellationOutcome.Requested => "Đã gửi yêu cầu hủy. Đơn chỉ được hủy sau khi Admin phê duyệt.",
             _ => "Không thể hủy đơn hàng này vì đơn không còn ở trạng thái chờ duyệt."
         };
         return RedirectToAction(nameof(Orders));

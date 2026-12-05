@@ -8,7 +8,7 @@
     <Compile Remove="SmartShop.Business/**/*.cs;SmartShop.Data/**/*.cs;Backend/**/*.cs;buildverify2/**/*.cs;**/obj/**/*.cs;**/bin/**/*.cs" />
     <Content Remove="SmartShop.Business/**;SmartShop.Data/**;Backend/**;buildverify2/**" />
     <None Remove="SmartShop.Business/**;SmartShop.Data/**;Backend/**;buildverify2/**" />
-    <ProjectReference Include="SmartShop.Business/SmartShop.Business.csproj" />
-    <ProjectReference Include="SmartShop.Data/SmartShop.Data.csproj" />
+    <ProjectReference Include="SmartShop.Business/NghiepVu.csproj" />
+    <ProjectReference Include="SmartShop.Data/DuLieu.csproj" />
   </ItemGroup>
 </Project>

@@ -47,12 +47,12 @@
                     {
                         @if (order.CancellationRequestedAt is not null)
                         {
-                            <p>Yêu cầu hủy đang chờ cửa hàng đối chiếu thanh toán.</p>
+                            <p>Yêu cầu hủy đang chờ Admin phê duyệt.</p>
                         }
                         else
                         {
                             <p>Đơn đang chờ cửa hàng duyệt.</p>
-                            <form asp-action="CancelOrder" method="post"><input type="hidden" name="orderCode" value="@order.OrderCode" /><button class="text-link" type="submit">@(order.PaymentMethod == "COD" ? "Hủy đơn" : "Yêu cầu hủy")</button></form>
+                            <form asp-action="CancelOrder" method="post"><input type="hidden" name="orderCode" value="@order.OrderCode" /><button class="text-link" type="submit">Yêu cầu hủy</button></form>
                         }
                     }
                     else if (order.Status == "Đang giao") { <p>Đơn hàng đang được giao đến bạn.</p> }

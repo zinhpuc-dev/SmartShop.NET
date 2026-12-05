@@ -710,7 +710,7 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
         return orders;
     }
 
-    // Giải thích: Hủy COD hoặc ghi nhận yêu cầu hủy chuyển khoản.
+    // Giải thích: Ghi nhận yêu cầu hủy để Admin xem xét; không đổi trạng thái đơn tại đây.
     public CustomerCancellationOutcome RequestOrderCancellation(int userAccountId, string orderCode)
     {
         using var connection = new SqlConnection(connectionString);
@@ -719,39 +719,23 @@ public sealed class SqlCustomerCommerceRepository(string connectionString) : ICu
         try
         {
             using var cancel = new SqlCommand("""
-                DECLARE @orderId INT, @reserved BIT, @paymentMethod NVARCHAR(30), @voucherId INT, @outcome INT;
-                SELECT @orderId=o.OrderId,
-                       @reserved=CASE WHEN o.StockReservedAt IS NOT NULL AND o.StockReturnedAt IS NULL THEN 1 ELSE 0 END,
-                       @paymentMethod=o.PaymentMethod, @voucherId=o.VoucherId
+                DECLARE @orderId INT;
+                SELECT @orderId=o.OrderId
                 FROM dbo.Orders o WITH (UPDLOCK, HOLDLOCK)
                 INNER JOIN dbo.UserAccounts ua ON ua.CustomerId=o.CustomerId AND ua.IsActive=1
                 INNER JOIN dbo.Customers c ON c.CustomerId=o.CustomerId AND c.Status=N'Hoạt động'
                 WHERE ua.UserAccountId=@AccountId AND o.OrderCode=@Code AND o.Status=N'Chờ duyệt';
                 IF @orderId IS NULL BEGIN SELECT 0; RETURN; END;
-                IF @paymentMethod=N'Chuyển khoản'
-                BEGIN
-                    UPDATE dbo.Orders SET CancellationRequestedAt=COALESCE(CancellationRequestedAt,SYSUTCDATETIME()) WHERE OrderId=@orderId;
-                    SELECT 2; RETURN;
-                END;
-                IF @reserved=1
-                BEGIN
-                    IF @requested=1 BEGIN SELECT 0; RETURN; END;
-                    UPDATE dbo.Orders SET CancelRequestedAt=SYSUTCDATETIME() WHERE OrderId=@orderId;
-                    SELECT 1; RETURN;
-                END;
-                IF @voucherId IS NOT NULL AND EXISTS(SELECT 1 FROM dbo.VoucherRedemptions WHERE OrderId=@orderId)
-                BEGIN
-                    DELETE dbo.VoucherRedemptions WHERE OrderId=@orderId;
-                    UPDATE dbo.Vouchers SET RedeemedCount=CASE WHEN RedeemedCount>0 THEN RedeemedCount-1 ELSE 0 END WHERE VoucherId=@voucherId;
-                END;
-                UPDATE dbo.Orders SET Status=N'Đã hủy' WHERE OrderId=@orderId;
+                UPDATE dbo.Orders
+                SET CancellationRequestedAt=COALESCE(CancellationRequestedAt,SYSUTCDATETIME())
+                WHERE OrderId=@orderId;
                 SELECT 1;
                 """, connection, transaction);
             cancel.Parameters.Add("@AccountId", SqlDbType.Int).Value = userAccountId;
             cancel.Parameters.Add("@Code", SqlDbType.VarChar, 20).Value = orderCode;
             var outcome = Convert.ToInt32(cancel.ExecuteScalar());
             transaction.Commit();
-            return outcome switch { 1 => CustomerCancellationOutcome.Cancelled, 2 => CustomerCancellationOutcome.Requested, _ => CustomerCancellationOutcome.Rejected };
+            return outcome == 1 ? CustomerCancellationOutcome.Requested : CustomerCancellationOutcome.Rejected;
         }
         catch
         {

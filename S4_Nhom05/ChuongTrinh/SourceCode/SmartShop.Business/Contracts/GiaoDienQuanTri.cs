@@ -7,6 +7,7 @@ public interface IAdminRepository
 {
     IReadOnlyList<string[]> GetCustomers();
     IReadOnlyList<string[]> GetOrders();
+    CustomerOrder? GetOrderDetails(string orderCode);
     IReadOnlyList<string[]> GetReceipts();
     IReadOnlyList<string[]> GetAdjustments();
     IReadOnlyList<string[]> GetSuppliers();
@@ -27,6 +28,7 @@ public interface IAdminRepository
     void CompleteOrder(string orderCode, bool confirmCodPayment);
     void FailOrder(string orderCode);
     void CancelPendingOrder(string orderCode, string? refundReference);
+    void RejectCancellationRequest(string orderCode);
     void RejectPendingOrder(string orderCode);
     void RestockFailedOrder(string orderCode);
     int CountCustomers();
