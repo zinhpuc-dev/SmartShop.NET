@@ -146,7 +146,7 @@
         <div class="form-grid">
             <label>Tìm đơn hàng<input placeholder="Mã đơn, khách hàng" @bind="orderSearch" @bind:event="oninput" /></label>
             <label>Trạng thái<select @bind="orderFilter"><option value="">Tất cả</option><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select></label>
-            <button type="button" @onclick="TaiDonHang">Tải lại</button>
+            <button type="button" class="secondary" @onclick="TaiDonHang">↻ Tải lại</button>
         </div>
         @if (ordersLoading) { <p class="loading-status" role="status">Đang tải đơn hàng...</p> }
         else if (!ordersLoaded) { <div class="customer-feedback error" role="alert">@ordersError <button type="button" @onclick="TaiDonHang">Thử lại</button></div> }

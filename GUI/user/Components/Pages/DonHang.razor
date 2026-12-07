@@ -4,7 +4,7 @@
 @inject IJSRuntime JavaScript
 <h1>Đơn hàng của tôi</h1><p class="subtitle">Theo dõi từng bước, an tâm chờ nhận hàng.</p>
 <section class="panel"><label>Số điện thoại đặt hàng<input type="tel" inputmode="numeric" maxlength="10" @bind="phone" /></label>
-    <div class="customer-actions"><button type="button" class="primary" @onclick="TaiLichSu">Tải lịch sử đơn</button><button type="button" @onclick="TaiLai">Tải lại</button></div>
+    <div class="customer-actions"><button type="button" class="primary" @onclick="TaiLichSu">Tải lịch sử đơn</button><button type="button" class="secondary" @onclick="TaiLai">↻ Tải lại</button></div>
     @if (!string.IsNullOrEmpty(error)){<p class="customer-feedback error" role="alert">@error</p>}
 </section>
 @if (loaded && Shop.Orders.Count == 0)
