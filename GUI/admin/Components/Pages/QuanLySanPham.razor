@@ -1,0 +1,398 @@
+@attribute [Authorize(Policy = DangNhapQuanTri.Policy)]
+@page "/admin/products"
+@layout SmartShop.Admin.Components.Layout.BoCucQuanTri
+@inherits TrangCoSo
+@inject SanPhamBUS ProductService
+@inject ILogger<QuanLySanPham> Logger
+<PageTitle>Sản phẩm — SmartShop</PageTitle>
+<div class="section-heading">
+    <div>
+        <div class="eyebrow red">SMARTSHOP / ADMIN</div>
+        <h1>Sản phẩm</h1>
+    </div>
+</div>
+<section class="panel">
+    @if (!string.IsNullOrEmpty(successMessage)) { <p class="customer-feedback" role="status">@successMessage</p> }
+        <div class="section-heading customer-heading">
+            <h2>Danh sách sản phẩm</h2>
+            <div class="customer-row-actions">
+                <button type="button" class="secondary" @onclick="MoLoaiSanPham" disabled="@(!productLoaded)">Quản lý loại</button>
+                <button type="button" class="primary" @onclick="MoFormThemSanPham" disabled="@(!productLoaded)">+ Thêm sản phẩm</button>
+            </div>
+        </div>
+        @if (!categoryDialogOpen && !string.IsNullOrEmpty(productActionError)) { <div class="customer-feedback error" role="alert">@productActionError</div> }
+        @if (productLoading) { <p class="loading-status" role="status">Đang tải sản phẩm...</p> }
+        else if (!productLoaded) { <div class="customer-feedback error" role="alert">@productError <button type="button" @onclick="TaiSanPham">Thử lại</button></div> }
+        else
+        {
+        @if (categoryDialogOpen)
+        {
+            <HopThoai Label="Quản lý loại sản phẩm" CssClass="customer-editor-modal" CloseOnBackdrop="false" OnClose="DongLoaiSanPham">
+                <h2>Quản lý loại sản phẩm</h2>
+                @if (!string.IsNullOrEmpty(productActionError)) { <div class="customer-feedback error" role="alert">@productActionError</div> }
+                <div class="form-grid">
+                    <label>Mã loại<input @bind="categoryDraft.MaLoai" maxlength="6" disabled="@categoryEditing" /></label>
+                    <label>Tên danh mục<input @bind="categoryDraft.TenLoai" maxlength="100" placeholder="Ví dụ: Điện thoại" /></label>
+                    <label>Trạng thái loại<select @bind="categoryDraft.TrangThai"><option value="true">Đang hoạt động</option><option value="false">Ngừng hoạt động</option></select></label>
+                    <button type="button" @onclick="LuuLoaiSanPham" disabled="@(!productLoaded)">@(categoryEditing ? "Cập nhật loại" : "Thêm loại")</button>
+                </div>
+                <BangDuLieu TItem="LoaiSanPhamDTO" Items="productCategories" Label="Danh sách danh mục sản phẩm" ColumnCount="4" EmptyText="Chưa có danh mục sản phẩm.">
+                    <Header><th scope="col">Tên danh mục</th><th scope="col">Mã danh mục</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></Header>
+                    <RowTemplate Context="category">
+                        <td><strong>@category.TenLoai</strong></td><td>@category.MaLoai</td><td>@(category.TrangThai ? "Đang hoạt động" : "Ngừng hoạt động")</td>
+                        <td><button type="button" @onclick="() => SuaLoaiSanPham(category)">Sửa</button><button type="button" @onclick="() => DoiTrangThaiLoaiSanPham(category)">@(category.TrangThai ? "Ngừng" : "Khôi phục")</button></td>
+                    </RowTemplate>
+                </BangDuLieu>
+            </HopThoai>
+        }
+        @if (productEditorOpen)
+        {
+            <HopThoai Label="@ProductEditorTitle" CssClass="customer-editor-modal customer-editor" CloseOnBackdrop="false" OnClose="DatLaiSanPham">
+                <h2>@ProductEditorTitle</h2>
+                @if (!string.IsNullOrEmpty(productFormError))
+                {
+                    <p class="customer-feedback error" role="alert">@productFormError</p>
+                }
+                <div class="customer-form-grid">
+                    <label>Mã sản phẩm<input @bind="productDraft.MaSP" maxlength="8" disabled="@productEditing" /></label>
+                    <label>Danh mục sản phẩm<select @bind="productDraft.MaLoai"><option value="">Chọn danh mục</option>@foreach (var category in productCategories.Where(c => c.TrangThai || c.MaLoai == productDraft.MaLoai)){<option value="@category.MaLoai">@category.TenLoai (@category.MaLoai)</option>}</select></label>
+                    <label>Tên sản phẩm<input @bind="productDraft.TenSP" maxlength="200" /></label>
+                    <label>Đơn vị tính<input @bind="productDraft.DonViTinh" maxlength="30" /></label>
+                    <label>Giá niêm yết<NhapTienTe AriaLabel="Giá niêm yết" @bind-Value="productDraft.GiaNiemYet" @bind-Value:after="DongBoGiaBanSanPham" /></label>
+                    <label>Giá bán<NhapTienTe AriaLabel="Giá bán" @bind-Value="productDraft.GiaBan" /></label>
+                    <label>Trạng thái<select @bind="productDraft.TrangThai"><option value="1">Đang bán</option><option value="0">Ngừng bán</option></select></label>
+                    <label class="customer-span-all">Mô tả<textarea @bind="productDraft.MoTa" maxlength="65535"></textarea></label>
+                </div>
+                <div class="customer-actions">
+                    <button type="button" class="primary" @onclick="LuuSanPhamQuanTri">@(productEditing ? "Cập nhật sản phẩm" : "Lưu sản phẩm")</button>
+                    <button type="button" class="secondary" @onclick="DatLaiSanPham">Hủy</button>
+                </div>
+            </HopThoai>
+        }
+        <div class="customer-toolbar">
+            <div class="customer-search">
+                <input aria-label="Tìm sản phẩm" placeholder="Tìm theo mã hoặc tên sản phẩm" @bind="productSearch" @bind:event="oninput" />
+            </div>
+            <select aria-label="Lọc theo loại sản phẩm" @bind="productCategoryFilter">
+                <option value="">Tất cả loại sản phẩm</option>
+                @foreach (var category in productCategories)
+                {
+                    <option value="@category.MaLoai">@category.TenLoai (@category.MaLoai)</option>
+                }
+            </select>
+        </div>
+        <TimKiemNangCao Fields="TimKiemDanhMucNangCao.TruongSanPham" OnApply="ApDungTimKiemSanPhamNangCao" Error="@productFilterError" AppliedFilter="advancedProductFilter" />
+        <div class="product-master-detail @(DetailedProduct is null ? "" : "with-detail")">
+            <div class="product-list-panel">
+                <BangDuLieu TItem="SanPhamQuanTriDTO" Items="FilteredProducts" Label="Danh sách sản phẩm" ColumnCount="7" EmptyText="Không có sản phẩm phù hợp.">
+                    <Header>
+                        <th scope="col" class="product-col-name">Sản phẩm</th><th scope="col" class="product-col-category">Danh mục</th><th scope="col" class="product-col-price">Giá bán</th><th scope="col" class="product-col-list-price">Giá niêm yết</th><th scope="col" class="product-col-stock">Tồn</th><th scope="col" class="product-col-status">Trạng thái</th><th scope="col" class="product-col-actions">Thao tác</th>
+                    </Header>
+                    <RowTemplate Context="product">
+                        <td class="product-col-name"><button type="button" class="product-name-link" aria-pressed="@(DetailedProduct?.MaSP == product.MaSP)" @onclick="() => XemChiTietSanPham(product)"><strong>@product.TenSP</strong><small>@product.MaSP</small></button></td>
+                        <td class="product-col-category">@(productCategories.FirstOrDefault(c => c.MaLoai == product.MaLoai)?.TenLoai ?? "Danh mục chưa đặt tên")<small>@product.MaLoai</small></td>
+                        <td class="product-col-price">@DinhDangTienTe.DinhDang(product.GiaBan)</td>
+                        <td class="product-col-list-price">@DinhDangTienTe.DinhDang(product.GiaNiemYet)</td>
+                        <td class="product-col-stock">@product.TongSoLuongTon</td>
+                        <td class="product-col-status"><span class="status @(product.TrangThai == "1" ? "" : "warning")">@(product.TrangThai == "1" ? "Đang bán" : "Ngừng bán")</span></td>
+                        <td class="product-col-actions"><button type="button" @onclick="() => MoFormSuaSanPham(product)">Sửa</button><button type="button" @onclick="() => XemTonKho(product)">Tồn kho</button><button type="button" @onclick='() => DoiTrangThaiSanPham(product, product.TrangThai != "1")'>@(product.TrangThai == "1" ? "Ngừng bán" : "Khôi phục")</button><button type="button" class="text-button customer-danger" @onclick="() => XacNhanXoaSanPham(product)">Xóa</button></td>
+                    </RowTemplate>
+                </BangDuLieu>
+            </div>
+            @if (DetailedProduct is { } detail)
+            {
+                <aside class="product-detail-panel" aria-label="Chi tiết sản phẩm">
+                    <div class="product-detail-heading">
+                        <div><span class="eyebrow red">CHI TIẾT SẢN PHẨM</span><h2>@detail.TenSP</h2><small>@detail.MaSP</small></div>
+                        <button type="button" class="secondary product-detail-close" aria-label="Đóng chi tiết" @onclick="() => detailProduct = null">Đóng</button>
+                    </div>
+                    <span class="status @(detail.TrangThai == "1" ? "" : "warning")">@(detail.TrangThai == "1" ? "Đang bán" : "Ngừng bán")</span>
+                    <dl class="product-detail-fields">
+                        <div><dt>Danh mục</dt><dd>@(productCategories.FirstOrDefault(c => c.MaLoai == detail.MaLoai)?.TenLoai ?? "Danh mục chưa đặt tên") <small>(@detail.MaLoai)</small></dd></div>
+                        <div><dt>Giá bán</dt><dd>@DinhDangTienTe.DinhDang(detail.GiaBan)</dd></div>
+                        <div><dt>Giá niêm yết</dt><dd>@DinhDangTienTe.DinhDang(detail.GiaNiemYet)</dd></div>
+                        <div><dt>Đơn vị tính</dt><dd>@detail.DonViTinh</dd></div>
+                        <div><dt>Tổng tồn kho</dt><dd>@detail.TongSoLuongTon</dd></div>
+                        <div class="product-detail-description"><dt>Mô tả</dt><dd>@(string.IsNullOrWhiteSpace(detail.MoTa) ? "Chưa có mô tả." : detail.MoTa)</dd></div>
+                    </dl>
+                    <div class="product-detail-actions">
+                        <button type="button" class="secondary" @onclick="() => MoFormSuaSanPham(detail)">Sửa</button>
+                        <button type="button" class="secondary" @onclick="() => XemTonKho(detail)">Tồn kho</button>
+                        <button type="button" class="secondary" @onclick='() => DoiTrangThaiSanPham(detail, detail.TrangThai != "1")'>@(detail.TrangThai == "1" ? "Ngừng bán" : "Khôi phục")</button>
+                        <button type="button" class="secondary customer-danger" @onclick="() => XacNhanXoaSanPham(detail)">Xóa</button>
+                    </div>
+                </aside>
+            }
+        </div>
+        @if (productToDelete is not null)
+        {
+            <HopThoai Label="Xác nhận xóa sản phẩm" CssClass="narrow" CloseOnBackdrop="false" OnClose="DongXacNhanXoaSanPham">
+                <h2>Xóa sản phẩm?</h2>
+                <p>Bạn đang xóa vĩnh viễn <strong>@productToDelete.MaSP — @productToDelete.TenSP</strong>.</p>
+                @if (!string.IsNullOrEmpty(productDeleteError))
+                {
+                    <p class="customer-feedback error" role="alert">@productDeleteError</p>
+                }
+                <div class="customer-actions">
+                    <button type="button" class="primary" @onclick="XoaSanPham">Xác nhận xóa</button>
+                    <button type="button" class="secondary" @onclick="DongXacNhanXoaSanPham">Hủy</button>
+                </div>
+            </HopThoai>
+        }
+        @if (selectedProduct is not null)
+        {
+            <HopThoai Label="Tồn kho sản phẩm" CssClass="customer-editor-modal" OnClose="() => selectedProduct = null">
+                <h3>Tồn kho @selectedProduct.TenSP</h3>
+                @if (stockLoading) { <p class="loading-status" role="status">Đang tải tồn kho...</p> }
+                else if (!stockLoaded) { <div class="customer-feedback error" role="alert">@stockError <button type="button" @onclick="() => XemTonKho(selectedProduct)">Thử lại</button></div> }
+                else { <BangDuLieu TItem="TonKhoSanPhamDTO" Items="selectedStock" Label="Tồn kho theo kho" ColumnCount="3" EmptyText="Chưa có dữ liệu tồn kho.">
+                    <Header><th scope="col">Mã kho</th><th scope="col">Kho</th><th scope="col">Số lượng</th></Header>
+                    <RowTemplate Context="stock"><td>@stock.MaKho</td><td>@stock.TenKho</td><td>@stock.SoLuongTon</td></RowTemplate>
+                </BangDuLieu> }
+            </HopThoai>
+        }
+        }
+</section>
+
+@code {
+    private BoLocDanhMuc? advancedProductFilter;
+    private string productFilterError = "";
+
+    private void ApDungTimKiemSanPhamNangCao(BoLocDanhMuc? filter)
+    {
+        try
+        {
+            _ = ProductService.TimKiem(productSearch, productCategoryFilter, filter);
+            advancedProductFilter = filter;
+            productFilterError = "";
+        }
+        catch (ArgumentException ex) { productFilterError = ex.Message; }
+    }
+
+    private List<SanPhamQuanTriDTO> products = [];
+    private string productSearch = "";
+    private string productCategoryFilter = "";
+    private IEnumerable<SanPhamQuanTriDTO> FilteredProducts => productLoaded
+        ? ProductService.TimKiem(productSearch, productCategoryFilter, advancedProductFilter)
+        : Enumerable.Empty<SanPhamQuanTriDTO>();
+    private List<LoaiSanPhamDTO> productCategories = [];
+    private SanPhamQuanTriDTO productDraft = new() { TrangThai = "1" };
+    private LoaiSanPhamDTO categoryDraft = new();
+    private List<TonKhoSanPhamDTO> selectedStock = [];
+    private SanPhamQuanTriDTO? selectedProduct;
+    private SanPhamQuanTriDTO? detailProduct;
+    private SanPhamQuanTriDTO? DetailedProduct => detailProduct is null ? null : products.FirstOrDefault(p => p.MaSP == detailProduct.MaSP) ?? detailProduct;
+    private SanPhamQuanTriDTO? productToDelete;
+    private string productDeleteError = "";
+    private bool stockLoading, stockLoaded;
+    private string stockError = "Không thể tải tồn kho sản phẩm. Vui lòng thử lại.";
+    private bool productEditing, productEditorOpen;
+    private string productFormError = "";
+    private string ProductEditorTitle => productEditing ? "Sửa sản phẩm" : "Thêm sản phẩm";
+    private bool categoryEditing, categoryDialogOpen;
+    private string productError = "Không thể tải danh sách sản phẩm. Vui lòng kiểm tra kết nối và thử lại.";
+    private string productActionError = "";
+    private string successMessage = "";
+    private bool productLoading = true, productLoaded;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        TaiSanPham();
+    }
+
+    private void TaiSanPham()
+    {
+        productLoading = true;
+        productLoaded = false;
+        try
+        {
+            products = ProductService.DocDanhSach();
+            productCategories = ProductService.DocLoaiSanPham();
+            productLoaded = true;
+            GhiNhanNhanDuLieu();
+            productError = "";
+            productActionError = "";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load Admin product catalog.");
+            productLoaded = false;
+            productError = "Không thể tải danh sách sản phẩm. Vui lòng kiểm tra kết nối và thử lại.";
+            products = [];
+            productCategories = [];
+        }
+        finally { productLoading = false; }
+    }
+
+    private void BaoThanhCong(string text)
+    {
+        successMessage = text;
+        toast = text;
+    }
+
+    private void DongBoGiaBanSanPham() => productDraft.GiaBan = productDraft.GiaNiemYet;
+    private void LuuSanPhamQuanTri()
+    {
+        var wasEditing = productEditing;
+        try
+        {
+            if (wasEditing) ProductService.Sua(productDraft); else ProductService.Them(productDraft);
+            products = ProductService.DocDanhSach();
+            productError = "";
+            productActionError = "";
+            DatLaiSanPham();
+            BaoThanhCong(wasEditing ? "Đã cập nhật sản phẩm." : "Đã thêm sản phẩm.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save Admin product.");
+            productFormError = ex is ArgumentException or InvalidOperationException
+                ? ex.Message : "Không thể lưu sản phẩm. Vui lòng kiểm tra thông tin và thử lại.";
+        }
+    }
+
+    private void MoFormThemSanPham()
+    {
+        DatLaiSanPham();
+        productEditorOpen = true;
+    }
+
+    private void MoFormSuaSanPham(SanPhamQuanTriDTO item)
+    {
+        productDraft = new SanPhamQuanTriDTO(item.MaSP, item.MaLoai, item.TenSP, item.MoTa, item.DonViTinh, item.GiaNiemYet, item.GiaBan, item.TrangThai);
+        productEditing = true;
+        productFormError = "";
+        productEditorOpen = true;
+    }
+
+    private void DatLaiSanPham()
+    {
+        productDraft = new SanPhamQuanTriDTO { TrangThai = "1" };
+        productEditing = false;
+        productFormError = "";
+        productEditorOpen = false;
+    }
+
+    private void XacNhanXoaSanPham(SanPhamQuanTriDTO product)
+    {
+        successMessage = "";
+        productDeleteError = "";
+        productToDelete = product;
+    }
+
+    private void DongXacNhanXoaSanPham()
+    {
+        productToDelete = null;
+        productDeleteError = "";
+    }
+
+    private void XoaSanPham()
+    {
+        if (productToDelete is not { } product) return;
+        try
+        {
+            ProductService.Xoa(product.MaSP);
+            if (detailProduct?.MaSP == product.MaSP) detailProduct = null;
+            DongXacNhanXoaSanPham();
+            TaiSanPham();
+            BaoThanhCong("Đã xóa sản phẩm.");
+        }
+        catch (InvalidOperationException ex) { productDeleteError = ex.Message; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete Admin product {ProductCode}.", product.MaSP);
+            productDeleteError = "Không thể xóa sản phẩm. Vui lòng thử lại.";
+        }
+    }
+
+    private void DoiTrangThaiSanPham(SanPhamQuanTriDTO item, bool active)
+    {
+        try { ProductService.DoiTrangThai(item.MaSP, active); products = ProductService.DocDanhSach(); productError = ""; productActionError = ""; BaoThanhCong(active ? "Đã khôi phục sản phẩm." : "Đã ngừng bán sản phẩm."); }
+        catch (ArgumentException ex) { productActionError = ex.Message; }
+        catch (InvalidOperationException ex) { productActionError = ex.Message; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to change status of Admin product {ProductCode}.", item.MaSP);
+            productActionError = "Không thể cập nhật sản phẩm. Vui lòng thử lại.";
+        }
+    }
+
+    private void MoLoaiSanPham()
+    {
+        DongLoaiSanPham();
+        categoryDialogOpen = true;
+    }
+
+    private void DongLoaiSanPham()
+    {
+        categoryDialogOpen = false;
+        categoryDraft = new LoaiSanPhamDTO { TrangThai = true };
+        categoryEditing = false;
+        productActionError = "";
+    }
+
+    private void LuuLoaiSanPham()
+    {
+        var wasEditing = categoryEditing;
+        try
+        {
+            ProductService.LuuLoaiSanPham(categoryDraft);
+            productCategories = ProductService.DocLoaiSanPham();
+            categoryDraft = new LoaiSanPhamDTO();
+            categoryEditing = false;
+            productError = "";
+            productActionError = "";
+            BaoThanhCong(wasEditing ? "Đã cập nhật danh mục sản phẩm." : "Đã thêm danh mục sản phẩm.");
+        }
+        catch (ArgumentException ex) { productActionError = ex.Message; }
+        catch (InvalidOperationException ex) { productActionError = ex.Message; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to save Admin product category.");
+            productActionError = "Không thể lưu loại sản phẩm. Vui lòng kiểm tra thông tin và thử lại.";
+        }
+    }
+
+    private void SuaLoaiSanPham(LoaiSanPhamDTO category)
+    {
+        categoryDraft = new LoaiSanPhamDTO { MaLoai = category.MaLoai, TenLoai = category.TenLoai, TrangThai = category.TrangThai };
+        categoryEditing = true;
+    }
+
+    private void DoiTrangThaiLoaiSanPham(LoaiSanPhamDTO category)
+    {
+        try
+        {
+            ProductService.LuuLoaiSanPham(new LoaiSanPhamDTO { MaLoai = category.MaLoai, TenLoai = category.TenLoai, TrangThai = !category.TrangThai });
+            productCategories = ProductService.DocLoaiSanPham();
+            productError = "";
+            productActionError = "";
+            BaoThanhCong(category.TrangThai ? "Đã ngừng danh mục sản phẩm." : "Đã khôi phục danh mục sản phẩm.");
+        }
+        catch (ArgumentException ex) { productActionError = ex.Message; }
+        catch (InvalidOperationException ex) { productActionError = ex.Message; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to change status of Admin product category {CategoryCode}.", category.MaLoai);
+            productActionError = "Không thể cập nhật loại sản phẩm. Vui lòng thử lại.";
+        }
+    }
+
+    private void XemChiTietSanPham(SanPhamQuanTriDTO item) => detailProduct = item;
+
+    private void XemTonKho(SanPhamQuanTriDTO item)
+    {
+        selectedProduct = item;
+        stockLoading = true;
+        stockLoaded = false;
+        try { selectedStock = ProductService.DocTonKho(item.MaSP); stockLoaded = true; stockError = ""; }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load stock for Admin product {ProductCode}.", item.MaSP);
+            selectedStock = [];
+            stockError = "Không thể tải tồn kho sản phẩm. Vui lòng thử lại.";
+        }
+        finally { stockLoading = false; }
+    }
+}

@@ -1,0 +1,35 @@
+.product-master-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.product-list-panel { min-width: 0; }
+.product-master-detail.with-detail { grid-template-columns: minmax(0, 0.9fr) minmax(340px, 1.1fr); }
+.product-master-detail.with-detail .product-col-category,
+.product-master-detail.with-detail .product-col-list-price,
+.product-master-detail.with-detail .product-col-stock,
+.product-master-detail.with-detail .product-col-status,
+.product-master-detail.with-detail .product-col-actions { display: none; }
+.product-name-link { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.product-name-link:hover strong, .product-name-link[aria-pressed="true"] strong { color: #ff3155; }
+.product-name-link small { display: block; margin-top: 5px; color: #8ea2c1; }
+.product-detail-panel { min-width: 0; padding: 24px; border: 1px solid #28364a; border-radius: 16px; background: #111923; }
+.product-detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.product-detail-heading h2 { margin: 8px 0 4px; font-size: 22px; }
+.product-detail-heading small, .product-detail-fields small { color: #91a0b7; }
+.product-detail-close { flex: 0 0 auto; }
+.product-detail-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 22px 0; }
+.product-detail-fields div { min-width: 0; padding: 14px; border: 1px solid #253245; border-radius: 10px; background: #0c131d; }
+.product-detail-fields dt { margin-bottom: 7px; color: #91a0b7; font-size: 12px; }
+.product-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
+.product-detail-fields .product-detail-description { grid-column: 1 / -1; }
+.product-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1100px) {
+    .product-master-detail.with-detail { grid-template-columns: minmax(0, 1fr); }
+    .product-master-detail.with-detail .product-col-category,
+    .product-master-detail.with-detail .product-col-list-price,
+    .product-master-detail.with-detail .product-col-stock { display: table-cell; }
+    .product-master-detail.with-detail .product-col-status,
+    .product-master-detail.with-detail .product-col-actions { display: none; }
+}
+@media (max-width: 600px) {
+    .product-detail-panel { padding: 18px; }
+    .product-detail-fields { grid-template-columns: 1fr; }
+    .product-detail-fields .product-detail-description { grid-column: auto; }
+}
