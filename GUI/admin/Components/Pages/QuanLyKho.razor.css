@@ -62,6 +62,10 @@
 .receipt-new-product-row .form-grid small { color: #91a0b7; font-size: 10px; font-weight: 400; }
 .receipt-price-help { grid-column: 1 / -1; margin: -2px 0 4px; color: #91a0b7; font-size: 11px; }
 .receipt-new-product-row input[readonly] { background: #18202c; color: #d4deec; cursor: default; }
+.inventory-receipt-link { display: grid; gap: 4px; padding: 0; background: transparent; text-align: left; }
+.inventory-receipt-link strong { color: #f0f4fb; }
+.inventory-receipt-link small { color: #91a0b7; font-size: 10px; }
+.inventory-receipt-link:hover strong { color: #ff6078; }
 
 @media (max-width: 650px) {
     .receipt-main, .receipt-sub { padding: 14px; }

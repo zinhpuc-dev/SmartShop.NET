@@ -17,7 +17,7 @@
 </div>
 
 <section class="panel">
-    <div class="statistics-panel-heading">
+    <div class="admin-list-heading statistics-panel-heading">
         <h2>Thống kê bán hàng</h2>
     </div>
     <BoLocThoiGian Value="boLocBaoCao" OnApplied="ApDungThoiGianThongKe" Disabled="reportLoading">
@@ -56,9 +56,18 @@
 
 @if (analysisLoaded)
 {
-    <section class="panel"><h2>Tổng tiền hóa đơn theo nhân viên và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Employees" Label="Tổng tiền hóa đơn theo nhân viên và quý" /></section>
-    <section class="panel"><h2>Tổng tiền hóa đơn theo khách hàng và quý</h2><p class="subtitle">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p><BangTongTien Rows="analysis.Customers" Label="Tổng tiền hóa đơn theo khách hàng và quý" /></section>
-    <section class="panel"><h2>Tổng tiền hóa đơn theo sản phẩm và quý</h2><p class="subtitle">Thành tiền sản phẩm trong hóa đơn đã thanh toán.</p><BangTongTien Rows="analysis.Products" Label="Tổng tiền hóa đơn theo sản phẩm và quý" /></section>
+    <section class="panel">
+        <div class="admin-list-heading"><div><h2>Tổng tiền hóa đơn theo nhân viên và quý</h2><p class="customer-help">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p></div></div>
+        <BangTongTien Rows="analysis.Employees" Label="Tổng tiền hóa đơn theo nhân viên và quý" />
+    </section>
+    <section class="panel">
+        <div class="admin-list-heading"><div><h2>Tổng tiền hóa đơn theo khách hàng và quý</h2><p class="customer-help">Hóa đơn đã thanh toán trong khoảng thời gian đã chọn.</p></div></div>
+        <BangTongTien Rows="analysis.Customers" Label="Tổng tiền hóa đơn theo khách hàng và quý" />
+    </section>
+    <section class="panel">
+        <div class="admin-list-heading"><div><h2>Tổng tiền hóa đơn theo sản phẩm và quý</h2><p class="customer-help">Thành tiền sản phẩm trong hóa đơn đã thanh toán.</p></div></div>
+        <BangTongTien Rows="analysis.Products" Label="Tổng tiền hóa đơn theo sản phẩm và quý" />
+    </section>
 }
 else if (!reportLoading)
 {

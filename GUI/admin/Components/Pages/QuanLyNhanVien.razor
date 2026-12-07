@@ -30,6 +30,9 @@
     }
     else
     {
+    <div class="admin-list-heading">
+        <div><h2>Danh sách nhân viên</h2><p class="customer-help">@Rows.Count kết quả</p></div>
+    </div>
     <div class="customer-toolbar">
         <div class="customer-search"><input aria-label="Tìm nhân viên" placeholder="Tìm mã, họ tên, điện thoại, email..." @bind="query" @bind:event="oninput" /></div>
         <button type="button" class="text-button" @onclick='() => query = ""'>Xóa tìm kiếm</button>
@@ -40,7 +43,7 @@
     {
         <button type="button" class="text-button" @onclick="() => profile = selectedLookup">Xem hồ sơ đã chọn ↗</button>
     }
-    <p class="customer-help">@Rows.Count kết quả · Có thể cuộn ngang bảng trên điện thoại.</p>
+    <p class="customer-help">Có thể cuộn ngang bảng trên điện thoại.</p>
     <BangDuLieu TItem="NhanVienDTO" Items="Rows" Label="Danh sách nhân viên" ColumnCount="5" EmptyText="Không tìm thấy nhân viên phù hợp.">
         <Header><th scope="col">Mã</th><th scope="col">Nhân viên</th><th scope="col">Chức vụ</th><th scope="col">Điện thoại</th><th scope="col">Thao tác</th></Header>
         <RowTemplate Context="employee">
@@ -175,4 +178,3 @@
     }
     private void ThongBao(string text, bool error = false) { message = text; failed = error; Ui.HienThongBao(text, error); }
 }
-
