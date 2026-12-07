@@ -1,0 +1,162 @@
+.promotion-master-detail,
+.voucher-master-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.promotion-list-panel,
+.voucher-list-panel,
+.promotion-detail-panel,
+.voucher-detail-panel {
+    min-width: 0;
+}
+
+.promotion-master-detail.with-detail,
+.voucher-master-detail.with-detail {
+    grid-template-columns: minmax(0, 0.9fr) minmax(340px, 1.1fr);
+}
+
+.promotion-master-detail.with-detail .promotion-col-discount,
+.promotion-master-detail.with-detail .promotion-col-period,
+.promotion-master-detail.with-detail .promotion-col-status,
+.promotion-master-detail.with-detail .promotion-col-products,
+.promotion-master-detail.with-detail .promotion-col-vouchers,
+.promotion-master-detail.with-detail .promotion-col-actions,
+.voucher-master-detail.with-detail .voucher-col-promotion,
+.voucher-master-detail.with-detail .voucher-col-discount,
+.voucher-master-detail.with-detail .voucher-col-minimum,
+.voucher-master-detail.with-detail .voucher-col-quantity,
+.voucher-master-detail.with-detail .voucher-col-period,
+.voucher-master-detail.with-detail .voucher-col-actions {
+    display: none;
+}
+
+.promotion-code-link,
+.voucher-code-link {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.promotion-code-link:hover strong,
+.promotion-code-link[aria-pressed="true"] strong,
+.voucher-code-link:hover strong,
+.voucher-code-link[aria-pressed="true"] strong {
+    color: #ff3155;
+}
+
+.promotion-code-link small,
+.voucher-code-link small {
+    display: block;
+    margin-top: 5px;
+    color: #8ea2c1;
+}
+
+.promotion-detail-panel,
+.voucher-detail-panel {
+    padding: 24px;
+    border: 1px solid #28364a;
+    border-radius: 16px;
+    background: #111923;
+}
+
+.promotion-detail-heading,
+.voucher-detail-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.promotion-detail-heading h2,
+.voucher-detail-heading h2 {
+    margin: 8px 0 4px;
+    font-size: 22px;
+}
+
+.promotion-detail-heading small,
+.voucher-detail-heading small {
+    color: #91a0b7;
+}
+
+.promotion-detail-fields,
+.voucher-detail-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 22px 0;
+}
+
+.promotion-detail-fields div,
+.voucher-detail-fields div {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #253245;
+    border-radius: 10px;
+    background: #0c131d;
+}
+
+.promotion-detail-fields dt,
+.voucher-detail-fields dt {
+    margin-bottom: 7px;
+    color: #91a0b7;
+    font-size: 12px;
+}
+
+.promotion-detail-fields dd,
+.voucher-detail-fields dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.promotion-detail-fields .promotion-detail-description,
+.voucher-detail-fields .voucher-detail-period {
+    grid-column: 1 / -1;
+}
+
+.promotion-detail-actions,
+.voucher-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 1100px) {
+    .promotion-master-detail.with-detail,
+    .voucher-master-detail.with-detail {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .promotion-master-detail.with-detail .promotion-col-period,
+    .promotion-master-detail.with-detail .promotion-col-status,
+    .voucher-master-detail.with-detail .voucher-col-promotion,
+    .voucher-master-detail.with-detail .voucher-col-minimum,
+    .voucher-master-detail.with-detail .voucher-col-quantity {
+        display: table-cell;
+    }
+}
+
+@media (max-width: 600px) {
+    .promotion-detail-panel,
+    .voucher-detail-panel {
+        padding: 18px;
+    }
+
+    .promotion-detail-fields,
+    .voucher-detail-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .promotion-detail-fields .promotion-detail-description,
+    .voucher-detail-fields .voucher-detail-period {
+        grid-column: auto;
+    }
+}

@@ -1,0 +1,36 @@
+.order-master-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.order-list-panel { min-width: 0; }
+.order-master-detail.with-detail { grid-template-columns: minmax(0, 0.9fr) minmax(340px, 1.1fr); }
+.order-master-detail.with-detail .order-col-created,
+.order-master-detail.with-detail .order-col-lines,
+.order-master-detail.with-detail .order-col-warehouse,
+.order-master-detail.with-detail .order-col-total,
+.order-master-detail.with-detail .order-col-invoice,
+.order-master-detail.with-detail .order-col-status,
+.order-master-detail.with-detail .order-col-actions { display: none; }
+.order-code-link { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.order-code-link:hover, .order-code-link[aria-pressed="true"] { color: #ff3155; }
+.order-detail-panel { min-width: 0; padding: 24px; border: 1px solid #28364a; border-radius: 16px; background: #111923; }
+.order-detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.order-detail-heading h2 { margin: 8px 0 4px; font-size: 22px; }
+.order-detail-heading small { color: #91a0b7; }
+.order-detail-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 22px 0; }
+.order-detail-fields div { min-width: 0; padding: 14px; border: 1px solid #253245; border-radius: 10px; background: #0c131d; }
+.order-detail-fields dt { margin-bottom: 7px; color: #91a0b7; font-size: 12px; }
+.order-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
+.order-detail-fields .order-detail-address, .order-detail-fields .order-detail-lines { grid-column: 1 / -1; }
+.order-detail-lines dd { display: grid; gap: 8px; }
+.order-detail-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+.order-detail-actions label { grid-column: 1 / -1; color: #91a0b7; font-size: 12px; }
+.order-detail-actions select { min-width: 0; }
+@media (max-width: 1100px) {
+    .order-master-detail.with-detail { grid-template-columns: minmax(0, 1fr); }
+    .order-master-detail.with-detail .order-col-created,
+    .order-master-detail.with-detail .order-col-total { display: table-cell; }
+}
+@media (max-width: 600px) {
+    .order-detail-panel { padding: 18px; }
+    .order-detail-fields { grid-template-columns: 1fr; }
+    .order-detail-fields .order-detail-address, .order-detail-fields .order-detail-lines { grid-column: auto; }
+    .order-detail-actions { grid-template-columns: 1fr; }
+}

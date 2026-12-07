@@ -35,35 +35,85 @@ else
         <div class="admin-list-heading">
             <div><h2>Chương trình khuyến mại</h2><p class="customer-help">@promotions.Count chương trình</p></div>
         </div>
-        <BangDuLieu TItem="KhuyenMaiDTO" Items="promotions" Label="Danh sách khuyến mại" ColumnCount="7" EmptyText="Chưa có chương trình khuyến mại.">
-            <Header><th scope="col">Mã / tên</th><th scope="col">Mức giảm</th><th scope="col">Thời gian</th><th scope="col">Trạng thái</th><th scope="col">Sản phẩm</th><th scope="col">Voucher</th><th scope="col">Thao tác</th></Header>
-            <RowTemplate Context="row">
-                <td><strong>@row.Code</strong><small>@row.Name</small></td>
-                <td>@row.DiscountValue (@row.DiscountForm)</td>
-                <td>@row.StartsAt.ToString("yyyy-MM-dd") — @row.EndsAt.ToString("yyyy-MM-dd")</td>
-                <td><span class="status @(row.IsActive ? "" : "warning")">@(row.IsActive ? "Hoạt động" : "Tạm dừng")</span></td>
-                <td>@row.ProductCount</td>
-                <td>@row.VoucherCount</td>
-                <td><button type="button" class="secondary" @onclick="() => SuaKhuyenMai(row)">Sửa</button></td>
-            </RowTemplate>
-        </BangDuLieu>
+        <div class="promotion-master-detail @(detailPromotion is null ? "" : "with-detail")">
+            <div class="promotion-list-panel">
+                <BangDuLieu TItem="KhuyenMaiDTO" Items="promotions" Label="Danh sách khuyến mại" ColumnCount="7" EmptyText="Chưa có chương trình khuyến mại.">
+                    <Header><th scope="col" class="promotion-col-name">Mã / tên</th><th scope="col" class="promotion-col-discount">Mức giảm</th><th scope="col" class="promotion-col-period">Thời gian</th><th scope="col" class="promotion-col-status">Trạng thái</th><th scope="col" class="promotion-col-products">Sản phẩm</th><th scope="col" class="promotion-col-vouchers">Voucher</th><th scope="col" class="promotion-col-actions">Thao tác</th></Header>
+                    <RowTemplate Context="row">
+                        <td class="promotion-col-name"><button type="button" class="promotion-code-link" aria-pressed="@(detailPromotion?.Code == row.Code)" @onclick="() => XemChiTietKhuyenMai(row)"><strong>@row.Code</strong><small>@row.Name</small></button></td>
+                        <td class="promotion-col-discount">@row.DiscountValue (@row.DiscountForm)</td>
+                        <td class="promotion-col-period">@row.StartsAt.ToString("yyyy-MM-dd") — @row.EndsAt.ToString("yyyy-MM-dd")</td>
+                        <td class="promotion-col-status"><span class="status @(row.IsActive ? "" : "warning")">@(row.IsActive ? "Hoạt động" : "Tạm dừng")</span></td>
+                        <td class="promotion-col-products">@row.ProductCount</td>
+                        <td class="promotion-col-vouchers">@row.VoucherCount</td>
+                        <td class="promotion-col-actions"><button type="button" class="secondary" @onclick="() => SuaKhuyenMai(row)">Sửa</button></td>
+                    </RowTemplate>
+                </BangDuLieu>
+            </div>
+            @if (DetailedPromotion is { } promotionDetail)
+            {
+                <aside class="promotion-detail-panel" aria-label="Chi tiết chương trình khuyến mại">
+                    <div class="promotion-detail-heading">
+                        <div><span class="eyebrow red">CHI TIẾT KHUYẾN MẠI</span><h2>@promotionDetail.Name</h2><small>@promotionDetail.Code</small></div>
+                        <button type="button" class="secondary" aria-label="Đóng chi tiết khuyến mại" @onclick="() => detailPromotion = null">Đóng</button>
+                    </div>
+                    <span class="status @(promotionDetail.IsActive ? "" : "warning")">@(promotionDetail.IsActive ? "Hoạt động" : "Tạm dừng")</span>
+                    <dl class="promotion-detail-fields">
+                        <div><dt>Loại chương trình</dt><dd>@promotionDetail.Type</dd></div>
+                        <div><dt>Mức giảm</dt><dd>@promotionDetail.DiscountValue (@promotionDetail.DiscountForm)</dd></div>
+                        <div><dt>Đơn tối thiểu</dt><dd>@DinhDangTienTe.DinhDang(promotionDetail.MinimumOrderValue)</dd></div>
+                        <div><dt>Thời gian áp dụng</dt><dd>@promotionDetail.StartsAt.ToString("yyyy-MM-dd") — @promotionDetail.EndsAt.ToString("yyyy-MM-dd")</dd></div>
+                        <div><dt>Sản phẩm áp dụng</dt><dd>@promotionDetail.ProductCount</dd></div>
+                        <div><dt>Số voucher</dt><dd>@promotionDetail.VoucherCount</dd></div>
+                        <div class="promotion-detail-description"><dt>Mô tả</dt><dd>@(string.IsNullOrWhiteSpace(promotionDetail.Description) ? "Chưa có mô tả." : promotionDetail.Description)</dd></div>
+                    </dl>
+                    <div class="promotion-detail-actions">
+                        <button type="button" class="secondary" @onclick="() => SuaKhuyenMai(promotionDetail)">Sửa chương trình</button>
+                    </div>
+                </aside>
+            }
+        </div>
     </section>
     <section class="panel promotion-list-panel">
         <div class="admin-list-heading">
             <div><h2>Danh sách voucher</h2><p class="customer-help">@vouchers.Count voucher</p></div>
         </div>
-        <BangDuLieu TItem="MaGiamGiaDTO" Items="vouchers" Label="Danh sách voucher" ColumnCount="7" EmptyText="Chưa có voucher.">
-            <Header><th scope="col">Mã / áp dụng</th><th scope="col">Chương trình</th><th scope="col">Mức giảm</th><th scope="col">Tối thiểu</th><th scope="col">Đã dùng / số lượng</th><th scope="col">Thời gian</th><th scope="col">Thao tác</th></Header>
-            <RowTemplate Context="row">
-                <td><strong>@row.Code</strong><small>@row.VoucherCode</small></td>
-                <td>@row.PromotionCode — @row.PromotionName</td>
-                <td>@(row.PercentOff > 0 ? $"{row.PercentOff}%" : DinhDangTienTe.DinhDang(row.AmountOff))</td>
-                <td>@DinhDangTienTe.DinhDang(row.MinimumOrderValue)</td>
-                <td>@row.Used / @row.Quantity</td>
-                <td>@row.StartsAt.ToString("yyyy-MM-dd") — @row.EndsAt.ToString("yyyy-MM-dd")</td>
-                <td><button type="button" class="secondary" @onclick="() => SuaMaGiamGia(row)">Sửa</button></td>
-            </RowTemplate>
-        </BangDuLieu>
+        <div class="voucher-master-detail @(detailVoucher is null ? "" : "with-detail")">
+            <div class="voucher-list-panel">
+                <BangDuLieu TItem="MaGiamGiaDTO" Items="vouchers" Label="Danh sách voucher" ColumnCount="7" EmptyText="Chưa có voucher.">
+                    <Header><th scope="col" class="voucher-col-code">Mã / áp dụng</th><th scope="col" class="voucher-col-promotion">Chương trình</th><th scope="col" class="voucher-col-discount">Mức giảm</th><th scope="col" class="voucher-col-minimum">Tối thiểu</th><th scope="col" class="voucher-col-quantity">Đã dùng / số lượng</th><th scope="col" class="voucher-col-period">Thời gian</th><th scope="col" class="voucher-col-actions">Thao tác</th></Header>
+                    <RowTemplate Context="row">
+                        <td class="voucher-col-code"><button type="button" class="voucher-code-link" aria-pressed="@(detailVoucher?.Code == row.Code)" @onclick="() => XemChiTietVoucher(row)"><strong>@row.Code</strong><small>@row.VoucherCode</small></button></td>
+                        <td class="voucher-col-promotion">@row.PromotionCode — @row.PromotionName</td>
+                        <td class="voucher-col-discount">@(row.PercentOff > 0 ? $"{row.PercentOff}%" : DinhDangTienTe.DinhDang(row.AmountOff))</td>
+                        <td class="voucher-col-minimum">@DinhDangTienTe.DinhDang(row.MinimumOrderValue)</td>
+                        <td class="voucher-col-quantity">@row.Used / @row.Quantity</td>
+                        <td class="voucher-col-period">@row.StartsAt.ToString("yyyy-MM-dd") — @row.EndsAt.ToString("yyyy-MM-dd")</td>
+                        <td class="voucher-col-actions"><button type="button" class="secondary" @onclick="() => SuaMaGiamGia(row)">Sửa</button></td>
+                    </RowTemplate>
+                </BangDuLieu>
+            </div>
+            @if (DetailedVoucher is { } voucherDetail)
+            {
+                <aside class="voucher-detail-panel" aria-label="Chi tiết voucher">
+                    <div class="voucher-detail-heading">
+                        <div><span class="eyebrow red">CHI TIẾT VOUCHER</span><h2>@voucherDetail.VoucherCode</h2><small>@voucherDetail.Code</small></div>
+                        <button type="button" class="secondary" aria-label="Đóng chi tiết voucher" @onclick="() => detailVoucher = null">Đóng</button>
+                    </div>
+                    <span class="status @(voucherDetail.IsActive ? "" : "warning")">@(voucherDetail.IsActive ? "Hoạt động" : "Tạm dừng")</span>
+                    <dl class="voucher-detail-fields">
+                        <div><dt>Chương trình</dt><dd>@voucherDetail.PromotionName (@voucherDetail.PromotionCode)</dd></div>
+                        <div><dt>Mức giảm</dt><dd>@(voucherDetail.PercentOff > 0 ? $"{voucherDetail.PercentOff}%" : DinhDangTienTe.DinhDang(voucherDetail.AmountOff))</dd></div>
+                        <div><dt>Đơn tối thiểu</dt><dd>@DinhDangTienTe.DinhDang(voucherDetail.MinimumOrderValue)</dd></div>
+                        <div><dt>Đã sử dụng</dt><dd>@voucherDetail.Used / @voucherDetail.Quantity</dd></div>
+                        <div class="voucher-detail-period"><dt>Thời gian áp dụng</dt><dd>@voucherDetail.StartsAt.ToString("yyyy-MM-dd") — @voucherDetail.EndsAt.ToString("yyyy-MM-dd")</dd></div>
+                    </dl>
+                    <div class="voucher-detail-actions">
+                        <button type="button" class="secondary" @onclick="() => SuaMaGiamGia(voucherDetail)">Sửa voucher</button>
+                    </div>
+                </aside>
+            }
+        </div>
     </section>
 }
 
@@ -118,6 +168,10 @@ else
     private static readonly System.Globalization.CultureInfo InvariantCulture = System.Globalization.CultureInfo.InvariantCulture;
     private IReadOnlyList<KhuyenMaiDTO> promotions = [];
     private IReadOnlyList<MaGiamGiaDTO> vouchers = [];
+    private KhuyenMaiDTO? detailPromotion;
+    private MaGiamGiaDTO? detailVoucher;
+    private KhuyenMaiDTO? DetailedPromotion => detailPromotion is null ? null : promotions.FirstOrDefault(row => row.Code == detailPromotion.Code) ?? detailPromotion;
+    private MaGiamGiaDTO? DetailedVoucher => detailVoucher is null ? null : vouchers.FirstOrDefault(row => row.Code == detailVoucher.Code) ?? detailVoucher;
     private DuLieuKhuyenMai promotion = new();
     private DuLieuMaGiamGia voucher = new();
     private bool editingPromotion, editingVoucher, promotionDialogOpen, voucherDialogOpen, failed, loading = true, loaded;
@@ -125,6 +179,18 @@ else
     private string promotionFormError = "", voucherFormError = "";
 
     protected override void OnInitialized() => TaiDuLieu();
+    private void XemChiTietKhuyenMai(KhuyenMaiDTO row)
+    {
+        detailPromotion = row;
+        detailVoucher = null;
+    }
+
+    private void XemChiTietVoucher(MaGiamGiaDTO row)
+    {
+        detailVoucher = row;
+        detailPromotion = null;
+    }
+
     private void TaiDuLieu()
     {
         loading = true;

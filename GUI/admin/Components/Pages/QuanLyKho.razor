@@ -103,25 +103,46 @@ else if (!loaded)
     <div class="admin-list-heading">
         <div><h2>Lịch sử phiếu nhập</h2><p class="customer-help">@receivings.Count phiếu nhập</p></div>
     </div>
-    <BangDuLieu TItem="PhieuNhapDTO" Items="receivings" Label="Lịch sử phiếu nhập" ColumnCount="7" EmptyText="Chưa có phiếu nhập.">
-        <Header><th scope="col">Mã phiếu</th><th scope="col">Nhà cung cấp</th><th scope="col">Kho</th><th scope="col">Ngày nhập</th><th scope="col">Số dòng</th><th scope="col">Tổng tiền</th><th scope="col">Mã NCC</th></Header>
-        <RowTemplate Context="record"><td><button type="button" class="inventory-receipt-link" @onclick="() => XemPhieuNhap(record.Code)"><strong>@record.Code</strong><small>Xem chi tiết ↗</small></button></td><td>@record.SupplierName</td><td>@record.WarehouseName (@record.WarehouseCode)</td><td>@record.ReceivedAt.ToString("yyyy-MM-dd HH:mm")</td><td>@record.LineCount</td><td>@DinhDangTienTe.DinhDang(record.Total)</td><td>@record.SupplierCode</td></RowTemplate>
-    </BangDuLieu>
+    <div class="receipt-master-detail @(SelectedReceipt is null ? "" : "with-detail")">
+        <div class="receipt-list-panel">
+            <BangDuLieu TItem="PhieuNhapDTO" Items="receivings" Label="Lịch sử phiếu nhập" ColumnCount="7" EmptyText="Chưa có phiếu nhập.">
+                <Header><th scope="col" class="receipt-col-code">Mã phiếu</th><th scope="col" class="receipt-col-supplier">Nhà cung cấp</th><th scope="col" class="receipt-col-warehouse">Kho</th><th scope="col" class="receipt-col-date">Ngày nhập</th><th scope="col" class="receipt-col-count">Số dòng</th><th scope="col" class="receipt-col-total">Tổng tiền</th><th scope="col" class="receipt-col-supplier-code">Mã NCC</th></Header>
+                <RowTemplate Context="record">
+                    <td class="receipt-col-code"><button type="button" class="receipt-code-link" aria-pressed="@(SelectedReceipt?.Code == record.Code)" @onclick="() => XemPhieuNhap(record.Code)"><strong>@record.Code</strong><small>Xem chi tiết ↗</small></button></td>
+                    <td class="receipt-col-supplier">@record.SupplierName</td>
+                    <td class="receipt-col-warehouse">@record.WarehouseName (@record.WarehouseCode)</td>
+                    <td class="receipt-col-date">@record.ReceivedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td class="receipt-col-count">@record.LineCount</td>
+                    <td class="receipt-col-total">@DinhDangTienTe.DinhDang(record.Total)</td>
+                    <td class="receipt-col-supplier-code">@record.SupplierCode</td>
+                </RowTemplate>
+            </BangDuLieu>
+        </div>
+        @if (SelectedReceipt is { } detail)
+        {
+            <aside class="receipt-detail-panel" aria-label="Chi tiết phiếu nhập">
+                <div class="receipt-detail-heading">
+                    <div><span class="eyebrow red">CHI TIẾT PHIẾU NHẬP</span><h2>Phiếu @detail.Code</h2><small>@detail.ReceivedAt.ToString("yyyy-MM-dd HH:mm")</small></div>
+                    <button type="button" class="secondary receipt-detail-close" aria-label="Đóng chi tiết phiếu nhập" @onclick="DongChiTietPhieuNhap">Đóng</button>
+                </div>
+                <dl class="receipt-detail-fields">
+                    <div><dt>Nhà cung cấp</dt><dd>@detail.SupplierName <small>(@detail.SupplierCode)</small></dd></div>
+                    <div><dt>Kho nhập</dt><dd>@detail.WarehouseName <small>(@detail.WarehouseCode)</small></dd></div>
+                    <div><dt>Số dòng</dt><dd>@detail.LineCount</dd></div>
+                    <div><dt>Tổng tiền</dt><dd>@DinhDangTienTe.DinhDang(detail.Total)</dd></div>
+                </dl>
+                <div class="receipt-detail-lines">
+                    <h3>Sản phẩm trong phiếu</h3>
+                    <BangDuLieu TItem="ChiTietPhieuNhapDTO" Items="receiptDetails" Label="Chi tiết phiếu nhập" ColumnCount="4" EmptyText="Phiếu chưa có chi tiết.">
+                        <Header><th scope="col">Sản phẩm</th><th scope="col">Số lượng</th><th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></Header>
+                        <RowTemplate Context="line"><td><strong>@line.ProductName</strong><small>@line.ProductCode</small></td><td>@line.Quantity</td><td>@DinhDangTienTe.DinhDang(line.UnitCost)</td><td>@DinhDangTienTe.DinhDang(line.Total)</td></RowTemplate>
+                    </BangDuLieu>
+                </div>
+            </aside>
+        }
+    </div>
 </section>
 
-@if (!string.IsNullOrEmpty(selectedReceipt))
-{
-    <HopThoai Label="Chi tiết phiếu nhập" CssClass="customer-modal" OnClose="DongChiTietPhieuNhap">
-    <div class="section-heading">
-        <div><span class="eyebrow red">CHI TIẾT PHIẾU NHẬP</span><h2>Phiếu @selectedReceipt</h2></div>
-        <button type="button" class="secondary" @onclick="DongChiTietPhieuNhap">Đóng</button>
-    </div>
-    <BangDuLieu TItem="ChiTietPhieuNhapDTO" Items="receiptDetails" Label="Chi tiết phiếu nhập" ColumnCount="4" EmptyText="Phiếu chưa có chi tiết.">
-        <Header><th scope="col">Sản phẩm</th><th scope="col">Số lượng</th><th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></Header>
-        <RowTemplate Context="line"><td>@line.ProductCode — @line.ProductName</td><td>@line.Quantity</td><td>@DinhDangTienTe.DinhDang(line.UnitCost)</td><td>@DinhDangTienTe.DinhDang(line.Total)</td></RowTemplate>
-    </BangDuLieu>
-    </HopThoai>
-}
 }
 
 @code {
@@ -132,6 +153,7 @@ else if (!loaded)
     private IReadOnlyList<ChiTietPhieuNhapDTO> receiptDetails = [];
     private IReadOnlyList<TonKhoDTO> stockRows = [];
     private string selectedReceipt = "";
+    private PhieuNhapDTO? SelectedReceipt => string.IsNullOrEmpty(selectedReceipt) ? null : receivings.FirstOrDefault(item => item.Code == selectedReceipt);
     private DuLieuPhieuNhap receiving = new() { WarehouseCode = KhoBUS.MaKhoChung, Lines = [new DuLieuDongNhap()] };
     private bool failed, loading = true, loaded;
     private string message = "", loadError = "";
@@ -177,7 +199,11 @@ else if (!loaded)
         catch (Exception ex) { Logger.LogError(ex, "Failed to load receiving details."); message = "Không thể tải chi tiết phiếu nhập. Vui lòng thử lại."; failed = true; selectedReceipt = ""; }
     }
 
-    private void DongChiTietPhieuNhap() => selectedReceipt = "";
+    private void DongChiTietPhieuNhap()
+    {
+        selectedReceipt = "";
+        receiptDetails = [];
+    }
 
     private void ThemDong()
     {

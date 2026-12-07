@@ -1,0 +1,25 @@
+.employee-master-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.employee-list-panel { min-width: 0; }
+.employee-master-detail.with-detail { grid-template-columns: minmax(0, 0.9fr) minmax(340px, 1.1fr); }
+.employee-master-detail.with-detail .employee-col-position,
+.employee-master-detail.with-detail .employee-col-phone,
+.employee-master-detail.with-detail .employee-col-actions { display: none; }
+.employee-code-link { padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.employee-code-link:hover, .employee-code-link[aria-pressed="true"] { color: #ff3155; }
+.employee-detail-panel { min-width: 0; padding: 24px; border: 1px solid #28364a; border-radius: 16px; background: #111923; }
+.employee-detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.employee-detail-heading h2 { margin: 8px 0 4px; font-size: 22px; }
+.employee-detail-heading small { color: #91a0b7; }
+.employee-detail-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 22px 0; }
+.employee-detail-fields div { min-width: 0; padding: 14px; border: 1px solid #253245; border-radius: 10px; background: #0c131d; }
+.employee-detail-fields dt { margin-bottom: 7px; color: #91a0b7; font-size: 12px; }
+.employee-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
+.employee-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1100px) {
+    .employee-master-detail.with-detail { grid-template-columns: minmax(0, 1fr); }
+    .employee-master-detail.with-detail .employee-col-position { display: table-cell; }
+}
+@media (max-width: 600px) {
+    .employee-detail-panel { padding: 18px; }
+    .employee-detail-fields { grid-template-columns: 1fr; }
+}

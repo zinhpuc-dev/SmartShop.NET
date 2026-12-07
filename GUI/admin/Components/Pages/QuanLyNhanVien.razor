@@ -38,26 +38,42 @@
         <button type="button" class="text-button" @onclick='() => query = ""'>Xóa tìm kiếm</button>
     </div>
     <TimKiemNangCao Fields="TimKiemDanhMucNangCao.TruongNhanVien" OnApply="ApDungTimKiemNangCao" Error="@filterError" AppliedFilter="advancedFilter" />
-    <OChonNhanVien @bind-Value="selectedLookup" />
-    @if (selectedLookup is not null)
-    {
-        <button type="button" class="text-button" @onclick="() => profile = selectedLookup">Xem hồ sơ đã chọn ↗</button>
-    }
     <p class="customer-help">Có thể cuộn ngang bảng trên điện thoại.</p>
-    <BangDuLieu TItem="NhanVienDTO" Items="Rows" Label="Danh sách nhân viên" ColumnCount="5" EmptyText="Không tìm thấy nhân viên phù hợp.">
-        <Header><th scope="col">Mã</th><th scope="col">Nhân viên</th><th scope="col">Chức vụ</th><th scope="col">Điện thoại</th><th scope="col">Thao tác</th></Header>
-        <RowTemplate Context="employee">
-            <td>@employee.Code</td>
-            <td><strong>@employee.Name</strong><small>@employee.Email</small></td>
-            <td>@employee.Position</td>
-            <td>@employee.Phone</td>
-            <td><div class="customer-row-actions">
-                <button type="button" class="text-button" aria-label="Xem hồ sơ @employee.Code" @onclick="() => profile = employee">Hồ sơ</button>
-                <button type="button" class="text-button" aria-label="Sửa @employee.Code" @onclick="() => MoFormSua(employee)">Sửa</button>
-                <button type="button" class="text-button customer-danger" aria-label="Xóa @employee.Code" @onclick="() => deleting = employee">Xóa</button>
-            </div></td>
-        </RowTemplate>
-    </BangDuLieu>
+    <div class="employee-master-detail @(detailEmployee is null ? "" : "with-detail")">
+        <div class="employee-list-panel">
+            <BangDuLieu TItem="NhanVienDTO" Items="Rows" Label="Danh sách nhân viên" ColumnCount="5" EmptyText="Không tìm thấy nhân viên phù hợp.">
+                <Header><th scope="col" class="employee-col-code">Mã</th><th scope="col" class="employee-col-name">Nhân viên</th><th scope="col" class="employee-col-position">Chức vụ</th><th scope="col" class="employee-col-phone">Điện thoại</th><th scope="col" class="employee-col-actions">Thao tác</th></Header>
+                <RowTemplate Context="employee">
+                    <td class="employee-col-code"><button type="button" class="employee-code-link" aria-pressed="@(detailEmployee?.Code == employee.Code)" @onclick="() => XemChiTiet(employee)">@employee.Code</button></td>
+                    <td class="employee-col-name"><strong>@employee.Name</strong><small>@employee.Email</small></td>
+                    <td class="employee-col-position">@employee.Position</td>
+                    <td class="employee-col-phone">@employee.Phone</td>
+                    <td class="employee-col-actions"><div class="customer-row-actions">
+                        <button type="button" class="text-button" aria-label="Sửa @employee.Code" @onclick="() => MoFormSua(employee)">Sửa</button>
+                        <button type="button" class="text-button customer-danger" aria-label="Xóa @employee.Code" @onclick="() => deleting = employee">Xóa</button>
+                    </div></td>
+                </RowTemplate>
+            </BangDuLieu>
+        </div>
+        @if (DetailedEmployee is { } detail)
+        {
+            <aside class="employee-detail-panel" aria-label="Thông tin nhân viên">
+                <div class="employee-detail-heading">
+                    <div><span class="eyebrow red">THÔNG TIN NHÂN VIÊN</span><h2>@detail.Name</h2><small>@detail.Code</small></div>
+                    <button type="button" class="secondary" aria-label="Đóng thông tin nhân viên" @onclick="() => detailEmployee = null">Đóng</button>
+                </div>
+                <dl class="employee-detail-fields">
+                    <div><dt>Chức vụ</dt><dd>@detail.Position</dd></div>
+                    <div><dt>Điện thoại</dt><dd>@(string.IsNullOrWhiteSpace(detail.Phone) ? "Chưa cập nhật" : detail.Phone)</dd></div>
+                    <div><dt>Email</dt><dd>@(string.IsNullOrWhiteSpace(detail.Email) ? "Chưa cập nhật" : detail.Email)</dd></div>
+                </dl>
+                <div class="employee-detail-actions">
+                    <button type="button" class="secondary" @onclick="() => MoFormSua(detail)">Sửa</button>
+                    <button type="button" class="secondary customer-danger" @onclick="() => deleting = detail">Xóa</button>
+                </div>
+            </aside>
+        }
+    </div>
     }
 </section>
 
@@ -66,13 +82,6 @@
     <HopThoai Label="@(editingCode is null ? "Thêm nhân viên" : "Sửa nhân viên")" CssClass="customer-editor-modal" CloseOnBackdrop="false" OnClose="DongForm">
         <h2>@(editingCode is null ? "Thêm nhân viên" : "Sửa nhân viên")</h2>
         <FormNhanVien Model="draft" IsEditing="@(editingCode is not null)" Error="@formError" OnSave="Luu" OnCancel="DongForm" />
-    </HopThoai>
-}
-@if (profile is not null)
-{
-    <HopThoai Label="Hồ sơ nhân viên" CssClass="customer-editor-modal" OnClose="() => profile = null">
-        <h2>Hồ sơ nhân viên</h2>
-        <HoSoNhanVien Value="profile" />
     </HopThoai>
 }
 @if (deleting is not null)
@@ -105,8 +114,9 @@
     private bool editorOpen, failed, loading = true;
     private string? editingCode;
     private DuLieuNhanVien draft = new();
-    private NhanVienDTO? profile, deleting, selectedLookup;
+    private NhanVienDTO? detailEmployee, deleting;
     private IReadOnlyList<NhanVienDTO> Rows => string.IsNullOrEmpty(loadError) ? NhanVienBUS.TimKiem(query, advancedFilter) : Array.Empty<NhanVienDTO>();
+    private NhanVienDTO? DetailedEmployee => detailEmployee is null ? null : Rows.FirstOrDefault(employee => employee.Code == detailEmployee.Code) ?? detailEmployee;
 
     protected override void OnInitialized() => TaiDanhSach();
 
@@ -136,6 +146,7 @@
         formError = "";
         editorOpen = true;
     }
+    private void XemChiTiet(NhanVienDTO employee) => detailEmployee = employee;
     private void MoFormSua(NhanVienDTO employee)
     {
         editingCode = employee.Code;
@@ -153,7 +164,6 @@
                 saved = NhanVienBUS.Them(draft);
             else
                 saved = NhanVienBUS.Sua(editingCode, draft);
-            if (selectedLookup?.Code == saved.Code) selectedLookup = saved;
             DongForm();
             query = "";
             ThongBao($"Đã {(editingCode is null ? "thêm" : "cập nhật")} nhân viên {saved.Code}.");
@@ -169,7 +179,7 @@
         {
             var code = deleting.Code;
             NhanVienBUS.Xoa(deleting.Code);
-            if (selectedLookup?.Code == deleting.Code) selectedLookup = null;
+            if (detailEmployee?.Code == deleting.Code) detailEmployee = null;
             deleting = null;
             ThongBao($"Đã xóa nhân viên {code}.");
         }

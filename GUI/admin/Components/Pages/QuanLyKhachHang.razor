@@ -38,26 +38,42 @@
         <button type="button" class="text-button" @onclick='() => query = ""'>Xóa tìm kiếm</button>
     </div>
     <TimKiemNangCao Fields="TimKiemDanhMucNangCao.TruongKhachHang" OnApply="ApDungTimKiemNangCao" Error="@filterError" AppliedFilter="advancedFilter" />
-    <OChonKhachHang @bind-Value="selectedLookup" />
-    @if (selectedLookup is not null)
-    {
-        <button type="button" class="text-button" @onclick="() => profile = selectedLookup">Xem hồ sơ đã chọn ↗</button>
-    }
     <p class="customer-help">Có thể cuộn ngang bảng trên điện thoại.</p>
-    <BangDuLieu TItem="KhachHangDTO" Items="Rows" Label="Danh sách khách hàng" ColumnCount="5" EmptyText="Không tìm thấy khách hàng phù hợp.">
-        <Header><th scope="col">Mã</th><th scope="col">Khách hàng</th><th scope="col">Điện thoại</th><th scope="col">Địa chỉ</th><th scope="col">Thao tác</th></Header>
-        <RowTemplate Context="customer">
-            <td>@customer.Code</td>
-            <td><strong>@customer.Name</strong><small>@customer.Email</small></td>
-            <td>@customer.Phone</td>
-            <td>@customer.Address</td>
-            <td><div class="customer-row-actions">
-                <button type="button" class="text-button" aria-label="Xem hồ sơ @customer.Code" @onclick="() => profile = customer">Hồ sơ</button>
-                <button type="button" class="text-button" aria-label="Sửa @customer.Code" @onclick="() => MoFormSua(customer)">Sửa</button>
-                <button type="button" class="text-button customer-danger" aria-label="Xóa @customer.Code" @onclick="() => deleting = customer">Xóa</button>
-            </div></td>
-        </RowTemplate>
-    </BangDuLieu>
+    <div class="customer-master-detail @(detailCustomer is null ? "" : "with-detail")">
+        <div class="customer-list-panel">
+            <BangDuLieu TItem="KhachHangDTO" Items="Rows" Label="Danh sách khách hàng" ColumnCount="5" EmptyText="Không tìm thấy khách hàng phù hợp.">
+                <Header><th scope="col" class="customer-col-code">Mã</th><th scope="col" class="customer-col-name">Khách hàng</th><th scope="col" class="customer-col-phone">Điện thoại</th><th scope="col" class="customer-col-address">Địa chỉ</th><th scope="col" class="customer-col-actions">Thao tác</th></Header>
+                <RowTemplate Context="customer">
+                    <td class="customer-col-code"><button type="button" class="customer-code-link" aria-pressed="@(detailCustomer?.Code == customer.Code)" @onclick="() => XemChiTiet(customer)">@customer.Code</button></td>
+                    <td class="customer-col-name"><strong>@customer.Name</strong><small>@customer.Email</small></td>
+                    <td class="customer-col-phone">@customer.Phone</td>
+                    <td class="customer-col-address">@customer.Address</td>
+                    <td class="customer-col-actions"><div class="customer-row-actions">
+                        <button type="button" class="text-button" aria-label="Sửa @customer.Code" @onclick="() => MoFormSua(customer)">Sửa</button>
+                        <button type="button" class="text-button customer-danger" aria-label="Xóa @customer.Code" @onclick="() => deleting = customer">Xóa</button>
+                    </div></td>
+                </RowTemplate>
+            </BangDuLieu>
+        </div>
+        @if (DetailedCustomer is { } detail)
+        {
+            <aside class="customer-detail-panel" aria-label="Thông tin khách hàng">
+                <div class="customer-detail-heading">
+                    <div><span class="eyebrow red">THÔNG TIN KHÁCH HÀNG</span><h2>@detail.Name</h2><small>@detail.Code</small></div>
+                    <button type="button" class="secondary" aria-label="Đóng thông tin khách hàng" @onclick="() => detailCustomer = null">Đóng</button>
+                </div>
+                <dl class="customer-detail-fields">
+                    <div><dt>Điện thoại</dt><dd>@detail.Phone</dd></div>
+                    <div><dt>Email</dt><dd>@(string.IsNullOrWhiteSpace(detail.Email) ? "Chưa có email" : detail.Email)</dd></div>
+                    <div class="customer-detail-address"><dt>Địa chỉ</dt><dd>@detail.Address</dd></div>
+                </dl>
+                <div class="customer-detail-actions">
+                    <button type="button" class="secondary" @onclick="() => MoFormSua(detail)">Sửa</button>
+                    <button type="button" class="secondary customer-danger" @onclick="() => deleting = detail">Xóa</button>
+                </div>
+            </aside>
+        }
+    </div>
     }
 </section>
 
@@ -66,13 +82,6 @@
     <HopThoai Label="@(editingCode is null ? "Thêm khách hàng" : "Sửa khách hàng")" CssClass="customer-editor-modal" CloseOnBackdrop="false" OnClose="DongForm">
         <h2>@(editingCode is null ? "Thêm khách hàng" : "Sửa khách hàng")</h2>
         <FormKhachHang Model="draft" IsEditing="@(editingCode is not null)" Error="@formError" OnSave="Luu" OnCancel="DongForm" />
-    </HopThoai>
-}
-@if (profile is not null)
-{
-    <HopThoai Label="Hồ sơ khách hàng" CssClass="customer-editor-modal" OnClose="() => profile = null">
-        <h2>Hồ sơ khách hàng</h2>
-        <HoSoKhachHang Value="profile" />
     </HopThoai>
 }
 @if (deleting is not null)
@@ -105,9 +114,10 @@
     private string? editingCode;
     private bool editorOpen, failed, loading = true;
     private DuLieuKhachHang draft = new();
-    private KhachHangDTO? profile, deleting, selectedLookup;
+    private KhachHangDTO? detailCustomer, deleting;
     private IReadOnlyList<KhachHangDTO> All => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem() : Array.Empty<KhachHangDTO>();
     private IReadOnlyList<KhachHangDTO> Rows => string.IsNullOrEmpty(loadError) ? KhachHangBUS.TimKiem(query, advancedFilter) : Array.Empty<KhachHangDTO>();
+    private KhachHangDTO? DetailedCustomer => detailCustomer is null ? null : All.FirstOrDefault(customer => customer.Code == detailCustomer.Code) ?? detailCustomer;
 
     protected override void OnInitialized() => TaiDanhSach();
 
@@ -137,6 +147,7 @@
         formError = "";
         editorOpen = true;
     }
+    private void XemChiTiet(KhachHangDTO customer) => detailCustomer = customer;
     private void MoFormSua(KhachHangDTO customer)
     {
         editingCode = customer.Code;
@@ -154,7 +165,6 @@
                 saved = KhachHangBUS.Them(draft);
             else
                 saved = KhachHangBUS.Sua(editingCode, draft);
-            if (selectedLookup?.Code == saved.Code) selectedLookup = saved;
             DongForm();
             query = "";
             ThongBao($"Đã {(editingCode is null ? "thêm" : "cập nhật")} khách hàng {saved.Code}.");
@@ -170,7 +180,7 @@
         {
             var code = deleting.Code;
             KhachHangBUS.Xoa(deleting.Code);
-            if (selectedLookup?.Code == deleting.Code) selectedLookup = null;
+            if (detailCustomer?.Code == deleting.Code) detailCustomer = null;
             deleting = null;
             ThongBao($"Đã xóa khách hàng {code}.");
         }

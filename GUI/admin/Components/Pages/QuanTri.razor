@@ -44,19 +44,46 @@
         {
         @if (!string.IsNullOrEmpty(warehouseError)) { <div class="customer-feedback error" role="alert">@warehouseError <button type="button" @onclick="TaiDonHang">Thử lại</button></div> }
         @if (!string.IsNullOrEmpty(orderActionError)) { <div class="customer-feedback error" role="alert">@orderActionError</div> }
-        <BangDuLieu TItem="DonHangQuanTriDTO" Items="FilteredOrders" Label="Danh sách đơn hàng" ColumnCount="8" EmptyText="Chưa có đơn hàng.">
-            <Header><th scope="col">Đơn hàng / khách hàng</th><th scope="col">Ngày tạo</th><th scope="col">Chi tiết</th><th scope="col">Kho xuất</th><th scope="col">Tổng tiền</th><th scope="col">Hóa đơn</th><th scope="col">Trạng thái</th><th scope="col">Lưu</th></Header>
-            <RowTemplate Context="order">
-                <td><strong>@order.Code</strong><small>@order.CustomerName (@order.CustomerCode)</small><small>@order.Address</small></td>
-                <td>@order.Created.ToString("yyyy-MM-dd HH:mm")</td>
-                <td>@foreach (var line in order.Lines){<small>@line.ProductName × @line.Quantity — @DinhDangTienTe.DinhDang(line.LineTotal)</small>}</td>
-                <td>@KhoDTO.TenKhoChung (@KhoDTO.MaKhoChung)</td>
-                <td>@DinhDangTienTe.DinhDang(order.Total)</td>
-                <td>@(string.IsNullOrWhiteSpace(order.InvoiceCode) ? "Chưa lập" : order.InvoiceCode)</td>
-                <td><select aria-label="Trạng thái @order.Code" @bind="statusSelection[order.Code]"><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select></td>
-                <td><button type="button" @onclick="() => LuuTrangThaiDonHang(order.Code)" disabled="@(!string.IsNullOrEmpty(warehouseError))">Lưu</button></td>
-            </RowTemplate>
-        </BangDuLieu>
+        <div class="order-master-detail @(detailOrder is null ? "" : "with-detail")">
+            <div class="order-list-panel">
+                <BangDuLieu TItem="DonHangQuanTriDTO" Items="FilteredOrders" Label="Danh sách đơn hàng" ColumnCount="8" EmptyText="Chưa có đơn hàng.">
+                    <Header><th scope="col" class="order-col-customer">Đơn hàng / khách hàng</th><th scope="col" class="order-col-created">Ngày tạo</th><th scope="col" class="order-col-lines">Chi tiết</th><th scope="col" class="order-col-warehouse">Kho xuất</th><th scope="col" class="order-col-total">Tổng tiền</th><th scope="col" class="order-col-invoice">Hóa đơn</th><th scope="col" class="order-col-status">Trạng thái</th><th scope="col" class="order-col-actions">Lưu</th></Header>
+                    <RowTemplate Context="order">
+                        <td class="order-col-customer"><button type="button" class="order-code-link" aria-pressed="@(detailOrder?.Code == order.Code)" @onclick="() => XemChiTietDonHang(order)"><strong>@order.Code</strong></button><small>@order.CustomerName (@order.CustomerCode)</small><small>@order.Address</small></td>
+                        <td class="order-col-created">@order.Created.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="order-col-lines">@foreach (var line in order.Lines){<small>@line.ProductName × @line.Quantity — @DinhDangTienTe.DinhDang(line.LineTotal)</small>}</td>
+                        <td class="order-col-warehouse">@KhoDTO.TenKhoChung (@KhoDTO.MaKhoChung)</td>
+                        <td class="order-col-total">@DinhDangTienTe.DinhDang(order.Total)</td>
+                        <td class="order-col-invoice">@(string.IsNullOrWhiteSpace(order.InvoiceCode) ? "Chưa lập" : order.InvoiceCode)</td>
+                        <td class="order-col-status"><select aria-label="Trạng thái @order.Code" @bind="statusSelection[order.Code]"><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select></td>
+                        <td class="order-col-actions"><button type="button" @onclick="() => LuuTrangThaiDonHang(order.Code)" disabled="@(!string.IsNullOrEmpty(warehouseError))">Lưu</button></td>
+                    </RowTemplate>
+                </BangDuLieu>
+            </div>
+            @if (DetailedOrder is { } detail)
+            {
+                <aside class="order-detail-panel" aria-label="Thông tin đơn hàng">
+                    <div class="order-detail-heading">
+                        <div><span class="eyebrow red">THÔNG TIN ĐƠN HÀNG</span><h2>@detail.Code</h2><small>@detail.CustomerName · @detail.CustomerCode</small></div>
+                        <button type="button" class="secondary" aria-label="Đóng thông tin đơn hàng" @onclick="() => detailOrder = null">Đóng</button>
+                    </div>
+                    <span class="status @(detail.Status is "Đã giao" or "Hoàn thành" ? "" : "warning")">@detail.Status</span>
+                    <dl class="order-detail-fields">
+                        <div><dt>Ngày tạo</dt><dd>@detail.Created.ToString("yyyy-MM-dd HH:mm")</dd></div>
+                        <div><dt>Kho xuất</dt><dd>@KhoDTO.TenKhoChung (@KhoDTO.MaKhoChung)</dd></div>
+                        <div class="order-detail-address"><dt>Địa chỉ giao hàng</dt><dd>@detail.Address</dd></div>
+                        <div><dt>Hóa đơn</dt><dd>@(string.IsNullOrWhiteSpace(detail.InvoiceCode) ? "Chưa lập" : detail.InvoiceCode)</dd></div>
+                        <div class="order-detail-lines"><dt>Sản phẩm</dt><dd>@foreach (var line in detail.Lines){<span>@line.ProductName (@line.ProductCode) × @line.Quantity — @DinhDangTienTe.DinhDang(line.LineTotal)</span>}</dd></div>
+                        <div><dt>Tổng tiền</dt><dd>@DinhDangTienTe.DinhDang(detail.Total)</dd></div>
+                    </dl>
+                    <div class="order-detail-actions">
+                        <label for="order-detail-status">Cập nhật trạng thái</label>
+                        <select id="order-detail-status" aria-label="Trạng thái @detail.Code" @bind="statusSelection[detail.Code]"><option>Chờ duyệt</option><option>Đang xử lý</option><option>Đã duyệt</option><option>Đã xác nhận</option><option>Đang giao</option><option>Đang giao hàng</option><option>Giao thất bại</option><option>Đã nhận hàng hoàn về</option><option>Hoàn thành</option><option>Đã giao</option><option>Đã hủy</option></select>
+                        <button type="button" class="secondary" @onclick="() => LuuTrangThaiDonHang(detail.Code)" disabled="@(!string.IsNullOrEmpty(warehouseError))">Lưu trạng thái</button>
+                    </div>
+                </aside>
+            }
+        </div>
         }
     }
     else if (page == "admin")
@@ -74,6 +101,8 @@
     private string Heading => page == "admin/orders" ? "Đơn hàng" : "Tổng quan cửa hàng";
     private string? loadedPage;
     private string orderSearch = "", orderFilter = "";
+    private DonHangQuanTriDTO? detailOrder;
+    private DonHangQuanTriDTO? DetailedOrder => detailOrder is null ? null : orders.FirstOrDefault(order => order.Code == detailOrder.Code) ?? detailOrder;
     private IEnumerable<DonHangQuanTriDTO> FilteredOrders => orders.Where(o => (string.IsNullOrEmpty(orderFilter) || o.Status == orderFilter)
         && (string.IsNullOrWhiteSpace(orderSearch) || o.Code.Contains(orderSearch.Trim(), StringComparison.OrdinalIgnoreCase)
             || o.CustomerName.Contains(orderSearch.Trim(), StringComparison.OrdinalIgnoreCase)));
@@ -168,6 +197,8 @@
         successMessage = text;
         toast = text;
     }
+
+    private void XemChiTietDonHang(DonHangQuanTriDTO order) => detailOrder = order;
 
     private void ApDungThoiGianThongKe(BoLocThoiGianThongKe boLoc)
     {
