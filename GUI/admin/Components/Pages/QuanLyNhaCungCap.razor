@@ -39,20 +39,53 @@
     </div>
     <TimKiemNangCao Fields="TimKiemDanhMucNangCao.TruongNhaCungCap" OnApply="ApDungTimKiemNangCao" Error="@filterError" AppliedFilter="advancedFilter" />
     <OChonNhaCungCap @bind-Value="selectedLookup" />
-    <p class="customer-help">Có thể cuộn ngang bảng trên điện thoại.</p>
-    <BangDuLieu TItem="NhaCungCapDTO" Items="Rows" Label="Danh sách nhà cung cấp" ColumnCount="5" EmptyText="Không tìm thấy nhà cung cấp phù hợp.">
-        <Header><th scope="col">Mã</th><th scope="col">Nhà cung cấp</th><th scope="col">Điện thoại</th><th scope="col">Địa chỉ</th><th scope="col">Thao tác</th></Header>
-        <RowTemplate Context="supplier">
-            <td>@supplier.Code</td>
-            <td><strong>@supplier.Name</strong><small>@supplier.Email</small></td>
-            <td>@supplier.Phone</td>
-            <td>@supplier.Address</td>
-            <td><div class="customer-row-actions">
-                <button type="button" class="text-button" aria-label="Sửa @supplier.Code" @onclick="() => MoFormSua(supplier)">Sửa</button>
-                <button type="button" class="text-button customer-danger" aria-label="Xóa @supplier.Code" @onclick="() => deleting = supplier">Xóa</button>
-            </div></td>
-        </RowTemplate>
-    </BangDuLieu>
+    @if (selectedLookup is not null)
+    {
+        <button type="button" class="text-button" @onclick="() => XemChiTiet(selectedLookup)">Xem nhà cung cấp đã chọn ↗</button>
+    }
+    <p class="customer-help">Bấm một dòng để xem chi tiết nhà cung cấp · Có thể cuộn ngang bảng trên điện thoại.</p>
+    <div class="supplier-master-detail @(DetailedSupplier is null ? "" : "with-detail")">
+        <div class="supplier-list-panel">
+            <BangDuLieu TItem="NhaCungCapDTO" Items="Rows" Label="Danh sách nhà cung cấp" ColumnCount="5" EmptyText="Không tìm thấy nhà cung cấp phù hợp." OnRowClick="XemChiTiet" IsRowActive="DongDangChon">
+                <Header>
+                    <th scope="col" class="supplier-col-code">Mã</th>
+                    <th scope="col" class="supplier-col-name">Nhà cung cấp</th>
+                    <th scope="col" class="supplier-col-phone">Điện thoại</th>
+                    <th scope="col" class="supplier-col-address">Địa chỉ</th>
+                    <th scope="col" class="supplier-col-actions">Thao tác</th>
+                </Header>
+                <RowTemplate Context="supplier">
+                    <td class="supplier-col-code">@supplier.Code</td>
+                    <td class="supplier-col-name"><strong>@supplier.Name</strong><small>@supplier.Email</small></td>
+                    <td class="supplier-col-phone">@supplier.Phone</td>
+                    <td class="supplier-col-address">@supplier.Address</td>
+                    <td class="supplier-col-actions"><div class="customer-row-actions">
+                        <button type="button" class="text-button" aria-label="Sửa @supplier.Code" @onclick="() => MoFormSua(supplier)" @onclick:stopPropagation>Sửa</button>
+                        <button type="button" class="text-button customer-danger" aria-label="Xóa @supplier.Code" @onclick="() => deleting = supplier" @onclick:stopPropagation>Xóa</button>
+                    </div></td>
+                </RowTemplate>
+            </BangDuLieu>
+        </div>
+        @if (DetailedSupplier is { } detail)
+        {
+            <aside class="supplier-detail-panel" aria-label="Chi tiết nhà cung cấp">
+                <div class="supplier-detail-heading">
+                    <div><span class="eyebrow red">CHI TIẾT NHÀ CUNG CẤP</span><h2>@detail.Name</h2><small>@detail.Code</small></div>
+                    <button type="button" class="secondary supplier-detail-close" aria-label="Đóng chi tiết" @onclick="() => detailSupplier = null">Đóng</button>
+                </div>
+                <dl class="supplier-detail-fields">
+                    <div><dt>Mã nhà cung cấp</dt><dd>@detail.Code</dd></div>
+                    <div><dt>Điện thoại</dt><dd>@(string.IsNullOrWhiteSpace(detail.Phone) ? "Chưa cập nhật" : detail.Phone)</dd></div>
+                    <div><dt>Email</dt><dd>@(string.IsNullOrWhiteSpace(detail.Email) ? "Chưa cập nhật" : detail.Email)</dd></div>
+                    <div class="supplier-detail-address"><dt>Địa chỉ</dt><dd>@(string.IsNullOrWhiteSpace(detail.Address) ? "Chưa cập nhật" : detail.Address)</dd></div>
+                </dl>
+                <div class="supplier-detail-actions">
+                    <button type="button" class="secondary" @onclick="() => MoFormSua(detail)">Sửa</button>
+                    <button type="button" class="secondary customer-danger" @onclick="() => deleting = detail">Xóa</button>
+                </div>
+            </aside>
+        }
+    </div>
     }
 </section>
 
@@ -93,8 +126,16 @@
     private bool editorOpen, failed, loading = true;
     private string? editingCode;
     private DuLieuNhaCungCap draft = new();
-    private NhaCungCapDTO? deleting, selectedLookup;
+    private NhaCungCapDTO? deleting, selectedLookup, detailSupplier;
     private IReadOnlyList<NhaCungCapDTO> Rows => string.IsNullOrEmpty(loadError) ? NhaCungCapBUS.TimKiem(query, advancedFilter) : Array.Empty<NhaCungCapDTO>();
+    private NhaCungCapDTO? DetailedSupplier => detailSupplier is null ? null : Rows.FirstOrDefault(s => s.Code == detailSupplier.Code) ?? detailSupplier;
+    private bool DongDangChon(NhaCungCapDTO supplier) => DetailedSupplier?.Code == supplier.Code;
+
+    private void XemChiTiet(NhaCungCapDTO supplier)
+    {
+        selectedLookup = supplier;
+        detailSupplier = supplier;
+    }
 
     protected override void OnInitialized() => TaiDanhSach();
 
@@ -142,6 +183,7 @@
             else
                 saved = NhaCungCapBUS.Sua(editingCode, draft);
             if (selectedLookup?.Code == saved.Code) selectedLookup = saved;
+            if (detailSupplier?.Code == saved.Code) detailSupplier = saved;
             DongForm();
             query = "";
             ThongBao($"Đã {(editingCode is null ? "thêm" : "cập nhật")} nhà cung cấp {saved.Code}.");
@@ -158,6 +200,7 @@
             var code = deleting.Code;
             NhaCungCapBUS.Xoa(deleting.Code);
             if (selectedLookup?.Code == deleting.Code) selectedLookup = null;
+            if (detailSupplier?.Code == deleting.Code) detailSupplier = null;
             deleting = null;
             ThongBao($"Đã xóa nhà cung cấp {code}.");
         }

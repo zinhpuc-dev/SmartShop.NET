@@ -6,7 +6,12 @@
         <tbody>
             @foreach (var item in Items)
             {
-                <tr @key="item">@RowTemplate(item)</tr>
+                <tr @key="item"
+                    class="@(OnRowClick.HasDelegate ? (IsRowActive?.Invoke(item) == true ? "clickable-row active-row" : "clickable-row") : null)"
+                    role="@(OnRowClick.HasDelegate ? "button" : null)"
+                    tabindex="@(OnRowClick.HasDelegate ? 0 : null)"
+                    @onclick="() => ChonDong(item)"
+                    @onkeydown="eventArgs => ChonDongBangPhim(eventArgs, item)">@RowTemplate(item)</tr>
             }
             @if (!Items.Any())
             {
@@ -23,4 +28,15 @@
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter] public int ColumnCount { get; set; } = 1;
     [Parameter] public string EmptyText { get; set; } = "Chưa có dữ liệu.";
+    [Parameter] public EventCallback<TItem> OnRowClick { get; set; }
+    [Parameter] public Func<TItem, bool>? IsRowActive { get; set; }
+
+    private Task ChonDong(TItem item) => OnRowClick.HasDelegate
+        ? OnRowClick.InvokeAsync(item)
+        : Task.CompletedTask;
+
+    private async Task ChonDongBangPhim(KeyboardEventArgs eventArgs, TItem item)
+    {
+        if (eventArgs.Key is "Enter" or " ") await ChonDong(item);
+    }
 }
