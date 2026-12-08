@@ -57,12 +57,16 @@
         </div>
         @if (DetailedCustomer is { } detail)
         {
-            <aside class="customer-detail customer-detail-panel" aria-label="Thông tin khách hàng">
+            <aside class="customer-detail-panel" aria-label="Thông tin khách hàng">
                 <div class="customer-detail-heading">
                     <div><span class="eyebrow red">THÔNG TIN KHÁCH HÀNG</span><h2>@detail.Name</h2><small>@detail.Code</small></div>
                     <button type="button" class="secondary" aria-label="Đóng thông tin khách hàng" @onclick="() => detailCustomer = null">Đóng</button>
                 </div>
-                <HoSoKhachHang Value="detail" />
+                <dl class="customer-detail-fields">
+                    <div><dt>Điện thoại</dt><dd>@detail.Phone</dd></div>
+                    <div><dt>Email</dt><dd>@(string.IsNullOrWhiteSpace(detail.Email) ? "Chưa có email" : detail.Email)</dd></div>
+                    <div class="customer-detail-address"><dt>Địa chỉ</dt><dd>@detail.Address</dd></div>
+                </dl>
                 <div class="customer-detail-actions">
                     <button type="button" class="secondary" @onclick="() => MoFormSua(detail)">Sửa</button>
                     <button type="button" class="secondary customer-danger" @onclick="() => deleting = detail">Xóa</button>
