@@ -4,10 +4,10 @@
 
 ## Chạy ứng dụng
 
-Yêu cầu .NET 10 SDK và MySQL đang chạy. Cấu hình `ConnectionStrings:SmartShop` trong User Secrets của `GUI/user/SmartShop.User.csproj`, sau đó chạy từ thư mục gốc:
+Mã nguồn và solution nằm trong `SourceCode/`, báo cáo trong `BaoCao/`, hình ảnh trong `HinhAnh/`. Yêu cầu .NET 10 SDK và MySQL đang chạy. Cấu hình `ConnectionStrings:SmartShop` trong User Secrets của `SourceCode/GUI/user/SmartShop.User.csproj`, sau đó chạy từ thư mục gốc:
 
 ```powershell
-dotnet run --project GUI/user/SmartShop.User.csproj --launch-profile http
+dotnet run --project SourceCode/GUI/user/SmartShop.User.csproj --launch-profile http
 ```
 
 Mở `http://localhost:5264`. Tài khoản quản trị cục bộ được cấu hình riêng trong User Secrets; ứng dụng không lưu mật khẩu quản trị dạng rõ trong mã nguồn.
@@ -15,8 +15,8 @@ Mở `http://localhost:5264`. Tài khoản quản trị cục bộ được cấ
 ## Cơ sở dữ liệu
 
 - Database: `quan_ly_cua_hang_dien_tu` trên `127.0.0.1:3306`.
-- Tạo database mới bằng `Database/QuanLyCuaHangDienTu_MySQL.sql`.
-- Với database đã có, chạy migration `Database/migrations/2026-11-category-name.sql` một lần để bổ sung tên danh mục mà không xóa dữ liệu.
+- Tạo database mới bằng `SourceCode/Database/QuanLyCuaHangDienTu_MySQL.sql`.
+- Với database đã có, chạy migration `SourceCode/Database/migrations/2026-11-category-name.sql` một lần để bổ sung tên danh mục mà không xóa dữ liệu.
 - Không chạy lại script khởi tạo trên database đang dùng; script có `DROP TABLE` và nạp dữ liệu mẫu.
 
 Kết nối dùng User Secrets hoặc biến môi trường `SMARTSHOP_DB_CONNECTION`; không đưa thông tin đăng nhập vào Git.
