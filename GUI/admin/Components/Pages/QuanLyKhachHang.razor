@@ -29,31 +29,57 @@
     }
     else
     {
-    <div class="customer-toolbar">
-        <div class="customer-search"><input aria-label="Tìm khách hàng" placeholder="Tìm mã, họ tên, điện thoại, email, địa chỉ..." @bind="query" @bind:event="oninput" /></div>
-        <button type="button" class="text-button" @onclick='() => query = ""' disabled="@string.IsNullOrEmpty(query)">Xóa tìm kiếm</button>
-        <button type="button" class="secondary" @onclick="TaiDanhSach">Tải lại danh sách</button>
+    <div class="customer-master-detail">
+        <section class="customer-master" aria-label="Danh sách khách hàng">
+            <div class="customer-toolbar">
+                <div class="customer-search"><input aria-label="Tìm khách hàng" placeholder="Tìm mã, họ tên, điện thoại, email, địa chỉ..." @bind="query" @bind:event="oninput" /></div>
+                <button type="button" class="text-button" @onclick='() => query = ""' disabled="@string.IsNullOrEmpty(query)">Xóa</button>
+                <button type="button" class="secondary" @onclick="TaiDanhSach">Tải lại</button>
+            </div>
+            <p class="customer-help">@All.Count bản ghi · @Rows.Count kết quả</p>
+            <BangDuLieu TItem="KhachHangDTO" Items="Rows" Label="Danh sách khách hàng" ColumnCount="4" EmptyText="Không tìm thấy khách hàng phù hợp.">
+                <Header><th scope="col">Mã</th><th scope="col">Khách hàng</th><th scope="col">Điện thoại</th><th scope="col">Thao tác</th></Header>
+                <RowTemplate Context="customer">
+                    <td>@customer.Code</td>
+                    <td>
+                        <button type="button"
+                                class="customer-master-choice @(profile?.Code == customer.Code ? "selected" : "")"
+                                aria-label="Xem hồ sơ @customer.Name"
+                                aria-pressed="@(profile?.Code == customer.Code ? "true" : "false")"
+                                @onclick="() => profile = customer">
+                            <strong>@customer.Name</strong><small>@customer.Email</small>
+                        </button>
+                    </td>
+                    <td>@customer.Phone</td>
+                    <td><div class="customer-row-actions">
+                        <button type="button" class="text-button" aria-label="Sửa @customer.Code" @onclick="() => MoFormSua(customer)">Sửa</button>
+                        <button type="button" class="text-button customer-danger" aria-label="Xóa @customer.Code" @onclick="() => deleting = customer">Xóa</button>
+                    </div></td>
+                </RowTemplate>
+            </BangDuLieu>
+        </section>
+        <aside class="customer-detail" aria-label="Chi tiết khách hàng">
+            @if (profile is null)
+            {
+                <div class="customer-detail-empty">
+                    <span>Khách hàng</span>
+                    <h2>Chọn một khách hàng</h2>
+                    <p>Nhấp vào tên khách hàng ở danh sách để xem hồ sơ và lịch sử mua hàng.</p>
+                </div>
+            }
+            else
+            {
+                <div class="customer-detail-heading">
+                    <div>
+                        <span class="customer-detail-code">@profile.Code</span>
+                        <h2>@profile.Name</h2>
+                    </div>
+                    <button type="button" class="secondary" @onclick="SuaTuHoSo">Sửa thông tin</button>
+                </div>
+                <HoSoKhachHang Value="profile" />
+            }
+        </aside>
     </div>
-    <OChonKhachHang @bind-Value="selectedLookup" />
-    @if (selectedLookup is not null)
-    {
-        <button type="button" class="text-button" @onclick="() => profile = selectedLookup">Xem hồ sơ đã chọn ↗</button>
-    }
-    <p class="customer-help">@All.Count bản ghi · @Rows.Count kết quả · Có thể cuộn ngang bảng trên điện thoại.</p>
-    <BangDuLieu TItem="KhachHangDTO" Items="Rows" Label="Danh sách khách hàng" ColumnCount="5" EmptyText="Không tìm thấy khách hàng phù hợp.">
-        <Header><th scope="col">Mã</th><th scope="col">Khách hàng</th><th scope="col">Điện thoại</th><th scope="col">Địa chỉ</th><th scope="col">Thao tác</th></Header>
-        <RowTemplate Context="customer">
-            <td>@customer.Code</td>
-            <td><strong>@customer.Name</strong><small>@customer.Email</small></td>
-            <td>@customer.Phone</td>
-            <td>@customer.Address</td>
-            <td><div class="customer-row-actions">
-                <button type="button" class="text-button" aria-label="Xem hồ sơ @customer.Code" @onclick="() => profile = customer">Hồ sơ</button>
-                <button type="button" class="text-button" aria-label="Sửa @customer.Code" @onclick="() => MoFormSua(customer)">Sửa</button>
-                <button type="button" class="text-button customer-danger" aria-label="Xóa @customer.Code" @onclick="() => deleting = customer">Xóa</button>
-            </div></td>
-        </RowTemplate>
-    </BangDuLieu>
     }
 </section>
 
@@ -62,16 +88,6 @@
     <HopThoai Label="@(editingCode is null ? "Thêm khách hàng" : "Sửa khách hàng")" CssClass="customer-editor-modal" CloseOnBackdrop="false" OnClose="DongForm">
         <h2>@(editingCode is null ? "Thêm khách hàng" : "Sửa khách hàng")</h2>
         <FormKhachHang Model="draft" IsEditing="@(editingCode is not null)" Error="@formError" OnSave="Luu" OnCancel="DongForm" />
-    </HopThoai>
-}
-@if (profile is not null)
-{
-    <HopThoai Label="Hồ sơ khách hàng" CssClass="customer-modal" OnClose="() => profile = null">
-        <div class="section-heading">
-            <h2>Hồ sơ khách hàng</h2>
-            <button type="button" class="secondary" @onclick="SuaTuHoSo">Sửa thông tin</button>
-        </div>
-        <HoSoKhachHang Value="profile" />
     </HopThoai>
 }
 @if (deleting is not null)
@@ -178,6 +194,7 @@
             var code = deleting.Code;
             KhachHangBUS.Xoa(deleting.Code);
             if (selectedLookup?.Code == deleting.Code) selectedLookup = null;
+            if (profile?.Code == deleting.Code) profile = null;
             deleting = null;
             ThongBao($"Đã xóa khách hàng {code}.");
         }
