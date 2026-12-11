@@ -1,0 +1,17 @@
+@* Mục đích: Xem và cập nhật thông tin cá nhân. *@
+@model CustomerProfileViewModel
+@{ ViewData["Title"] = "Hồ sơ cá nhân"; }
+<section class="catalog-page customer-orders-page account-data-page">
+    <div class="eyebrow"><span class="eyebrow-line"></span> TÀI KHOẢN KHÁCH HÀNG</div>
+    <h1>Hồ sơ <em>của tôi.</em></h1>
+    @if (TempData["CustomerNotice"] is string notice) { <div class="auth-notice">@notice</div> }
+    <form asp-action="Profile" method="post" class="order-summary checkout-form account-data-form">
+        <input type="hidden" asp-for="Version" />
+        <div asp-validation-summary="All" class="auth-error"></div>
+        <label asp-for="FullName">Họ và tên</label><input asp-for="FullName" autocomplete="name" />
+        <span asp-validation-for="FullName" class="field-error"></span>
+        <label asp-for="Phone">Số điện thoại</label><input asp-for="Phone" autocomplete="tel" />
+        <span asp-validation-for="Phone" class="field-error"></span>
+        <button class="button button-dark checkout-button" type="submit">Lưu hồ sơ</button>
+    </form>
+</section>

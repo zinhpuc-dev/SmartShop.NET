@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "SmartShop.Business/1.0.0": {
+        "runtime": {
+          "SmartShop.Business.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "SmartShop.Business/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

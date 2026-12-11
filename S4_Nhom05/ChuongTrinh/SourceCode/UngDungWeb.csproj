@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="SmartShop.Business/**/*.cs;SmartShop.Data/**/*.cs;Backend/**/*.cs;buildverify2/**/*.cs;**/obj/**/*.cs;**/bin/**/*.cs" />
+    <Content Remove="SmartShop.Business/**;SmartShop.Data/**;Backend/**;buildverify2/**" />
+    <None Remove="SmartShop.Business/**;SmartShop.Data/**;Backend/**;buildverify2/**" />
+    <ProjectReference Include="SmartShop.Business/NghiepVu.csproj" />
+    <ProjectReference Include="SmartShop.Data/DuLieu.csproj" />
+  </ItemGroup>
+</Project>

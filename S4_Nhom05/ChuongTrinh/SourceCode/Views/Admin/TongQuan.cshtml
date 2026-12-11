@@ -1,0 +1,99 @@
+@* Mục đích: Trang tổng quan khu vực quản trị. *@
+@model IReadOnlyList<Product>
+@{
+    ViewData["Title"] = "Tổng quan";
+    ViewData["Page"] = "Tổng quan";
+    var lowStockProducts = Model.Where(product => product.Stock < 10).Take(5).ToArray();
+}
+
+<section class="admin-overview">
+    <header class="admin-welcome overview-welcome">
+        <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> KHU VỰC ADMIN / TỔNG QUAN</div>
+            <h1>Tổng quan cửa hàng</h1>
+            <p>Theo dõi nhanh tình hình bán hàng, khách hàng và tồn kho.</p>
+        </div>
+        <span class="admin-live-badge"><i></i> Dữ liệu SQL Server</span>
+    </header>
+
+    <section class="stats-grid overview-stats" aria-label="Chỉ số cửa hàng">
+        <article class="stat-card overview-stat">
+            <div class="stat-label"><span class="stat-icon">▦</span> Sản phẩm đang bán</div>
+            <b class="stat-value">@Model.Count</b>
+            <div class="stat-foot">Trong danh mục hiện tại</div>
+        </article>
+        <article class="stat-card overview-stat">
+            <div class="stat-label"><span class="stat-icon stat-icon-warn">◷</span> Đơn chờ duyệt</div>
+            <b class="stat-value">@ViewBag.PendingOrderCount</b>
+            <div class="stat-foot">Cần được Admin xử lý</div>
+        </article>
+        <article class="stat-card overview-stat">
+            <div class="stat-label"><span class="stat-icon">♙</span> Tài khoản khách</div>
+            <b class="stat-value">@ViewBag.CustomerCount</b>
+            <div class="stat-foot">Bao gồm cả tài khoản bị khóa</div>
+        </article>
+        <article class="stat-card overview-stat overview-stat-alert">
+            <div class="stat-label"><span class="stat-icon stat-icon-warn">!</span> Sắp hết hàng</div>
+            <b class="stat-value">@Model.Count(product => product.Stock < 10)</b>
+            <div class="stat-foot">Tồn kho dưới 10 sản phẩm</div>
+        </article>
+        <article class="stat-card overview-stat"><div class="stat-label"><span class="stat-icon">↗</span> Doanh thu tháng</div><b class="stat-value compact">@ShopData.Vnd((decimal)ViewBag.MonthRevenue)</b><div class="stat-foot">Đơn đã hoàn thành trong tháng</div></article>
+        <article class="stat-card overview-stat"><div class="stat-label"><span class="stat-icon">✓</span> Đơn hoàn tất tháng</div><b class="stat-value">@ViewBag.CompletedOrdersMonth</b><div class="stat-foot">Từ đầu tháng đến nay</div></article>
+        <article class="stat-card overview-stat @((int)ViewBag.PendingReceipts > 0 ? "overview-stat-alert" : "")"><div class="stat-label"><span class="stat-icon stat-icon-warn">＋</span> Phiếu nhập chờ duyệt</div><b class="stat-value">@ViewBag.PendingReceipts</b><div class="stat-foot"><a asp-action="Receipts">Mở danh sách phiếu nhập →</a></div></article>
+        <article class="stat-card overview-stat"><div class="stat-label"><span class="stat-icon">♙</span> Khách đang khóa</div><b class="stat-value">@ViewBag.LockedCustomers</b><div class="stat-foot"><a asp-action="Customers">Quản lý tài khoản →</a></div></article>
+    </section>
+
+    <section class="overview-panels">
+        <article class="admin-panel overview-work-panel">
+            <div class="panel-heading">
+                <div><h2>Nghiệp vụ cửa hàng</h2><p>Mở nhanh các khu vực quản trị</p></div>
+            </div>
+            <div class="admin-feature-links overview-feature-links">
+                <a asp-action="Products"><span class="overview-link-icon">▦</span><span><b>Sản phẩm</b><small>Tra cứu sản phẩm và số lượng tồn</small></span><i>→</i></a>
+                <a asp-action="Customers"><span class="overview-link-icon">♙</span><span><b>Tài khoản khách hàng</b><small>Tra cứu, khóa hoặc mở khóa tài khoản</small></span><i>→</i></a>
+                <a asp-action="Orders"><span class="overview-link-icon">▤</span><span><b>Đơn hàng</b><small>Xem danh sách và trạng thái đơn hàng</small></span><i>→</i></a>
+                <a asp-action="Inventory"><span class="overview-link-icon">▧</span><span><b>Tồn kho</b><small>Kiểm tra tồn và điều chỉnh kiểm kê</small></span><i>→</i></a>
+                <a asp-action="Receipts"><span class="overview-link-icon">＋</span><span><b>Nhập hàng</b><small>Ghi phiếu nhập và cập nhật tồn</small></span><i>→</i></a>
+                <a asp-action="Adjustments"><span class="overview-link-icon">↕</span><span><b>Lịch sử điều chỉnh</b><small>Xem chênh lệch sau kiểm kê</small></span><i>→</i></a>
+            </div>
+        </article>
+
+        <article class="admin-panel overview-report-panel">
+            <div class="panel-heading">
+                <div><h2>Thống kê tài chính</h2><p>Chọn báo cáo để xem số liệu theo kỳ</p></div>
+            </div>
+            <nav class="admin-report-links overview-report-links" aria-label="Báo cáo tài chính">
+                <a asp-action="Revenue"><span><b>Doanh thu</b><small>Đơn hàng hoàn thành</small></span><i>→</i></a>
+                <a asp-action="PurchaseCosts"><span><b>Chi phí nhập hàng</b><small>Phiếu nhập đã ghi nhận</small></span><i>→</i></a>
+                <a asp-action="Difference"><span><b>Chênh lệch thu – nhập</b><small>Hai giá trị trong cùng kỳ</small></span><i>→</i></a>
+            </nav>
+            <p class="overview-report-note">Chênh lệch thu – nhập chưa tính giá vốn và chi phí vận hành nên không phải lợi nhuận.</p>
+        </article>
+    </section>
+
+    <section class="admin-panel overview-stock-panel">
+        <div class="panel-heading">
+            <div><h2>Cần chú ý tồn kho</h2><p>Sản phẩm có tồn dưới ngưỡng 10 đơn vị</p></div>
+            <a class="text-link" asp-action="Inventory">Mở tồn kho <span>→</span></a>
+        </div>
+        @if (lowStockProducts.Length == 0)
+        {
+            <div class="overview-stock-empty">Hiện không có sản phẩm nào dưới ngưỡng cảnh báo.</div>
+        }
+        else
+        {
+            <div class="inventory-table overview-stock-table">
+                <div class="inventory-head"><span>SẢN PHẨM</span><span>MÃ SẢN PHẨM</span><span>TỒN HIỆN TẠI</span><span>TÌNH TRẠNG</span></div>
+                @foreach (var product in lowStockProducts)
+                {
+                    <div class="inventory-row">
+                        <div class="inventory-product"><div class="inventory-thumb @product.Tone"><img src="@product.Image" alt="" loading="lazy" /></div><b>@product.Name</b></div>
+                        <span>@product.Code</span>
+                        <span class="inventory-qty low">@product.Stock <small>sản phẩm</small></span>
+                        <span><span class="status-pill low-stock">Sắp hết</span></span>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</section>

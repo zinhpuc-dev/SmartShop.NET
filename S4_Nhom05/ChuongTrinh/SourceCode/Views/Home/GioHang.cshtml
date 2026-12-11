@@ -1,0 +1,204 @@
+@* Mục đích: Giỏ hàng, cập nhật số lượng, kiểm tra voucher và đặt hàng. *@
+@model CartPageViewModel
+@{ ViewData["Title"] = "Giỏ hàng"; }
+<section class="cart-page">
+    <div class="eyebrow"><span class="eyebrow-line"></span> GIỎ HÀNG CỦA BẠN</div>
+    <h1>Giỏ hàng <em>của bạn.</em></h1>
+    @if (TempData["CustomerNotice"] is string notice) { <div class="auth-notice">@notice</div> }
+    @if (TempData["CustomerError"] is string error) { <div class="auth-error">@error</div> }
+    @if (!ViewData.ModelState.IsValid) { <div asp-validation-summary="All" class="auth-error"></div> }
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><span>⌕</span><h2>Giỏ hàng đang trống</h2><p>Hãy chọn sản phẩm bạn muốn mua. Giỏ hàng được lưu theo tài khoản của bạn.</p><a class="button button-dark" asp-action="Products">Tiếp tục mua sắm</a></div>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <div class="cart-items">
+                <div class="cart-table-head"><span>SẢN PHẨM</span><span>GIÁ</span><span>SỐ LƯỢNG</span><span>TẠM TÍNH</span></div>
+                @foreach (var item in Model.Items)
+                {
+                    <div class="cart-row">
+                        <div class="cart-product">
+                            <div class="cart-thumb"><img src="@item.Image" alt="@item.ProductName" /></div>
+                            <div><span class="product-category">@item.Category</span><b>@item.ProductName</b><small>@(item.IsAvailable ? $"Còn {item.StockQuantity} sản phẩm" : "Sản phẩm không còn bán hoặc không đủ tồn kho")</small>
+                                <form asp-action="RemoveFromCart" method="post"><input type="hidden" name="productCode" value="@item.ProductCode" /><button class="cart-remove" type="submit">Xóa</button></form>
+                            </div>
+                        </div>
+                        <span class="cart-cell">@ShopData.Vnd(item.UnitPrice)</span>
+                        @if (item.IsAvailable)
+                        {
+                            <form class="cart-qty" asp-action="UpdateCartQuantity" method="post" data-max-quantity="@Math.Min(item.StockQuantity, 99)">
+                                <input type="hidden" name="productCode" value="@item.ProductCode" />
+                                <button class="cart-qty-step" type="submit" name="quantity" value="@(item.Quantity - 1)" aria-label="Giảm số lượng" disabled="@(item.Quantity <= 1)">−</button>
+                                <span class="cart-qty-value" aria-live="polite">@item.Quantity</span>
+                                <button class="cart-qty-step" type="submit" name="quantity" value="@(item.Quantity + 1)" aria-label="Tăng số lượng" disabled="@(item.Quantity >= Math.Min(item.StockQuantity, 99))">+</button>
+                            </form>
+                        }
+                        else { <span class="cart-qty">@item.Quantity <span>Không khả dụng</span></span> }
+                        <b class="cart-cell">@ShopData.Vnd(item.LineTotal)</b>
+                    </div>
+                }
+                <a class="text-link continue-shopping" asp-action="Products">← Tiếp tục mua sắm</a>
+            </div>
+
+            <aside class="order-summary checkout-summary">
+                <form asp-action="Checkout" method="post" class="checkout-form" data-voucher-url="@Url.Action("ValidateVoucher", "Home")">
+                    <input type="hidden" asp-for="RequestKey" />
+                    <h2>Thông tin nhận hàng</h2>
+                    @if (Model.Addresses.Count > 0)
+                    {
+                        <label asp-for="SelectedAddressId">Chọn địa chỉ đã lưu</label>
+                        <select asp-for="SelectedAddressId" class="saved-address-select">
+                            <option value="">Nhập địa chỉ mới</option>
+                            @foreach (var address in Model.Addresses)
+                            {
+                                <option value="@address.AddressId" selected="@(Model.SelectedAddressId == address.AddressId)"
+                                        data-name="@address.RecipientName" data-phone="@address.Phone" data-line="@address.AddressLine"
+                                        data-ward="@address.Ward" data-district="@address.District" data-city="@address.City">
+                                    @(address.IsDefault ? "Mặc định · " : "")@address.RecipientName — @address.AddressLine, @address.City
+                                </option>
+                            }
+                        </select>
+                    }
+                    <label asp-for="RecipientName">Người nhận</label><input asp-for="RecipientName" autocomplete="name" />
+                    <span asp-validation-for="RecipientName" class="field-error"></span>
+                    <label asp-for="Phone">Số điện thoại</label><input asp-for="Phone" autocomplete="tel" />
+                    <span asp-validation-for="Phone" class="field-error"></span>
+                    <label asp-for="AddressLine">Địa chỉ</label><input asp-for="AddressLine" autocomplete="street-address" placeholder="Số nhà, tên đường" />
+                    <span asp-validation-for="AddressLine" class="field-error"></span>
+                    <label asp-for="Ward">Phường / xã</label><input asp-for="Ward" />
+                    <label asp-for="District">Quận / huyện</label><input asp-for="District" />
+                    <span asp-validation-for="District" class="field-error"></span>
+                    <label asp-for="City">Tỉnh / thành phố</label><input asp-for="City" />
+                    <span asp-validation-for="City" class="field-error"></span>
+                    <label asp-for="PaymentMethod">Phương thức thanh toán</label>
+                    <select asp-for="PaymentMethod"><option value="COD">Thanh toán khi nhận hàng (COD)</option><option value="Chuyển khoản">Chuyển khoản ngân hàng</option></select>
+                    <label asp-for="Note">Ghi chú</label><textarea asp-for="Note" rows="2" placeholder="Lời nhắn cho cửa hàng (nếu có)"></textarea>
+                    <label asp-for="VoucherCode">Mã voucher</label>
+                    <div class="voucher-input"><input asp-for="VoucherCode" placeholder="Nhập mã voucher" autocomplete="off" /><button id="apply-voucher" type="button">Áp dụng</button></div>
+                    <p id="voucher-message" class="voucher-message" aria-live="polite"></p>
+                    <div class="summary-total"><span>Tạm tính</span><b id="cart-subtotal">@ShopData.Vnd(Model.Subtotal)</b></div>
+                    <div id="voucher-discount-row" class="summary-total voucher-discount-row" hidden><span>Giảm voucher</span><b></b></div>
+                    <div class="summary-total grand-total"><span>Tổng tiền</span><b id="cart-grand-total">@ShopData.Vnd(Model.Subtotal)</b></div>
+                    <div class="bank-transfer-guide" id="bank-transfer-guide" hidden><b>Hướng dẫn chuyển khoản</b><p>Chuyển đúng số tiền tổng đơn hàng và ghi mã đơn hàng trong nội dung chuyển khoản. Mã giao dịch sẽ được cửa hàng xác nhận khi duyệt đơn.</p><small>Thông tin tài khoản ngân hàng được cửa hàng cung cấp khi xác nhận đơn.</small></div>
+                    <p>Phí giao hàng sẽ được cửa hàng xác nhận.</p>
+                    <button class="button button-dark checkout-button" type="submit">Đặt hàng <span>↗</span></button>
+                </form>
+            </aside>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script>
+        const checkoutForm = document.querySelector('.checkout-form');
+        const voucherButton = document.getElementById('apply-voucher');
+        if (checkoutForm && voucherButton) {
+            const voucherInput = document.getElementById('VoucherCode');
+            const voucherMessage = document.getElementById('voucher-message');
+            const discountRow = document.getElementById('voucher-discount-row');
+            const totalLabel = document.getElementById('cart-grand-total');
+            const paymentMethod = document.getElementById('PaymentMethod');
+            const transferGuide = document.getElementById('bank-transfer-guide');
+            const syncPaymentGuide = () => { transferGuide.hidden = paymentMethod.value !== 'Chuyển khoản'; };
+            paymentMethod.addEventListener('change', syncPaymentGuide);
+            syncPaymentGuide();
+            voucherButton.addEventListener('click', async () => {
+                voucherButton.disabled = true;
+                try {
+                    const token = checkoutForm.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                    const response = await fetch(checkoutForm.dataset.voucherUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'RequestVerificationToken': token || '' },
+                        body: new URLSearchParams({ code: voucherInput.value }),
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) return;
+                    const quote = await response.json();
+                    voucherMessage.textContent = quote.message;
+                    voucherMessage.classList.toggle('is-valid', quote.isValid);
+                    discountRow.hidden = !quote.isValid;
+                    discountRow.querySelector('b').textContent = quote.isValid ? new Intl.NumberFormat('vi-VN').format(quote.discountAmount) + ' ₫' : '';
+                    totalLabel.textContent = new Intl.NumberFormat('vi-VN').format(quote.total) + ' ₫';
+                    document.getElementById('cart-subtotal').textContent = new Intl.NumberFormat('vi-VN').format(quote.subtotal) + ' ₫';
+                    if (quote.isValid) voucherInput.value = quote.code;
+                } catch {
+                    voucherMessage.textContent = 'Chưa thể kiểm tra voucher. Hãy thử lại.';
+                    voucherMessage.classList.remove('is-valid');
+                } finally {
+                    voucherButton.disabled = false;
+                }
+            });
+        }
+
+        const addressSelect = document.querySelector('.saved-address-select');
+        if (addressSelect) {
+            addressSelect.addEventListener('change', () => {
+                const option = addressSelect.selectedOptions[0];
+                if (!option || !option.value) {
+                    ['RecipientName','Phone','AddressLine','Ward','District','City'].forEach(id => document.getElementById(id).readOnly = false);
+                    return;
+                }
+                const fields = { RecipientName: 'name', Phone: 'phone', AddressLine: 'line', Ward: 'ward', District: 'district', City: 'city' };
+                Object.entries(fields).forEach(([id, key]) => {
+                    const field = document.getElementById(id);
+                    field.value = option.dataset[key] || '';
+                    field.readOnly = true;
+                });
+            });
+            if (addressSelect.value) addressSelect.dispatchEvent(new Event('change'));
+        }
+
+        document.querySelectorAll('.cart-qty').forEach(form => {
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (form.dataset.busy === 'true') return;
+
+                const submitter = event.submitter;
+                if (!submitter || submitter.disabled) return;
+                const data = new FormData(form);
+                data.set(submitter.name, submitter.value);
+                form.dataset.busy = 'true';
+                form.classList.add('is-updating');
+                form.querySelectorAll('button').forEach(button => button.disabled = true);
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: data,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) return;
+
+                    const result = await response.json();
+                    const row = form.closest('.cart-row');
+                    const quantity = form.querySelector('.cart-qty-value');
+                    const minus = form.querySelector('button:first-of-type');
+                    const plus = form.querySelector('button:last-of-type');
+                    quantity.textContent = result.quantity;
+                    form.dataset.maxQuantity = result.maxQuantity;
+                    minus.value = Math.max(1, result.quantity - 1);
+                    minus.disabled = result.quantity <= 1;
+                    plus.value = result.quantity + 1;
+                    plus.disabled = result.quantity >= result.maxQuantity;
+                    row.querySelector('b.cart-cell').textContent = result.lineTotal;
+                    const subtotal = document.querySelector('.checkout-form .summary-total b');
+                    if (subtotal) subtotal.textContent = result.subtotal;
+                } catch {
+                    // Keep quantity controls quiet if the request cannot complete.
+                } finally {
+                    const currentQuantity = Number(form.querySelector('.cart-qty-value').textContent);
+                    const minusButton = form.querySelector('button:first-of-type');
+                    const plusButton = form.querySelector('button:last-of-type');
+                    minusButton.disabled = currentQuantity <= 1;
+                    plusButton.disabled = currentQuantity >= Number(form.dataset.maxQuantity);
+                    form.dataset.busy = 'false';
+                    form.classList.remove('is-updating');
+                }
+            });
+        });
+    </script>
+}

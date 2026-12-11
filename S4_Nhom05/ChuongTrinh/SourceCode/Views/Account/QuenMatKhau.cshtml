@@ -1,0 +1,20 @@
+@* Mục đích: Biểu mẫu tiếp nhận email yêu cầu khôi phục mật khẩu. *@
+@model ForgotPasswordViewModel
+@{ ViewData["Title"] = "Quên mật khẩu"; }
+<div class="auth-layout">
+    <section class="auth-story">
+        <div class="auth-story-copy"><span class="eyebrow"><i></i> HỖ TRỢ TÀI KHOẢN</span><h1>Trở lại mua sắm<br />cùng SmartShop.</h1><p>Nhập email tài khoản để xem hướng dẫn hỗ trợ đặt lại mật khẩu.</p></div>
+        <div class="auth-visual"><div class="auth-glow"></div><span class="auth-orbit orbit-a"></span><span class="auth-orbit orbit-b"></span><img src="https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=700&q=85" alt="Tai nghe SmartShop"/><b>S</b></div>
+    </section>
+    <section class="auth-form-area"><div class="auth-card">
+        <div class="auth-role-icon" aria-hidden="true">?</div><span class="eyebrow"><i></i> KHÔI PHỤC TÀI KHOẢN</span><h2>Quên mật khẩu?</h2>
+        <p class="auth-subtitle">Email khôi phục chưa được cấu hình trong bản giao diện này. Gửi yêu cầu để xem hướng dẫn liên hệ cửa hàng.</p>
+        @if (ViewBag.Submitted == true) { <div class="auth-notice">Chức năng gửi mã qua email chưa được cấu hình. Vui lòng liên hệ cửa hàng để được hỗ trợ đặt lại mật khẩu.</div> }
+        <form asp-action="ForgotPassword" method="post" class="auth-form">
+            @Html.AntiForgeryToken()
+            <label asp-for="Email">Email</label><input asp-for="Email" autocomplete="email" placeholder="ten@email.com"/><span asp-validation-for="Email" class="field-error"></span>
+            <button class="auth-submit" type="submit">Xem hướng dẫn <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="auth-switch"><a asp-action="Login">← Quay lại đăng nhập</a></div>
+    </div></section>
+</div>
